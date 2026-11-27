@@ -99,31 +99,37 @@ module brv32p_core #(
   wire        fetch_valid;       // instr_raw_if is a complete instruction this cycle
   wire [15:0] half_at_pc = pc_if[1] ? imem_rdata[31:16] : imem_rdata[15:0];
   wire        straddle_start = !straddle && pc_if[1] && (half_at_pc[1:0] == 2'b11);
+  // A redirect (mispredict, trap, MRET, FENCE.I) loads pc_if, but the cache
+  // was read with the old address: the word for the target is requested this
+  // cycle and arrives next (IF1 then IF2). fetch_wait marks the cycle in
+  // which pc_if is the target and the I-cache output is not yet its word.
+  // That is the pending redirect: kept in pc_if, with fetch_wait set.
+  reg         fetch_wait;
   wire        seq_upper_half;    // the next instruction in sequence starts in the upper half of this word
   wire        early_straddle = seq_upper_half && (imem_rdata[17:16] == 2'b11);
   wire        if_advance = !stall_if && !mem_stall;
   wire        redirect;          // mispredict, trap, MRET or FENCE.I this cycle
   wire        fencei_take;       // FENCE.I in EX acts this cycle (defined in EX)
 
-  assign fetch_valid  = !straddle_start;
+  assign fetch_valid  = !straddle_start && !fetch_wait;
   assign instr_raw_if = straddle                   ? {imem_rdata[15:0], half_buf} :
                         (half_at_pc[1:0] != 2'b11) ? {16'b0, half_at_pc}         :
                                                      imem_rdata;
   // The I-cache reads its block RAM one cycle ahead, so imem_addr is the word
-  // wanted NEXT cycle, from the next values of pc_if and straddle. When a
-  // straddle will be pending, the word wanted is the one after pc_if's own,
-  // or two after it when the straddling instruction now at pc_if (straddle
-  // set) ends in the next word and the following one starts in that word's
-  // upper half (early_straddle). Both sums come from registers, off the
-  // next-PC mux.
-  wire        if_take    = redirect ? !mem_stall : if_advance;   // pc_if loads pc_next
-  wire        straddle_n = (redirect && !mem_stall) ? 1'b0 :
-                           if_advance               ? (straddle_start || early_straddle) : straddle;
-  wire        word_plus2 = !(redirect && !mem_stall) && if_advance && straddle && early_straddle;
+  // wanted NEXT cycle, from the next values of pc_if and straddle. A redirect
+  // is not on this path: it loads pc_if, and the word for the target is
+  // requested in the fetch_wait cycle after it (one bubble). When a straddle
+  // will be pending, the word wanted is the one after pc_if's own, or two
+  // after it when the straddling instruction now at pc_if (straddle set) ends
+  // in the next word and the following one starts in that word's upper half
+  // (early_straddle). Both sums come from registers, off the next-PC mux.
+  wire        straddle_n = if_advance ? (straddle_start || early_straddle) : straddle;
+  wire        word_plus2 = if_advance && straddle && early_straddle;
   assign imem_addr    = !rst_n     ? RESET_PC                       :   // pc_if is held at RESET_PC in reset
+                        fetch_wait ? {pc_if[31:2], 2'b00}           :
                         straddle_n ? {pc_if[31:2] + (word_plus2 ? 30'd2 : 30'd1), 2'b00} :
-                        if_take    ? {pc_next[31:2], 2'b00}       : {pc_if[31:2], 2'b00};
-  assign imem_rd      = 1'b1;
+                        if_advance ? {pc_seq[31:2], 2'b00}          : {pc_if[31:2], 2'b00};
+  assign imem_rd      = !fetch_wait;
 
   // PC Register
   always @(posedge clk or negedge rst_n) begin
@@ -131,9 +137,13 @@ module brv32p_core #(
       pc_if    <= RESET_PC;
       straddle <= 1'b0;
       half_buf <= 16'b0;
+      fetch_wait <= 1'b0;
     end else if (redirect && !mem_stall) begin
       pc_if    <= pc_next;
       straddle <= 1'b0;
+      fetch_wait <= 1'b1;
+    end else if (fetch_wait) begin
+      if (!mem_stall) fetch_wait <= 1'b0;   // the target's word is in the cache output next cycle
     end else if (if_advance) begin
       pc_if    <= pc_next;           // holds pc_if while a straddle is pending
       straddle <= straddle_start || early_straddle;
@@ -195,6 +205,11 @@ module brv32p_core #(
 
   assign redirect = trap_enter || mret_ex || branch_mispredict_ex || fencei_take;
 
+  // The next PC without a redirect: this is what addresses the I-cache
+  wire [31:0] pc_seq = !fetch_valid                   ? pc_if :
+                       (bp_pred_taken && bp_pred_valid) ? bp_pred_target :
+                                                        pc_if + pc_inc;
+
   always @(*) begin
     if (trap_enter)
       pc_next = mtvec_out;
@@ -204,12 +219,8 @@ module brv32p_core #(
       pc_next = branch_target_ex;
     else if (fencei_take)
       pc_next = pc_ex + pc_inc_ex;
-    else if (!fetch_valid)
-      pc_next = pc_if;               // first half of a straddling instruction
-    else if (bp_pred_taken && bp_pred_valid)
-      pc_next = bp_pred_target;
     else
-      pc_next = pc_if + pc_inc;
+      pc_next = pc_seq;              // pc_if again while the first half of a straddling instruction is fetched or the target's word is awaited
   end
 
   // ════════════════════════════════════════════════════════════════════

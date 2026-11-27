@@ -109,7 +109,20 @@ module brv32p_core #(
   assign instr_raw_if = straddle                   ? {imem_rdata[15:0], half_buf} :
                         (half_at_pc[1:0] != 2'b11) ? {16'b0, half_at_pc}         :
                                                      imem_rdata;
-  assign imem_addr    = {pc_if[31:2] + {29'b0, straddle}, 2'b00};
+  // The I-cache reads its block RAM one cycle ahead, so imem_addr is the word
+  // wanted NEXT cycle, from the next values of pc_if and straddle. When a
+  // straddle will be pending, the word wanted is the one after pc_if's own,
+  // or two after it when the straddling instruction now at pc_if (straddle
+  // set) ends in the next word and the following one starts in that word's
+  // upper half (early_straddle). Both sums come from registers, off the
+  // next-PC mux.
+  wire        if_take    = redirect ? !mem_stall : if_advance;   // pc_if loads pc_next
+  wire        straddle_n = (redirect && !mem_stall) ? 1'b0 :
+                           if_advance               ? (straddle_start || early_straddle) : straddle;
+  wire        word_plus2 = !(redirect && !mem_stall) && if_advance && straddle && early_straddle;
+  assign imem_addr    = !rst_n     ? RESET_PC                       :   // pc_if is held at RESET_PC in reset
+                        straddle_n ? {pc_if[31:2] + (word_plus2 ? 30'd2 : 30'd1), 2'b00} :
+                        if_take    ? {pc_next[31:2], 2'b00}       : {pc_if[31:2], 2'b00};
   assign imem_rd      = 1'b1;
 
   // PC Register

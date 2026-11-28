@@ -27,7 +27,7 @@
 <main id="main">
 <section class="hero"><div class="wrap">
   <h1>BRV32P: a 5-stage RV32IMC core, <span class="hl">measured</span></h1>
-  <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
+  <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. The name: <b>B</b> for Brendan, <b>RV32</b> for the 32-bit RISC-V base ISA, <b>P</b> for pipelined. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
   <div id="hero-pipe" aria-label="Pipeline animation from a real trace"></div>
   <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test). Each instruction is followed through IF, ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
   <div class="stats">

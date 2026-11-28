@@ -1,6 +1,6 @@
 # BRV32P — 5-Stage Pipelined RV32IMC RISC-V SoC
 
-A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
+A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** for Brendan, **RV32** for the 32-bit RISC-V base ISA, **P** for pipelined. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
 ---
 

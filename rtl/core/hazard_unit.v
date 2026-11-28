@@ -41,6 +41,7 @@ module hazard_unit (
 
   // Pipeline control
   output reg         stall_if,
+  output reg         stall_if_raw,   // stall_if before a mispredict overrides it (keeps the I-cache address off the branch compare)
   output reg         stall_id,
   output reg         stall_ex,
   output reg         flush_id,
@@ -107,6 +108,8 @@ module hazard_unit (
       stall_id = 1'b1;
       flush_ex = 1'b1;   // Bubble
     end
+
+    stall_if_raw = stall_if;
 
     // Branch mispredict: flush IF, ID, EX (instructions fetched after branch)
     if (branch_mispredict) begin

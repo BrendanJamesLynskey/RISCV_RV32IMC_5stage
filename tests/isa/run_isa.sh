@@ -113,7 +113,7 @@ for t in "${tests[@]}"; do
   if [ "$LOCKSTEP" = 1 ] && [[ "$NO_LOCKSTEP" != *" $t "* ]]; then
     spike_ext=()
     case "$t" in directed/dsp_*|directed/mul_use|directed/gf|directed/mq) spike_ext=(--extlib="$XBRVDSP_LIB" --extension=xbrvdsp) ;; esac
-    timeout 120 "$SPIKE" --isa="${MARCH[$suite]}" "${spike_ext[@]}" -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
+    timeout 120 "$SPIKE" --isa="${MARCH[$suite]}_zicntr" "${spike_ext[@]}" -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
     ls_out=$(python3 "$HERE/lockstep.py" "$out.trace" "$out.spike" | tail -n 1) || ls_out="FAIL $ls_out"
     ls_note="  [lockstep: $ls_out]"
     case "$ls_out" in MATCH*) ;; *) result="RESULT FAIL lockstep" ;; esac

@@ -17,7 +17,7 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 | **Bus** | AXI4-Lite, 2-master / 2-slave interconnect with priority arbiter |
 | **Memory** | 32 KB unified backing SRAM |
 | **Peripherals** | GPIO (with interrupts), UART (8N1 TX/RX), Timer/counter |
-| **CSRs** | Machine-mode subset: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`, `mcycle`, `minstret` |
+| **CSRs** | Machine-mode subset: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`; the 64-bit counters `mcycle`/`minstret` with their high halves and the user aliases `cycle`/`instret` ([doc/performance_counters.md](doc/performance_counters.md)) |
 | **Toolchain** | Icarus Verilog 10.1+ (`-g2005`); CocoTB for Python-based tests |
 
 ---
@@ -140,6 +140,7 @@ RISCV_RV32IMC_5stage/
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)
+│   ├── performance_counters.md       # Zicntr (64-bit cycle/instret and aliases); the Zihpm event counters and the live dashboard
 │   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
 │   └── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors

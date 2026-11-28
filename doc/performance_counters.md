@@ -41,3 +41,39 @@ timer peripheral is memory-mapped.
   Spike is started with `_zicntr` in its ISA string so that it also accepts the user aliases.
 - The formal flow (riscv-formal on the RVFI port) is unchanged: the CSR addresses are not in its CSR checks,
   and the counters do not feed any architectural state except through a `csr` read.
+
+## Step 2: the event counters (Zihpm) and where the cycles go
+
+`mhpmcounter3` to `mhpmcounter16` (0xB03 to 0xB10, high halves 0xB83 to 0xB90, user aliases 0xC03.. and
+0xC83..) count events chosen by `mhpmevent3` to `mhpmevent16` (0x323 to 0x330); `mcountinhibit` (0x320) stops
+any counter (bit 0 cycles, bit 2 instructions, bit N counter N). After reset counter N counts event N-2, so a
+program can read them with no set-up.
+
+| Event | Counts | Event | Counts |
+|---|---|---|---|
+| 1 | load-use bubbles | 8 | D-cache miss cycles |
+| 2 | mul-use bubbles | 9 | straddle cycles |
+| 3 | csr-use bubbles | 10 | other (pipeline fill) |
+| 4 | multiply/divide busy | 11 | retired conditional branches |
+| 5 | mispredict flush cycles | 12 | mispredicted branches |
+| 6 | trap, MRET, FENCE.I cycles | 13 | I-cache stalls begun |
+| 7 | I-cache miss cycles | 14 | D-cache stalls begun |
+
+Events 1 to 10 are the causes of `doc/cpi_breakdown.md`. They are not independent signals: every cycle in which
+no instruction retires is charged to exactly one of them, so together with `minstret` they add up to `mcycle`
+exactly. `rtl/core/perf_events.v` is a hardware copy of `tests/bench/cpi_breakdown.py`'s tag pipeline: each stage
+carries the reason it holds a bubble, and a bubble reaching write-back is charged to that reason.
+
+**Verified.** `tests/bench/hpm_check.py` replays a run's pipeline trace through the script and requires the core's
+own counters to match at every marker: `mcycle`, `minstret` and the ten cause counters, cycle for cycle. It
+passes on the CPI micro-test (38 snapshots) and on `tests/bench/hpm_mix.S` (a program that meets divides, mul-use,
+load-use, csr-use, mispredicts, D- and I-cache misses, straddles, FENCE.I and ECALL/MRET: 9 snapshots; at the
+end, 15,391 cycles, 4,086 instructions, of which 1,584 cycles waiting on the divider, 7,849 on the D-cache, 624
+on load-use). One cycle is outside the trace (the hardware counts the first clock after reset; the testbench's
+first line is half a cycle later), and the checker requires exactly that constant offset at every marker.
+`tests/directed/hpm.S` tests the registers themselves.
+
+**Spike and formal.** Spike reads event registers as 0 and counts differently, so `lockstep.py` masks the register
+write of a counter CSR read (0xB00.. 0xB1F, 0xB80.., 0xC00.., 0xC80.., 0x320..0x33F). The counters feed nothing
+architectural except a CSR read, so riscv-formal's checks (which do not model the counters) see only a read of an
+unconstrained value; `perf_events.v` is in the formal file list.

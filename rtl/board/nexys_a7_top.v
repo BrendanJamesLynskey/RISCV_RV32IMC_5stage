@@ -18,7 +18,8 @@ module nexys_a7_top #(
   parameter USE_MMCM  = 1,
   parameter MEM_DEPTH = 32768,
   parameter INIT_FILE = "firmware.hex",
-  parameter [15:0] UART_CLK_DIV = 16'd433      // 50 MHz / 115200 = 434.03 -> bit period 434 cycles
+  parameter [15:0] UART_CLK_DIV = 16'd433,     // 50 MHz / 115200 = 434.03 -> bit period 434 cycles
+  parameter DASH_LOG2 = 22                     // the dashboard's interval: 2^22 core cycles = 84 ms
 )(
   input  wire        CLK100MHZ,
   input  wire        CPU_RESETN,
@@ -28,7 +29,9 @@ module nexys_a7_top #(
   output wire        CA, CB, CC, CD, CE, CF, CG, DP,
   output wire [7:0]  AN,
   input  wire        UART_TXD_IN,
-  output wire        UART_RXD_OUT
+  output wire        UART_RXD_OUT,
+  output wire [3:0]  VGA_R, VGA_G, VGA_B,
+  output wire        VGA_HS, VGA_VS
 );
 
   // ── Clock and reset ─────────────────────────────────────────────────
@@ -63,6 +66,10 @@ module nexys_a7_top #(
 
   // ── The SoC ─────────────────────────────────────────────────────────
   wire [31:0] gpio_out;
+  wire [479:0] perf_cnt;
+  wire [7:0]  dash_addr;
+  wire        dash_wr;
+  wire [31:0] dash_wdata;
   brv32p_soc #(
     .MEM_DEPTH    (MEM_DEPTH),
     .INIT_FILE    (INIT_FILE),
@@ -73,7 +80,34 @@ module nexys_a7_top #(
     .gpio_in  ({11'b0, btn_d, SW}),
     .gpio_out (gpio_out),
     .uart_rx  (UART_TXD_IN),
-    .uart_tx  (UART_RXD_OUT)
+    .uart_tx  (UART_RXD_OUT),
+    .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
+    .perf_cnt (perf_cnt)
+  );
+
+  // ── The dashboard: the program name (software), the numbers (the counters), the picture (hardware) ──
+  reg [31:0] nw [0:3];
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin nw[0] <= "    "; nw[1] <= "    "; nw[2] <= "    "; nw[3] <= "    "; end
+    else if (dash_wr && dash_addr[7:4] == 4'd0) nw[dash_addr[3:2]] <= dash_wdata;
+  end
+  wire [127:0] name = {nw[0][7:0], nw[0][15:8], nw[0][23:16], nw[0][31:24],
+                       nw[1][7:0], nw[1][15:8], nw[1][23:16], nw[1][31:24],
+                       nw[2][7:0], nw[2][15:8], nw[2][23:16], nw[2][31:24],
+                       nw[3][7:0], nw[3][15:8], nw[3][23:16], nw[3][31:24]};
+  wire [131:0] seg_flat;
+  wire [9:0]   ipc_pm, mp_pm, ic_pm, dc_pm;
+  wire         upd;
+  dash_core #(.LOG2(DASH_LOG2)) u_dash (
+    .clk(clk), .rst_n(rst_n), .perf_cnt(perf_cnt), .seg_flat(seg_flat),
+    .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .upd(upd)
+  );
+  wire pclk, prst_n;
+  pix_clk #(.USE_MMCM(USE_MMCM)) u_pclk (.clk_in(CLK100MHZ), .pclk(pclk), .rst_n(prst_n));
+  vga_dash #(.CLK_MHZ(50)) u_vga (
+    .pclk(pclk), .rst_n(prst_n), .upd(upd), .seg_flat(seg_flat),
+    .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .name(name),
+    .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B)
   );
 
   assign LED = gpio_out[15:0];

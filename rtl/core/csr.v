@@ -28,6 +28,8 @@ module csr (
   input  wire        ext_irq,
   input  wire        timer_irq,
   input  wire        instr_retired,
+  output reg  [479:0] perf_cnt,    // minstret and mhpmcounter3..16, low 32 bits each, for the dashboard
+  input  wire [15:1] hpm_ev,       // performance events, one pulse per cycle (perf_events.v)
   output wire        irq_pending,
   output wire [4:0]  irq_code       // cause of the pending interrupt: 11 (external) or 7 (timer)
 );
@@ -37,6 +39,14 @@ module csr (
   reg [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
   reg [31:0] mip;
   reg [63:0] mcycle, minstret;
+
+  // Zihpm: mhpmcounter3..16 (64 bits each), mhpmevent3..16 (an event number; 0 counts nothing),
+  // mcountinhibit (bit 0 cycle, bit 2 instret, bit N counter N). Counter N counts event N-2 after reset.
+  reg [63:0] hpmc [3:16];
+  reg [4:0]  hpme [3:16];
+  reg [31:0] mcountinhibit;
+  integer hi;
+
 
   assign mtvec_out = mtvec;
 
@@ -49,6 +59,12 @@ module csr (
   assign irq_pending = mstatus[3] & |(mip & mie);
   // Priority, as the privileged spec orders them: external before timer
   assign irq_code    = (mip[11] & mie[11]) ? 5'd11 : 5'd7;
+
+  // Counter values for the dashboard (hardware reads them; software cannot stop that)
+  always @(*) begin
+    perf_cnt[31:0] = minstret[31:0];
+    for (hi = 3; hi <= 16; hi = hi + 1) perf_cnt[(hi-2)*32 +: 32] = hpmc[hi][31:0];
+  end
 
   // CSR Read
   always @(*) begin
@@ -67,7 +83,18 @@ module csr (
       CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];
       CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = minstret[63:32];
       CSR_MHARTID:  csr_rdata = 32'd0;
-      default:      csr_rdata = 32'b0;
+      CSR_MCOUNTINHIBIT: csr_rdata = mcountinhibit;
+      default: begin
+        csr_rdata = 32'b0;
+        if (csr_addr[4:0] >= 5'd3 && csr_addr[4:0] <= 5'd16) begin
+          case (csr_addr[11:5])
+            7'h58, 7'h60: csr_rdata = hpmc[csr_addr[4:0]][31:0];     // 0xB03.. mhpmcounter, 0xC03.. hpmcounter
+            7'h5C, 7'h64: csr_rdata = hpmc[csr_addr[4:0]][63:32];    // 0xB83.. , 0xC83..
+            7'h19:        csr_rdata = {27'b0, hpme[csr_addr[4:0]]};  // 0x323.. mhpmevent
+            default: ;
+          endcase
+        end
+      end
     endcase
   end
 
@@ -97,10 +124,15 @@ module csr (
       mtval    <= 32'b0;
       mcycle   <= 64'b0;
       minstret <= 64'b0;
+      mcountinhibit <= 32'b0;
+      for (hi = 3; hi <= 16; hi = hi + 1) begin hpmc[hi] <= 64'b0; hpme[hi] <= hi - 2; end
     end else begin
-      mcycle <= mcycle + 1'b1;
-      if (instr_retired)
+      if (!mcountinhibit[0]) mcycle <= mcycle + 1'b1;
+      if (instr_retired && !mcountinhibit[2])
         minstret <= minstret + 1'b1;
+      for (hi = 3; hi <= 16; hi = hi + 1)
+        if (!mcountinhibit[hi] && hpme[hi] != 5'd0 && hpme[hi] <= 5'd15 && hpm_ev[hpme[hi]])
+          hpmc[hi] <= hpmc[hi] + 64'd1;
 
       if (trap_enter) begin
         mepc       <= trap_pc;
@@ -124,7 +156,17 @@ module csr (
             CSR_MCYCLEH:   mcycle[63:32]   <= nv;
             CSR_MINSTRET:  minstret[31:0]  <= nv;
             CSR_MINSTRETH: minstret[63:32] <= nv;
-            default: ;
+            CSR_MCOUNTINHIBIT: mcountinhibit <= nv;
+            default: begin
+              if (csr_addr[4:0] >= 5'd3 && csr_addr[4:0] <= 5'd16) begin
+                case (csr_addr[11:5])
+                  7'h58: hpmc[csr_addr[4:0]][31:0]  <= nv;
+                  7'h5C: hpmc[csr_addr[4:0]][63:32] <= nv;
+                  7'h19: hpme[csr_addr[4:0]]        <= nv[4:0];
+                  default: ;
+                endcase
+              end
+            end
           endcase
         end
         // mret acts after an older CSR write in the same cycle (csrw mstatus; mret): it sees the written value

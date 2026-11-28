@@ -87,6 +87,9 @@
   <h2>Caches and the three Cs</h2>
   <p class="lead">A trace-driven model of the real cache, checked against the RTL's cycle counts, sweeps size, ways and line size and classifies each miss as compulsory, capacity or conflict (H&amp;P App. B).</p>
   <div id="cache-fig"></div>
+  <h3>Watching misses happen</h3>
+  <p>A 512-byte cache is small enough to watch. This is a 400-fetch window of the DSP benchmark's real instruction-fetch log, replayed through the same LRU rules as <code>tests/bench/cache_model.py</code>, which classifies each miss. With one way, lines that map to the same set evict each other: conflict misses. Give the same 512 bytes more ways and those misses go away; compulsory misses (first touch) cannot, and no capacity misses occur in this window.</p>
+  <div id="cacheanim"></div>
   <h3>Findings</h3>
   <ul>
     <li>More ways meant more misses, on one program. ML-KEM-512's instruction cache at 2 KB: <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">11.37</a> misses per 1,000 instructions direct-mapped, <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">16.61</a> 2-way, <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">26.43</a> 4-way. The hot loop is slightly bigger than the cache, and LRU evicts exactly the line needed next; fewer ways happen to keep part of the loop.</li>

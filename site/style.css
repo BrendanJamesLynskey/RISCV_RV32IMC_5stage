@@ -130,7 +130,7 @@ code,.mono,.stat .n{font-family:var(--mono)}
 /* reserve the space the scripts fill, so nothing shifts when they load */
 #hero-pipe{min-height:560px}
 #viewer{min-height:900px}
-#cpi-fig,#bp-fig,#race-fig,#cache-fig,#fmax-fig{min-height:420px}
+#cpi-fig,#bp-fig,#race-fig,#cache-fig,#fmax-fig,#cacheanim{min-height:420px}
 @media (max-width:640px){#hero-pipe{min-height:820px}}
 
 .zero{background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px);color:var(--mut)}

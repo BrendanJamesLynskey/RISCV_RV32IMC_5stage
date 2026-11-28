@@ -531,7 +531,7 @@
       }
     });
     onResize(fig, function () { pl.redraw(); });
-    pl.set(0);
+    pl.set(120);
   }
 
   function Coverage(host) {
@@ -546,6 +546,60 @@
     t.push("</tbody></table>"); host.innerHTML = t.join("");
   }
 
+
+  /* ---------- cache lines filling and evicting: a window of the DSP benchmark's instruction fetches ---------- */
+  function CacheAnim(host) {
+    var D = B.cstream, A = D.addrs, N = A.length, sel = h("select", { "aria-label": "Associativity" });
+    [1, 2, 4].forEach(function (w) { sel.appendChild(h("option", { value: w, text: w + (w === 1 ? " way (direct-mapped)" : " ways") })); });
+    sel.value = "2";
+    host.appendChild(h("div", { "class": "ctl" }, [sel, h("span", { "class": "src", text: D.size + " B, " + D.line + " B lines, LRU. Cells are lines; the line fetched now is filled." })]));
+    var fig = h("div", { "class": "fig" }), ctl = h("div"); host.appendChild(fig); host.appendChild(ctl);
+    var NM = ["hit", "compulsory miss", "capacity miss", "conflict miss"], CL = ["#009E73", "#56B4E9", "#E69F00", "#CC79A7"], ways = 2, steps, pl, svgEl;
+    function model() {
+      ways = +sel.value; var sets = D.size / D.line / ways, st = D.init[ways].map(function (x) { return x.slice(); });
+      var seq = [], cnt = [0, 0, 0, 0], codes = D.ways[ways];
+      for (var k = 0; k < N; k++) {
+        var ln = A[k], q = st[ln % sets], hit = q.indexOf(ln) >= 0, ev = null;
+        if (hit) { q.splice(q.indexOf(ln), 1); q.push(ln); } else { if (q.length >= ways) ev = q.shift(); q.push(ln); }
+        if ((codes[k] === 0) !== hit) console.error("cache model disagrees with cache_stream.py at access " + k);
+        cnt[codes[k]]++;
+        seq.push({ sets: st.map(function (x) { return x.slice(); }), set: ln % sets, ln: ln, code: codes[k], ev: ev, cnt: cnt.slice() });
+      }
+      steps = seq; return sets;
+    }
+    function draw(t) {
+      var n = Math.max(0, Math.min(N, Math.round(t))), sets = D.size / D.line / ways, W = Math.max(300, fig.clientWidth - 24), per = sets > 16 ? 2 : 1, rows = Math.ceil(sets / per);
+      var cw = Math.min(70, (W - 90) / (per * ways)), rh = 17, H = rows * rh + 34;
+      if (!svgEl) { svgEl = s("svg", { role: "img", "aria-label": "Contents of each cache set, updated per instruction fetch" }); fig.appendChild(svgEl); }
+      while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+      svgEl.setAttribute("viewBox", "0 0 " + W + " " + H); svgEl.setAttribute("height", H);
+      var S = n ? steps[n - 1] : { sets: D.init[ways], set: -1, ln: -1, code: 0, cnt: [0, 0, 0, 0] };
+      for (var i = 0; i < sets; i++) {
+        var col = Math.floor(i / rows), row = i % rows, x0 = col * (per === 2 ? (W / 2) : 0) + 34, y = 22 + row * rh;
+        s("text", { x: x0 - 6, y: y + 12, "text-anchor": "end", "class": "svgm mono", text: i }, svgEl);
+        for (var w = 0; w < ways; w++) {
+          var lnv = S.sets[i][w], cur = n && i === S.set && lnv === S.ln;
+          var r = s("rect", { x: x0 + w * (cw + 2), y: y, width: cw, height: rh - 3, rx: 3, fill: lnv === undefined ? "none" : (cur ? CL[S.code] : "var(--chip)"), stroke: cur ? "var(--fg)" : "var(--line)", "stroke-width": cur ? 2 : 1, opacity: lnv === undefined ? .5 : 1 }, svgEl);
+          if (lnv !== undefined) s("text", { x: x0 + w * (cw + 2) + cw / 2, y: y + 11, "text-anchor": "middle", "class": "svgm mono", style: "font-size:10px;" + (cur ? "fill:#000" : ""), text: ("000" + lnv.toString(16)).slice(-3) }, svgEl);
+        }
+      }
+      var c = S ? S.cnt : [0, 0, 0, 0];
+      s("text", { x: 0, y: 12, "class": "svgm", text: "set (rows)  ·  line number, low 12 bits in hex  ·  hits " + c[0] + "   compulsory " + c[1] + "   capacity " + c[2] + "   conflict " + c[3] }, svgEl);
+    }
+    model();
+    pl = new Player(ctl, {
+      max: N, rate: 12, unit: "fetch ", label: "Cache lines", render: draw,
+      caption: function (n) {
+        if (!n) return "Press play. Each step is one instruction fetch from the DSP benchmark's real log. The fetched line is filled green for a hit, or in a colour named by the cause of the miss (H&amp;P App. B.3). Change the ways and replay: the conflict misses are the ones that go away.";
+        var S = steps[n - 1];
+        return "<b>Fetch " + n + ".</b> Line 0x" + S.ln.toString(16) + " into set " + S.set + ": <b>" + NM[S.code] + "</b>." + (S.ev !== null ? " It evicts line 0x" + S.ev.toString(16) + " (least recently used)." : "");
+      }
+    });
+    sel.addEventListener("change", function () { model(); pl.reset(); });
+    onResize(fig, function () { pl.redraw(); });
+    pl.set(70);
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
@@ -555,6 +609,7 @@
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });
   var bp = $("#bp-fig"); if (bp) onVisible(bp, function () { new BpChart(bp); });
   var rc = $("#race-fig"); if (rc) onVisible(rc, function () { new BpRace(rc); });
+  var cl = $("#cacheanim"); if (cl) onVisible(cl, function () { CacheAnim(cl); });
   var cv = $("#cov"); if (cv) onVisible(cv, function () { Coverage(cv); });
   var lad = $("#ladder"); if (lad) onVisible(lad, function () { lad.classList.add("go"); }, "0px");
   var ca = $("#cache-fig"); if (ca) onVisible(ca, function () { new CacheChart(ca); });

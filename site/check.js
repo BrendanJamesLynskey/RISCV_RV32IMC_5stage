@@ -38,7 +38,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ax = await page.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(" ") })));
     ax.forEach((v) => { console.log(`  axe ${tag}: ${v.id} (${v.impact}) x${v.n} e.g. ${v.first}`); if (v.impact === "serious" || v.impact === "critical") bad(`${tag} axe ${v.id}`); });
     const players = await page.$$(".ctl[role=group]");
-    if (players.length < 5) bad(`${tag} expected at least 5 animation control groups, found ${players.length}`);
+    if (players.length < 6) bad(`${tag} expected at least 6 animation control groups, found ${players.length}`);
     for (const g of players) {
       await g.evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(200);
       const [play, , fwd, rst] = await g.$$("button");
@@ -52,7 +52,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (+before !== mx && after === before) bad(tag + " step did not advance");
       await rst.click(); if ((await g.$eval("input[type=range]", (e) => e.value)) !== "0") bad(tag + " reset");
     }
-    for (const id of ["#hero-pipe", "#viewer", "#cpi-fig", "#fmax-fig", "#bp-fig", "#race-fig", "#cache-fig"]) {
+    for (const id of ["#hero-pipe", "#viewer", "#cpi-fig", "#fmax-fig", "#bp-fig", "#race-fig", "#cacheanim", "#cache-fig"]) {
       const el = await page.$(id); if (!el) { bad(tag + " missing " + id); continue; }
       await el.evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(250);
       const f = await el.$$("button");

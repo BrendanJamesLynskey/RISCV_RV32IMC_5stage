@@ -47,6 +47,12 @@ SUITES=(rv32ui rv32um rv32uc rv32ui-c rv32um-c directed)
 # Tests that use the SoC's own peripherals, which Spike does not model
 NO_LOCKSTEP=" directed/timer_irq directed/dsp_irq directed/periph_uncached "
 
+# Simulation timeout (cycles) per test; the testbench default is 200000.
+# directed/dsp_irq takes a timer interrupt every ~40 cycles, and its handler
+# plus the trap and MRET bubbles use most of each period, so it needs about
+# 225000 cycles with the static predictor (BP_KIND 0): slow, not livelocked.
+declare -A TIMEOUT=( [directed/dsp_irq]=1000000 )
+
 # Upstream tests that do not apply to this core, skipped in a full run (name a
 # test explicitly to run it anyway). In each case Spike, configured like the
 # core, behaves the same way (the lockstep logs match).
@@ -96,7 +102,7 @@ for t in "${tests[@]}"; do
   "${CROSS}objdump" -d "$out.elf" > "$out.dis"
   tohost=$("${CROSS}nm" "$out.elf" | awk '$3 == "tohost" { print $1 }')
   pipe_arg=(); [ "$PIPE" = 1 ] && pipe_arg=(+pipe="$out.pipe")
-  result=$(cd "$B" && vvp -n tb_isa.vvp +hex="$out.hex" +tohost="$tohost" +trace="$out.trace" "${pipe_arg[@]}" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
+  result=$(cd "$B" && vvp -n tb_isa.vvp +timeout="${TIMEOUT[$t]:-200000}" +hex="$out.hex" +tohost="$tohost" +trace="$out.trace" "${pipe_arg[@]}" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
   pipe_note=""
   if [ "$PIPE" = 1 ]; then
     pipe_out=$(python3 "$ROOT/scripts/pipeview.py" check "$out.pipe" "$out.trace" | tail -n 1) || true

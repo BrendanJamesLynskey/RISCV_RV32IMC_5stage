@@ -1,0 +1,4 @@
+FreeRTOS-Kernel V11.3.3
+https://github.com/FreeRTOS/FreeRTOS-Kernel  tag V11.3.3, commit 89592801dd8b73329a7583719b7e3567b50910e5
+MIT licence: third_party/FreeRTOS-Kernel/LICENSE.md
+The directory is a verbatim copy of the tag (without .git); nothing in it is edited.

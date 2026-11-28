@@ -93,7 +93,7 @@ module brv32p_soc #(
   icache #(.SETS(IC_SETS)) u_icache (
     .clk       (clk),
     .rst_n     (rst_n),
-    .addr      (core_imem_addr),
+    .addr_next (core_imem_addr),
     .rd_en     (core_imem_rd),
     .invalidate(icache_invalidate),
     .rdata     (core_imem_rdata),

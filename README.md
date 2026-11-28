@@ -109,7 +109,7 @@ RISCV_RV32IMC_5stage/
 │   └── bench/                        # DSP, crypto, finite-field and ML-KEM benchmarks (C), data generator, ML-KEM model, cycle report
 │       ├── run_bench.sh              # The kernel benchmarks (dsp.elf): build, run, lockstep, report
 │       ├── cpi_breakdown.py          # CPI by cause from a pipeline trace (H&P App. C form); sums checked
-│       ├── cpi_micro.S, run_cpi_micro.sh  # Directed tests: load-use costs 1 bubble, a mispredict 2
+│       ├── cpi_micro.S, run_cpi_micro.sh  # Directed tests: load-use costs 1 bubble, a mispredict 3
 │       ├── bp_sweep.sh, bp_report.py # Branch predictor sweep (kinds, table sizes, history) and its tables
 │       ├── cache_sweep.sh, cache_model.py, cache_report.py  # Cache size sweeps in the RTL, the 3-C model (ways, line size), tables and plots
 │       ├── run_kem_cpi.sh            # The same for ML-KEM-512, through a named pipe
@@ -119,6 +119,12 @@ RISCV_RV32IMC_5stage/
 │       ├── mlkem_kem.c               # FIPS 203 K-PKE and ML-KEM on either polynomial back end
 │       ├── mlkem.py, gen_kem.py      # The ML-KEM model (ACVP- and CCTV-checked) and the KEM test case
 │       └── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
+├── rtos/                             # FreeRTOS on BRV32P: port (timer tick, DSP state in the context), demo, build and run scripts
+│   ├── port/                         # chip-specific header (DSP state), tick and interrupt handler
+│   ├── demo/                         # tasks, UART-RX queue, FIR on dmac.lp, software timer; start-up, linker script
+│   ├── build.sh, run_rtl.sh, run_qemu.py, compare_uart.py, run_all.sh   # build the ELF; run it on the RTL and on QEMU; compare the UART output
+│   └── tb/                           # UART monitor and RX feeder for the testbench
+├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── scripts/
 │   ├── lint.sh                       # Verilator -Wall lint
@@ -133,6 +139,7 @@ RISCV_RV32IMC_5stage/
 │   ├── cpi_breakdown.md              # Where the cycles go: CPI by cause for the benchmarks and ML-KEM-512
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
+│   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
 │   └── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
 └── README.md
@@ -413,8 +420,8 @@ larger batch nightly); the Rust crate `tools/covtrace` reports functional covera
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
 
 **Not yet covered:**
-- external (GPIO/UART) interrupts;
-- nested interrupts;
+- external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
+- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md);
 - D-cache eviction under load;
 
 ## Bugs found and fixed
@@ -539,6 +546,8 @@ Verification track: [`doc/verification/README.md`](doc/verification/README.md) (
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
 [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises).
 
+Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).
+
 ---
 
 ## Licence
@@ -599,6 +608,7 @@ predicting in one cycle is what limits the clock now; splitting fetch into two s
 | Packed GF(2⁸) multiply (`gf_unit`) | 65.3 MHz | fetch into IF/ID (18 logic levels), not the new unit; `gf_unit` 186 LUTs and 8 registers (the design grew 408 LUTs, the rest in result selection and placement) |
 | Arithmetic mod q, first version (whole reduction in MEM) | 47.5 MHz | the new unit: two multipliers in series and three add-and-compare stages in MEM (21 ns) |
 | Arithmetic mod q (`mq_unit`) | **63.9 MHz** | `acc.rd`'s rounding and saturation into the EX result register, not the new unit; `mq_unit` 1,291 LUTs, 97 registers and 9 DSP48s, with the quotient for ζ precomputed so that EX and MEM each hold one multiplier in series; vectorless power 192 → 222 mW |
+| Two-stage fetch: block-RAM I-cache read a cycle ahead (`fmax-fetch2`) | 64.3 MHz (WNS −5.54 ns; a tie with 63.9 within the ±1.5 MHz run-to-run noise; one run) | BRAM output → RV32C alignment → sequential next-PC → BRAM address (13 logic levels, down from 25). 10,951 LUTs (−938), 8,028 FFs, 8 RAMB36 + 4 RAMB18, 16 DSP. The 22 kernels take 356,776 cycles (+1.36%: a mispredict, trap, MRET or FENCE.I now costs 3 bubbles, not 2), so time per set is 5.55 ms against 5.51 ms: slightly slower, not a win. Whole ML-KEM-512 (four operations, ref / ext): 6,439,169 / 5,424,391 cycles, +0.5% / +0.4%. Vivado 2025.2, OOC, xc7a100tcsg324-1; cycles from the first to the last benchmark marker, SIM=verilator |
 
 Moving the multiply also cut the DSP48s from 15 to 7: the old RTL wrote three 64-bit products (signed × signed,
 signed × unsigned, unsigned × unsigned), and Vivado built each. One 33×33 signed multiply with the operands

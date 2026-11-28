@@ -49,7 +49,7 @@ class Cycle:
                  "dmem_wr", "dmem_stall", "valid_wb", "pc_wb", "raw_wb", "rd_we", "rd_wb", "rd_data",
                  "stall_if", "stall_id", "stall_ex", "flush_id", "flush_ex", "flush_mem", "mem_stall",
                  "load_use", "muldiv_busy", "mispredict", "trap_enter", "exc_mem", "irq_take", "mret",
-                 "fencei", "trap_cause", "mul_use", "csr_use")
+                 "fencei", "trap_cause", "mul_use", "csr_use", "fetch_wait")
 
     def __init__(self, line):
         g = [part.split() for part in line.split("|")]
@@ -73,6 +73,7 @@ class Cycle:
          self.fencei) = (int(x) for x in c[:15])
         self.trap_cause = int(c[15], 16)
         self.mul_use = int(c[16]) if len(c) > 16 else 0   # absent in older traces
+        self.fetch_wait = int(c[18]) if len(c) > 18 else 0   # the cycle after a redirect: the cache output is not yet the target's word
         self.csr_use = int(c[17]) if len(c) > 17 else 0
 
     def events(self):
@@ -351,6 +352,11 @@ def lost_cycles(cycles, occupancy=None):
                 if p.flush_id:
                     return redirect(p)
                 if not p.stall_id and not p.mem_stall:                  # IF/ID loaded
+                    if p.fetch_wait:                     # the refill cycle after a redirect: charged to it
+                        j = k - 1
+                        while j > 0 and cycles[j].fetch_wait:
+                            j -= 1
+                        return redirect(cycles[j])
                     return "I-cache miss" if p.imem_stall else "straddle fetch"
             elif stage == "EX":
                 if p.flush_ex and not p.mem_stall:

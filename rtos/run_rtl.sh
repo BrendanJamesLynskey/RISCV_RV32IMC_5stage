@@ -6,7 +6,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-ELF="$1"; OUT="$2"; FEED="${3:-RTOS}"
+ELF="$1"; mkdir -p "$2"; OUT="$(cd "$2" && pwd)"; FEED="${3:-RTOS}"   # absolute: the run below cd's into it
 CROSS="${CROSS:-riscv64-unknown-elf-}"
 mkdir -p "$OUT"
 "${CROSS}objcopy" -O binary "$ELF" "$OUT/rtos.bin"

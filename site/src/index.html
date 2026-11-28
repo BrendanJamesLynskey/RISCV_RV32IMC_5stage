@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BRV32P: a 5-stage RV32IMC core, measured</title>
-<meta name="description" content="A 5-stage in-order RV32IMC RISC-V SoC in Verilog: pipeline traces, CPI by cause, branch predictors, caches, Fmax history on Artix-7, and the checks behind each number.">
-<meta property="og:title" content="BRV32P: a 5-stage RV32IMC core, measured">
+<title>BRV32P: an RV32IMC core, measured</title>
+<meta name="description" content="An in-order RV32IMC RISC-V SoC in Verilog with a two-stage fetch: pipeline traces, CPI by cause, branch predictors, caches, Fmax history on Artix-7, the bugs formal and random checks found, and the evidence behind each number.">
+<meta property="og:title" content="BRV32P: an RV32IMC core, measured">
 <meta property="og:description" content="Real pipeline traces, CPI by cause, predictor and cache sweeps, and the Fmax history on an Artix-7.">
 <meta property="og:image" content="og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#pipeline">Pipeline</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#built">How built</a><a href="#next">Next</a>
+    <a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -26,17 +26,17 @@
 
 <main id="main">
 <section class="hero"><div class="wrap">
-  <h1>BRV32P: a 5-stage RV32IMC core, <span class="hl">measured</span></h1>
+  <h1>BRV32P: an RV32IMC core, <span class="hl">measured</span></h1>
   <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. The name: <b>B</b> for Brendan, <b>RV32</b> for the 32-bit RISC-V base ISA, <b>P</b> for pipelined. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
   <div id="hero-pipe" aria-label="Pipeline animation from a real trace"></div>
-  <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test). Each instruction is followed through IF, ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
+  <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test, run on the merged RTL after the two-stage fetch (PR #37)). Each instruction is followed through fetch (IF1, where the block-RAM cache is addressed, and IF2, where its word is aligned), ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
   <div class="stats">
     <div class="stat"><div class="n">{{fact:fmax}}</div><div class="l">Fmax, whole SoC: Vivado 2025.2, out of context, xc7a100tcsg324-1 (Artix-7), from WNS at a 10 ns constraint. One run; placement noise is about ±1.5 MHz.</div></div>
     <div class="stat"><div class="n">{{fact:luts}} LUTs</div><div class="l">{{fact:ffs}} registers, {{fact:bram}} block RAMs (the 32 KB SRAM), {{fact:dsp48}} DSP48s. Whole SoC including both caches.</div></div>
     <div class="stat"><div class="n">{{fact:pwr}}</div><div class="l">Vectorless power at 100 MHz (default toggle rates): good for comparing builds, not a program's power.</div></div>
     <div class="stat"><div class="n">{{fact:isa}} tests</div><div class="l">ISA tests compared instruction by instruction with Spike in CI, on every push.</div></div>
   </div>
-  <p><span class="badge">IN PROGRESS</span> Board run on a Nexys A7-100T with CoreMark and cycle counts matched to simulation; a faster clock (two-stage fetch is built, see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core. No board number is shown until it is measured.</p>
+  <p><span class="badge">IN PROGRESS</span> Board run on a Nexys A7-100T with CoreMark and cycle counts matched to simulation; a faster clock (the two-stage fetch is merged and did not move it; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core. No board number is shown until it is measured.</p>
 </div></section>
 
 <section id="pipeline"><div class="wrap">
@@ -44,15 +44,47 @@
   <p class="lead">Four short traces chosen to show one mechanism each. Play, step with the arrow keys, or scrub.</p>
   <div id="viewer"></div>
   <details open><summary>How to read it</summary>
-    <p>The boxes are the five stages. An instruction is a chip that moves one stage per cycle unless something holds it. A hatched empty box is a bubble, labelled with the cause the hazard unit recorded. A green arc is forwarding: EX takes its operand from MEM or WB instead of waiting for the register file. A hatched red overlay on IF and ID is a flush.</p>
+    <p>The boxes are the pipeline stages; the two fetch stages share one box because the trace follows an instruction from its fetch address to its word as one step, and the extra cycle shows as an empty fetch bubble. An instruction is a chip that moves one stage per cycle unless something holds it. A hatched empty box is a bubble, labelled with the cause the hazard unit recorded. A green arc is forwarding: EX takes its operand from MEM or WB instead of waiting for the register file. A hatched red overlay on IF and ID is a flush.</p>
     <p>The table underneath is the same data as the classic pipeline diagram: one row per instruction, one column per cycle (the cycle number modulo 100). Lower case means held in that stage; <code>*</code> means squashed.</p>
   </details>
   <details><summary>Why each trace behaves as it does</summary>
     <p><b>Load, then its use.</b> A load has its data only after MEM, so a dependent instruction right behind it cannot read it in EX in the next cycle. The hazard unit holds that instruction in ID for one cycle; from then on WB forwards the value. One bubble per load-use pair, measured exactly this way on the cycle-accurate micro-test (16 pairs, 16 extra cycles). A compiler that schedules another instruction into the slot removes it, which is why the plain kernels lose so little to this.</p>
-    <p><b>Mispredict.</b> A branch resolves in EX, so when the prediction was wrong the two younger instructions already fetched are thrown away: {{fact:mispen}} bubbles per mispredict. Deeper pipelines pay more per mispredict, which is the trade the Fmax work on this page runs into (H&amp;P 3.3, C.2).</p>
+    <p><b>Mispredict.</b> A branch resolves in EX, so when the prediction was wrong the two younger instructions already fetched are thrown away and the cache needs one more cycle to present the target's word: {{fact:mispen}} bubbles per mispredict. It was two before the two-stage fetch, and that extra bubble is its price: the 22 kernels take 1.36% more cycles. Deeper pipelines pay more per mispredict, which is the trade the Fmax work on this page runs into (H&amp;P 3.3, C.2).</p>
     <p><b>Instruction-cache miss.</b> A miss fills a 16-byte line from the bus. Nothing new enters the pipeline until the line arrives, so the pipeline drains behind it. Larger lines or a prefetcher change this; the cache sweeps below measure how much.</p>
     <p><b>Hardware loop.</b> <code>lp.setup</code> from the DSP extension makes the loop-back a fetch-side decision with no branch instruction. Three loop bodies stream with no bubble; only the exit is a mispredict, which is the cost the CPI table shows as the last remaining loss in the DSP kernels.</p>
   </details>
+</div></section>
+
+<section id="bugs"><div class="wrap">
+  <h2>Bugs the verification found</h2>
+  <p class="lead">Three real bugs in this core, each found by a method the older checks could not match, each with the evidence that it is gone. The first two are still animations of the real RTL: the same program, run on the core as it was before the fix and as it is now.</p>
+  <div class="bugs">
+  <article class="bug"><h3>1. A CSR write right before <code>mret</code> was lost</h3>
+    <dl><dt>Found by</dt><dd>Random instruction streams in lockstep with Spike (stage V2, seed 1).</dd>
+        <dt>Symptom</dt><dd>A trap handler that does <code>csrw mepc, t1; mret</code> returned to the <em>old</em> <code>mepc</code>, trapped again, and looped for ever. Spike returned to the new one.</dd>
+        <dt>Cause</dt><dd>The CSR write happens in MEM and the <code>mret</code> is in EX in the same cycle. The CSR file's priority chain (trap, else <code>mret</code>, else write) took the <code>mret</code> branch and dropped the write.</dd>
+        <dt>Why the others missed it</dt><dd>Every ISA test and directed test sets <code>mepc</code> long before the <code>mret</code>; the pair back to back needs a handler that moves <code>mepc</code>, which a random stream with its own trap handler does. riscv-formal has no model of <code>mret</code>, so formal could not see it.</dd></dl>
+    <div id="bug-csrw"></div>
+    <details><summary>What the trace shows</summary><p>Choose the two traces in the selector. Before the fix, after <code>mret</code> fetch goes to <code>0x80000038</code>, the old <code>mepc</code> (an <code>ebreak</code>), and the pipeline takes a trap. After the fix it goes to <code>0x800000a0</code>, the address just written. Both runs are the directed test <code>tests/directed/csrw_mret.S</code> in Icarus Verilog, one with <code>rtl/core/csr.v</code> as it was before commit 578da57. Regenerate with <code>site/bugs.py csrw</code>. The test now passes, and all {{fact:isa113}} ISA, directed and new tests pass with 40 random seeds matching Spike (<a href="{{repo}}/blob/main/doc/verification/02-random-and-coverage.md">V2 write-up</a>).</p></details>
+  </article>
+  <article class="bug"><h3>2. <code>lp.sets</code> with an odd register left the pc odd</h3>
+    <dl><dt>Found by</dt><dd>Formal verification: riscv-formal on the retire stream (stage V1). Six branch checks failed at depth 12, with <code>rvfi_pc_rdata = 0xfffffcbd</code>.</dd>
+        <dt>Symptom</dt><dd>Execution continued at an odd address with no trap. The specification says a branch from an odd pc traps.</dd>
+        <dt>Cause</dt><dd>The hardware loop's start address was loaded from the register as it came. JALR and <code>mepc</code> drop bit 0 (instruction alignment is 16 bits); this path did not.</dd>
+        <dt>Why the others missed it</dt><dd>No test loads an odd value there: it is a software mistake, not a program anyone would write on purpose. A formal tool picks any register value, so it finds it in seconds. The check that failed was a branch check, far from the loop unit: a counterexample is read backwards from the wrong pc to the instruction that set it.</dd></dl>
+    <div id="bug-lp"></div>
+    <details><summary>What the trace shows</summary><p>A three-pass loop whose start address was set with <code>lp.sets</code> to the body's address plus one (<code>site/bugs/lp_sets_odd.S</code>, not part of the ISA suite). Before the fix, fetch goes to <code>0x80000045</code>, <code>0x80000049</code> and so on: there is no instruction at those addresses, and the test ends in a trap with <code>mepc = 0x80000083</code>. After the fix the same program loops three times at <code>0x80000044</code> and passes. The loop unit before commit cb56933 is the only difference. Regenerate with <code>site/bugs.py lpsets</code>.</p></details>
+  </article>
+  <article class="bug"><h3>3. The AXI fabric held VALID after the handshake</h3>
+    <dl><dt>Found by</dt><dd>Formal verification: the fabric's VALID/READY properties (<code>tests/formal/sva/axi_fabric_props.sv</code>), counterexample at step 4 of the bounded check.</dd>
+        <dt>Symptom</dt><dd>After the slave accepted a write's address and data, the fabric offered them again until the response. The next read's address was offered during the previous read's data beat, then withdrawn before READY, which AXI4 forbids.</dd>
+        <dt>Cause</dt><dd>The fabric kept <code>awvalid</code> and <code>wvalid</code> at 1 for the whole write state and passed <code>arvalid</code> straight through during a response.</dd>
+        <dt>Why the others missed it</dt><dd>The slaves in this design ignore the extra beats, so no test failed and no simulation could. A generic AXI slave would see several writes. It is a property of the protocol, so only a protocol checker finds it, and the fix is now proved for all inputs ({{fact:pdr}}, unbounded).</dd></dl>
+    <div id="bug-axi"></div>
+    <details><summary>What the figure shows</summary><p>One write through the real <code>axi_interconnect.v</code> into a plain slave that is always ready on AW and W (<code>site/bugs/tb_axi_write.v</code>, Icarus Verilog). The upper panel is the fabric before commit cb56933; the slave accepts the one write six times. The lower panel is the fabric now: once. The withdrawn read address is the other half of the same fix and is described in the <a href="{{repo}}/blob/main/doc/verification/01-formal.md">V1 write-up</a>; it is not drawn here. Regenerate with <code>site/bugs.py axi</code>.</p></details>
+  </article>
+  </div>
+  <p class="src">Sources: <a href="{{repo}}/blob/main/README.md">README, found by formal verification and by random streams</a>; the fixes are commits cb56933 and 578da57. Each fix keeps a failing test: <code>tests/directed/csrw_mret.S</code> fails on the old core, and the formal checks fail on the old RTL.</p>
 </div></section>
 
 <section id="cycles"><div class="wrap">
@@ -103,12 +135,12 @@
   <h2>Raising the clock <span class="badge">IN PROGRESS</span></h2>
   <p class="lead">Fmax from out-of-context place and route on the Artix-7 on the Nexys A7-100T, Vivado 2025.2. Each point is one change, with the critical path after it.</p>
   <div id="fmax-fig"></div>
-  <p class="src">Filled points: the README's table, <a href="{{repo}}/blob/main/README.md#fpga-results">README, FPGA results</a>. Hollow points: open pull requests <a href="{{repo}}/pull/37">#37</a> and <a href="{{repo}}/pull/38">#38</a>, measured and not merged.</p>
+  <p class="src">Filled points: the README's table, <a href="{{repo}}/blob/main/README.md#fpga-results">README, FPGA results</a>. The two-stage fetch is <a href="{{repo}}/pull/37">PR #37</a>, merged. The hollow point is <a href="{{repo}}/pull/38">PR #38</a>, measured, closed and not merged: a tried-and-rejected change, kept in the README's table so the result is not lost.</p>
   <h3>Why the clock is where it is</h3>
   <p>The baseline is {{fact:fmax}} with {{fact:levels}} logic levels on the worst path and {{fact:route}} of its delay in routing. So the logic per stage is too deep; the placement is not the problem. Two limits take turns as the worst path: fetching, aligning and predicting in one cycle, and resolving a branch in EX on forwarded operands.</p>
-  <p>The first step, a two-stage fetch from a block-RAM I-cache, took the worst path from 25 to 13 logic levels and saved 938 LUTs, but the clock did not move (64.3 against 63.9 MHz, inside the noise) and every mispredict now costs three bubbles, not two: the 22 kernels take 1.36% more cycles, so time per benchmark set is slightly worse. A higher clock with a worse time is not a win, and this is not one.</p>
-  <p>The second step is a negative result and is shown as one: registering the BTB/BHT lookup put the tag compare into the next-PC loop and Fmax fell to 62.3 MHz with identical cycles. The limit is now the sequential next-PC loop itself (BRAM, RV32C alignment, pc+2 or pc+4, back to the BRAM address). The next change has to give fetch a word-sequential address, separate from instruction alignment, before any predictor change can help.</p>
-  <p><b>What's left:</b> the branch target computed in ID, the accumulator readback moved out of EX, and Vivado directive sweeps, each measured alone. Formal verification of the pipeline's control comes first, so a timing change cannot silently change behaviour.</p>
+  <p>The first step, merged as PR #37, is a two-stage fetch from a block-RAM I-cache. It took the worst path from 25 to 13 logic levels and saved 938 LUTs, but the clock did not move (64.3 against 63.9 MHz, inside the noise) and every mispredict now costs three bubbles, not two: the 22 kernels take 1.36% more cycles, so time per benchmark set is slightly worse. A higher clock with a worse time is not a win, and this is not one.</p>
+  <p>The second step, PR #38, is a negative result and is shown as one: registering the BTB/BHT lookup put the tag compare into the next-PC loop and Fmax fell to 62.3 MHz with identical cycles. The limit is now the sequential next-PC loop itself (BRAM, RV32C alignment, pc+2 or pc+4, back to the BRAM address). The next change has to give fetch a word-sequential address, separate from instruction alignment, before any predictor change can help.</p>
+  <p><b>What's left:</b> the branch target computed in ID, the accumulator readback moved out of EX, and Vivado directive sweeps, each measured alone. The formal stage is done now ({{fact:formal}} riscv-formal checks pass, see <a href="#checked">How it is checked</a>), so a timing change is checked against the specification, not only against tests. The next change is the one above: a word-sequential fetch address, then the branch target in ID.</p>
 </div></section>
 
 <section id="extensions"><div class="wrap">
@@ -150,20 +182,42 @@
     <li><b>Spike lockstep</b><span>every retired instruction, ISA suite and ML-KEM</span></li>
     <li><b>Pipeline-trace check</b><span>every stage, every cycle, against the RTL's own rules</span></li>
     <li><b>QEMU model</b><span>one ELF, same result on a second implementation</span></li>
-    <li class="todo"><b>Formal proofs</b><span>the pipeline's control, for all inputs: in progress</span></li>
+    <li><b>Random streams</b><span>40 programs of mixed hazards, traps and CSR traffic, in lockstep with Spike</span></li>
+    <li><b>Formal proofs</b><span>the retire stream for every input to a depth; the bus fabric unbounded</span></li>
     <li class="todo"><b>Board run</b><span>cycle counts equal to simulation: in progress</span></li>
   </ol>
   <h3>Forwarding coverage in the ISA suite's traces</h3>
   <p>Cycles in which EX takes an operand from MEM or WB, split by what else the hazard unit did in the same cycle, counted over every <code>+pipe=</code> trace the ISA suite writes (<code>site/coverage.py</code>). A zero is a combination the suite never exercised; it is shown, not hidden.</p>
   <div class="tw" tabindex="0" role="region" aria-label="Forwarding coverage table, scrolls sideways" id="cov"></div>
-  <p><span class="badge">IN PROGRESS</span> Formal verification of the pipeline's control, and a board run whose cycle counts must equal simulation. Neither has results yet, so neither is claimed here.</p>
+  <h3>Results of the formal and random stages</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Verification results table, scrolls sideways"><table>
+    <thead><tr><th>Check</th><th>Result</th><th>Bound</th></tr></thead>
+    <tbody>
+      <tr><td>riscv-formal on the retire stream, CI subset</td><td>{{fact:formal}} checks pass: 70 instruction checks (RV32I, M, C) and <code>reg</code>, <code>pc_fwd</code>, <code>pc_bwd</code>, <code>causal</code>, <code>unique</code>, <code>liveness</code></td><td>Depth 12 for instructions, 14 for the others, 28 for liveness. The full-depth run (20 to 40) was <b>not</b> run. Multiply and divide are stand-ins, not proved</td></tr>
+      <tr><td>AXI fabric, VALID/READY and routing</td><td>Pass, {{fact:pdr}}</td><td>Unbounded (<code>abc pdr</code>); also BMC to depth 30</td></tr>
+      <tr><td>D-cache against a flat memory, one tracked word</td><td>Pass</td><td>Bounded: {{fact:dcbmc}}. Depth 14 did not finish in 25 minutes. Not the I-cache</td></tr>
+      <tr><td>Random streams against Spike</td><td>{{fact:randseeds}} seeds, every instruction compared</td><td>Fixed seeds: a draw, not a proof; interrupts are not driven yet</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Source: <a href="{{repo}}/blob/main/doc/verification/01-formal.md">doc/verification/01-formal.md</a>, <a href="{{repo}}/blob/main/doc/verification/02-random-and-coverage.md">02-random-and-coverage.md</a>. The depth is the honest part of a bounded check: it holds for that many cycles and says nothing about the next one.</p>
+  <h3>Coverage from the pipeline traces, with the empty cells</h3>
+  <p>Each bin set is a cross of two small enumerations (for example forwarding source and operand against consumer class). The cells counted are hit at least once, by the directed tests, the ISA suite, 40 random programs, and all together (<code>tools/covtrace</code>, read from the <code>+pipe=</code> traces). The cache row says "no data" because the trace does not carry cache events; that is a hole in the model, not in the tests. A hit cell was not necessarily checked: only lockstep checks.</p>
+  <div class="tw covt" tabindex="0" role="region" aria-label="Coverage table, scrolls sideways">{{covtable}}</div>
+  <p class="src">Source: <a href="{{repo}}/blob/main/tests/random/logs/coverage_tables.txt">tests/random/logs/coverage_tables.txt</a>. Some empty cells cannot be reached by design; others are the next constraint to write.</p>
+  <h3>Software that runs on it</h3>
+  <ul>
+    <li><b>FreeRTOS</b> V11.3.3 runs on the RTL and on the QEMU model from one ELF: a context switch is {{fact:ctx}} with the DSP state saved ({{fact:dspsave}} over saving without it), the tick period measures {{fact:tick}}, and the demo passes in {{fact:rtospass}} (simulation, Icarus). Source: <a href="{{repo}}/blob/main/doc/rtos.md">doc/rtos.md</a>.</li>
+    <li><b>Linux</b> boots to a shell on a Linux-capable variant of the <a href="https://github.com/BrendanJamesLynskey/QEMU_BRV32P">QEMU model</a> (stage 1). The RTL does not run it yet: it has no MMU, and the model's <code>mmu</code> line below is the model's, not the RTL's. <span class="badge">IN PROGRESS</span> RTL stages. Excerpt of the boot log (QEMU 11.1.3, Linux 7.1.13, OpenSBI 1.8), kept in <code>site/data/linux_boot_excerpt.txt</code>; details in the model's <code>docs/linux.md</code>:
+<pre class="log" tabindex="0">{{linuxlog}}</pre></li>
+  </ul>
+  <p><span class="badge">IN PROGRESS</span> A board run whose cycle counts must equal simulation, and Linux on the RTL. Neither has results yet, so neither is claimed here.</p>
 </div></section>
 
 <section id="built"><div class="wrap">
   <h2>How this was built</h2>
   <p><b>Designed and decided by the owner:</b> the architecture, the custom instructions, and what to measure and how to call a result a win or a tie.</p>
   <p><b>Done with AI coding agents, under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>
-  <p><b>Checked independently of who wrote it:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, and formal checks are in progress. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
+  <p><b>Checked independently of who wrote it:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, riscv-formal and bus proofs check the design against the specification, and three real bugs were found that way and are shown above. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
 </div></section>
 
 <section id="next"><div class="wrap">

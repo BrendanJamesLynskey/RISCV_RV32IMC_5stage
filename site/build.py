@@ -13,6 +13,7 @@ README.md (the Fmax history), and doc/*.md for the extension figures. site/src/
 holds the page; {{fact:key}} in it becomes a link to the doc the number came from.
 """
 import json, os, re, subprocess, sys
+from html import escape as html_escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
@@ -79,7 +80,16 @@ FACTS = {
     "kem2w": ("16.61", "doc/cache_sweeps.md", "16.61"),
     "kem4w": ("26.43", "doc/cache_sweeps.md", "26.43"),
     "isa": ("112", "doc/branch_prediction.md", "(112 tests)"),
-    "mispen": ("2", "doc/cpi_breakdown.md", "two bubbles"),
+    "formal": ("76 of 76", "doc/verification/01-formal.md", "76 of 76 checks pass"),
+    "pdr": ("15 s", "doc/verification/01-formal.md", "| AXI fabric, VALID/READY and routing | `abc pdr`, unbounded | pass | 15 s |"),
+    "dcbmc": ("depth 11", "doc/verification/01-formal.md", "| D-cache against a flat memory, one word | BMC, 11 | pass | 4 min 28 s |"),
+    "ctx": ("368 cycles", "doc/rtos.md", "| Context switch, DSP state saved | **368**"),
+    "dspsave": ("+100 cycles", "doc/rtos.md", "**+100 cycles per context switch (+37%)**"),
+    "tick": ("9,994 cycles", "doc/rtos.md", "9,994 mean over 60 ticks"),
+    "rtospass": ("800648 cycles", "doc/rtos.md", "RESULT PASS 800648 cycles 348621 retired"),
+    "randseeds": ("40", "doc/verification/02-random-and-coverage.md", "Forty random seeds"),
+    "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
+    "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]
 
@@ -151,7 +161,7 @@ def fmax_data():
             rows = []
             for r in body:
                 m = re.search(r"([\d.]+) MHz", r[1])
-                rows.append({"change": r[0].replace("**", ""), "mhz": float(m.group(1)), "path": r[2].replace("**", "")})
+                rows.append({"change": r[0].replace("**", ""), "mhz": float(m.group(1)), "path": r[2].replace("**", ""), "rejected": "not merged" in r[0]})
             return rows
     sys.exit("build.py: Fmax table not found")
 
@@ -184,6 +194,32 @@ def bp_stream():
     return {"test": d["test"], "source": d["source"], "branches": d["branches"], "kinds": kinds, "mis": mis}
 
 
+def bugs():
+    out = {}
+    for key, title, teach in (("csrw", "csrw mepc; mret", "the CSR write is lost"), ("lp", "lp.sets with an odd value", "the loop goes back to an odd address")):
+        out[key] = []
+        for tag, label in (("pre", "before the fix"), ("post", "after the fix")):
+            p = os.path.join(SITE, "data", f"bug_{key}_{tag}.json")
+            out[key].append({"id": f"{key}_{tag}", "title": f"{title}, {label}", "teach": teach if tag == "pre" else "the same program on the fixed core", "data": json.load(open(p))})
+    out["axi"] = json.load(open(os.path.join(SITE, "data", "bug_axi.json")))
+    return out
+
+
+def coverage_html():
+    text = read("tests/random/logs/coverage_tables.txt")
+    t = tables(text)[0]
+    hdr, rows = t[1], t[2]
+    h = ["<table><caption class=sr>Functional coverage cells hit, by the source of the traces</caption><thead><tr>" + "".join(f"<th scope=col>{c}</th>" for c in hdr) + "</tr></thead><tbody>"]
+    for r in rows:
+        h.append("<tr>" + "".join((f"<th scope=row>{c}</th>" if i == 0 else f"<td>{c}</td>") for i, c in enumerate(r)) + "</tr>")
+    h.append("</tbody></table>")
+    holes = []
+    for m in re.finditer(r"empty cells in (\w+) \((\d+)\):\n((?:  .*\n?)+)", text):
+        cells = [c.strip() for c in m.group(3).strip().split("\n")]
+        holes.append(f"<div><b>{m.group(1)}: {m.group(2)} empty</b><ul>" + "".join(f"<li>{c}</li>" for c in cells) + "</ul></div>")
+    return "".join(h) + '<div class="covgrid">' + "".join(holes) + "</div>"
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "-C", ROOT, "log", "-1", "--format=%h %cs"], text=True).strip()
@@ -194,10 +230,11 @@ def commit():
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
-            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "repo": REPO_URL}
+            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "repo": REPO_URL}
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
+    html = html.replace("{{covtable}}", coverage_html()).replace("{{linuxlog}}", html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip()))
     html = html.replace("{{repo}}", REPO_URL)
     return {"data.js": js, "index.html": html}
 

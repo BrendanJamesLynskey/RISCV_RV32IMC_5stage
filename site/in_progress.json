@@ -1,4 +1,1 @@
-[
- {"change":"Two-stage fetch with a block-RAM I-cache (fmax-fetch2, PR #37)","mhz":64.3,"path":"BRAM output → RV32C alignment → sequential next-PC → BRAM address, 13 logic levels (was 25). 938 fewer LUTs. The 22 kernels take 1.36% more cycles (a mispredict, trap, MRET or FENCE.I costs 3 bubbles, not 2): 5.55 ms per set against 5.51 ms, so slightly slower, not a win. A tie on Fmax within the ±1.5 MHz run-to-run noise.","pr":37,"verdict":"tie"},
- {"change":"Registered BTB/BHT lookup from the next PC (fmax-bp-reg, PR #38)","mhz":62.3,"path":"The BTB tag compare joined the next-PC loop: 19 levels. Same cycle counts. A measured negative result: it is not kept.","pr":38,"verdict":"negative"}
-]
+[]

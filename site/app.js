@@ -138,7 +138,7 @@
     "mul-use": ["mul-use", "#D55E00", "The product is ready after MEM, not before: the dependent instruction waits one cycle."],
     "csr-use": ["csr-use", "#F0E442", "A CSR value is read in MEM and is not forwarded from there: the dependent instruction waits one cycle."],
     "muldiv": ["divide busy", "#CC79A7", "The divider holds EX for its 32 iterations."],
-    "mispredict": ["mispredict", "#0072B2", "The branch in EX went the other way from its prediction. The two younger instructions, in ID and IF, are squashed and fetch restarts at the right address next cycle."],
+    "mispredict": ["mispredict", "#0072B2", "The branch in EX went the other way from its prediction. The two younger instructions, in ID and IF, are squashed, fetch restarts at the right address, and one more cycle passes before the cache's word is the target's: three bubbles in all."],
     "trap": ["trap", "#D55E00", "An exception: the pipeline is flushed and fetch jumps to the trap vector."],
     "irq": ["interrupt", "#D55E00", "An interrupt is taken between instructions."],
     "mret": ["mret", "#56B4E9", "MRET flushes the pipeline and fetch resumes at mepc."],
@@ -151,7 +151,7 @@
     var cur = 0, T, idx, player;
     var svgHost = h("div", { "class": "fig" });
     var pills = h("div", { "class": "pills", "aria-hidden": "true" });
-    var gridHost = opt.grid ? h("div", { "class": "tw", tabindex: "0", role: "region", "aria-label": "Pipeline diagram table, scrolls sideways" }) : null;
+    var gridHost = opt.grid ? h("div", { "class": "tw", tabindex: "0", role: "region", "aria-label": "Pipeline diagram table for " + (opt.id || "trace") + ", scrolls sideways" }) : null;
     var ctlHost = h("div");
     if (opt.select) {
       var sel = h("select", { "aria-label": "Trace" });
@@ -160,21 +160,21 @@
       host.appendChild(h("div", { "class": "ctl" }, [sel, h("span", { "class": "src", id: "teach-" + opt.id, text: "" })]));
     }
     host.appendChild(svgHost); host.appendChild(ctlHost); host.appendChild(pills);
-    if (gridHost) { host.appendChild(h("div", { "class": "legend", html: '<span><i style="background:var(--c-c)"></i>F D X M W: IF, ID, EX, MEM, WB</span><span><i style="background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px)"></i>lower case: held in that stage</span><span><i style="background:var(--c-warn)"></i>*: squashed</span>' })); host.appendChild(gridHost); }
+    if (gridHost) { host.appendChild(h("div", { "class": "legend", html: '<span><i style="background:var(--c-c)"></i>F D X M W: fetch (IF1+IF2), ID, EX, MEM, WB</span><span><i style="background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px)"></i>lower case: held in that stage</span><span><i style="background:var(--c-warn)"></i>*: squashed</span>' })); host.appendChild(gridHost); }
 
     var V = window.matchMedia("(max-width: 640px)").matches;   // phones: stages stacked, instructions fall downwards
     var W = V ? 360 : 760, bw = V ? 290 : 124, gap = V ? 16 : 24, X0 = 12, BY = V ? 12 : 70, BH = V ? 62 : 88, CW = V ? 190 : bw - 14, CH = V ? 46 : 56, VH = V ? BY + 5 * (BH + gap) + 24 : 250;
     function bxy(i) { return V ? [X0, BY + i * (BH + gap)] : [X0 + i * (bw + gap), BY]; }
     function cxy(p) { return V ? [X0 + 84, BY + p * (BH + gap) + (BH - CH) / 2] : [X0 + p * (bw + gap) + 7, BY + 16]; }
-    var root = s("svg", { viewBox: "0 0 " + W + " " + VH, role: "img", "aria-label": "Five pipeline stages with the instruction in each", "class": "pipesvg" }, svgHost);
+    var root = s("svg", { viewBox: "0 0 " + W + " " + VH, role: "img", "aria-label": "The pipeline: two fetch stages drawn as one box, then ID, EX, MEM and WB, with the instruction in each", "class": "pipesvg" }, svgHost);
     var defs = s("defs", {}, root);
     var pat = s("pattern", { id: "hatch" + opt.id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
     s("rect", { width: 6, height: 6, fill: "none" }, pat); s("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--mut)", "stroke-width": 2, opacity: 0.5 }, pat);
     var boxes = [], bubbleT = [], flushR = [];
     STAGES.forEach(function (n, i) {
       var bp = bxy(i), x = bp[0], y = bp[1];
-      if (V) s("text", { x: x + 14, y: y + BH / 2 + 6, "class": "svgt mono", text: n, style: "font-weight:700;font-size:17px" }, root);
-      else s("text", { x: x + bw / 2, y: y - 12, "text-anchor": "middle", "class": "svgt mono", text: n, style: "font-weight:700;font-size:15px" }, root);
+      if (V) s("text", { x: x + 14, y: y + BH / 2 + 6, "class": "svgt mono", text: i === 0 ? "IF1+IF2" : n, style: "font-weight:700;font-size:17px" }, root);
+      else s("text", { x: x + bw / 2, y: y - 12, "text-anchor": "middle", "class": "svgt mono", text: i === 0 ? "IF1 + IF2" : n, style: "font-weight:700;font-size:15px" }, root);
       var r = s("rect", { x: x, y: y, width: bw, height: BH, rx: 8, fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }, root);
       boxes.push(r);
       if (i < 4) s("path", { d: V ? "M" + (x + 40) + " " + (y + BH + 3) + "v" + (gap - 6) + "m-4 -5l4 5l4 -5" : "M" + (x + bw + 4) + " " + (y + BH / 2) + "h" + (gap - 8) + "m-5 -4l5 4l-5 4", fill: "none", stroke: "var(--mut)", "stroke-width": 1.2 }, root);
@@ -376,7 +376,7 @@
   }
 
   function FmaxChart(host) {
-    var hist = B.fmax.map(function (r) { return { change: r.change, mhz: r.mhz, path: r.path, ip: false }; });
+    var hist = B.fmax.map(function (r) { return { change: r.change, mhz: r.mhz, path: r.path, ip: !!r.rejected, verdict: r.rejected ? "negative" : "", rejected: !!r.rejected }; });
     B.inprogress.forEach(function (r) { hist.push({ change: r.change, mhz: r.mhz, path: r.path, ip: true, verdict: r.verdict, pr: r.pr }); });
     var fig = h("div", { "class": "fig" }); host.appendChild(fig); var ctl = h("div"); host.appendChild(ctl);
     var svgEl, N = hist.length;
@@ -407,7 +407,7 @@
       max: N - 1, rate: 0.9, unit: "step ", label: "Fmax history", render: draw,
       caption: function (i) {
         var r = hist[i];
-        return "<b>" + esc(r.change) + "</b>" + (r.ip ? ' <span class="badge' + (r.verdict === "negative" ? " neg" : "") + '">in progress, PR #' + r.pr + "</span>" : "") + "<br><b>" + r.mhz.toFixed(1) + " MHz.</b> Critical path after it: " + esc(r.path.replace(/\s+/g, " "));
+        return "<b>" + esc(r.change) + "</b>" + (r.ip ? ' <span class="badge' + (r.verdict === "negative" ? " neg" : "") + '">' + (r.rejected ? "tried, not merged" : "in progress, PR #" + r.pr) + "</span>" : "") + "<br><b>" + r.mhz.toFixed(1) + " MHz.</b> Critical path after it: " + esc(r.path.replace(/\s+/g, " "));
       }
     });
     onResize(fig, function () { pl.redraw(); });
@@ -600,11 +600,55 @@
     pl.set(70);
   }
 
+
+  /* ---------- the AXI write counterexample: one write, as the slave sees it, before and after the fix ---------- */
+  function AxiWave(host) {
+    var D = B.bugs.axi, W = 760, LM = 150, rows = [["s_awvalid", "AW valid at the slave"], ["s_wvalid", "W valid at the slave"], ["s_bvalid", "B valid from the slave"]];
+    var cols = D.before.length - 1, cw = (W - LM - 10) / cols, PH = 120, RH = 28;
+    var svgHost = h("div", { "class": "fig" }), ctl = h("div");
+    host.appendChild(svgHost); host.appendChild(ctl);
+    var root = s("svg", { viewBox: "0 0 " + W + " " + (2 * PH + 40), role: "img", "aria-label": "Valid signals at the slave for one write, before and after the fix", "class": "pipesvg" }, svgHost);
+    function panel(tag, y0, title, t) {
+      var g = s("g", {}, root), d = D[tag];
+      s("text", { x: 4, y: y0 + 14, "class": "wl b", text: title }, g);
+      rows.forEach(function (r, k) {
+        var y = y0 + 30 + k * RH;
+        s("text", { x: 4, y: y + 4, "class": "wl", text: r[1] }, g);
+        s("line", { x1: LM, x2: W - 10, y1: y + 10, y2: y + 10, "class": "wgrid" }, g);
+        var pts = "";
+        for (var i = 1; i <= t && i < d.length; i++) {
+          var v = d[i][r[0]], x0 = LM + (i - 1) * cw, x1 = x0 + cw, yy = v ? y - 10 : y + 10;
+          pts += (i === 1 ? "M" : "L") + x0 + " " + (d[i - 1][r[0]] ? y - 10 : y + 10) + "L" + x0 + " " + yy + "L" + x1 + " " + yy;
+        }
+        if (pts) s("path", { d: pts, "class": "wsig" + (r[0] === "s_bvalid" ? " wb" : ""), fill: "none" }, g);
+      });
+      var n = d[Math.min(t, d.length - 1)];
+      s("text", { x: W - 12, y: y0 + 14, "text-anchor": "end", "class": "wl b" + (tag === "before" && n.aw_beats > 1 ? " bad" : ""), text: "AW beats accepted: " + n.aw_beats + ", W beats: " + n.w_beats }, g);
+    }
+    function render(t) {
+      t = Math.round(t); while (root.lastChild) root.removeChild(root.lastChild);
+      panel("before", 0, "Before the fix (rtl/bus/axi_interconnect.v at cb56933^)", t);
+      panel("after", PH + 20, "After the fix", t);
+      var x = LM + Math.min(t, cols) * cw; s("line", { x1: x, x2: x, y1: 0, y2: 2 * PH + 30, "class": "wcur" }, root);
+    }
+    function caption(t) {
+      var b = D.before[Math.min(t, cols)], a = D.after[Math.min(t, cols)];
+      if (t < 2) return "A write reaches the fabric. The slave is always ready on AW and W, which is the easiest slave there is.";
+      if (b.aw_beats > 1) return "Cycle " + b.n + ": the fabric before the fix is still offering the address and data, so the slave has now accepted the same write <b>" + b.aw_beats + "</b> times. The fixed fabric has offered it " + a.aw_beats + ".";
+      return "Cycle " + b.n + ": " + (b.s_bvalid ? "the slave answers with B; the write is over." : "the slave has accepted the write once so far.");
+    }
+    new Player(ctl, { max: cols, rate: 1.4, label: "AXI write, before and after", unit: "cycle ", render: render, caption: caption });
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
   var v = $("#viewer");
   if (v) onVisible(v, function () { new PipeView(v, B.traces, { id: "view", select: true, grid: true, label: "Pipeline viewer" }); });
+  [["csrw", "#bug-csrw"], ["lp", "#bug-lp"]].forEach(function (b) {
+    var n = $(b[1]); if (n) onVisible(n, function () { new PipeView(n, B.bugs[b[0]], { id: "bug-" + b[0], select: true, grid: true, label: "Pipeline, before and after the fix" }); });
+  });
+  var ax = $("#bug-axi"); if (ax) onVisible(ax, function () { AxiWave(ax); });
   var cp = $("#cpi-fig"); if (cp) onVisible(cp, function () { new CpiStack(cp); });
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });
   var bp = $("#bp-fig"); if (bp) onVisible(bp, function () { new BpChart(bp); });

@@ -1,0 +1,6 @@
+insn_sra_ch0 FAIL
+insn_srai_ch0 FAIL
+insn_c_srai_ch0 FAIL
+insn_srl_ch0 PASS
+insn_slt_ch0 PASS
+insn_add_ch0 PASS

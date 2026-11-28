@@ -61,7 +61,7 @@ module loop_unit (
         lc       <= a;
         lp_start <= pc + 32'd4;
       end else if (is_set) begin
-        if (insn[7]) lp_start <= a;
+        if (insn[7]) lp_start <= {a[31:1], 1'b0};   // bit 0 is dropped, as in JALR and MEPC (IALIGN = 16)
         else         lc       <= a;
       end else if (loop_end) begin
         lc <= loop_back ? lc - 32'd1 : 32'd0;

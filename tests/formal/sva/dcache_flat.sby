@@ -1,0 +1,19 @@
+[tasks]
+bmc
+
+[options]
+mode bmc
+depth 11
+
+[engines]
+smtbmc boolector
+
+[script]
+verilog_defaults -add -I@rtl@/pkg
+read -formal -sv dcache_flat.sv
+read -formal @rtl@/cache/dcache.v
+prep -top dcache_flat
+
+[files]
+@sva@/dcache_flat.sv
+@rtl@/cache/dcache.v

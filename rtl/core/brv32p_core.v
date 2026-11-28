@@ -56,7 +56,7 @@ module brv32p_core #(
   // ════════════════════════════════════════════════════════════════════
   // Pipeline control signals
   // ════════════════════════════════════════════════════════════════════
-  wire stall_if, stall_id, stall_ex;
+  wire stall_if, stall_id, stall_ex, stall_if_raw;
   wire flush_id, flush_ex, flush_mem;
   wire [1:0] fwd_rs1, fwd_rs2;
   wire mem_stall;
@@ -123,12 +123,14 @@ module brv32p_core #(
   // after it when the straddling instruction now at pc_if (straddle set) ends
   // in the next word and the following one starts in that word's upper half
   // (early_straddle). Both sums come from registers, off the next-PC mux.
-  wire        straddle_n = if_advance ? (straddle_start || early_straddle) : straddle;
-  wire        word_plus2 = if_advance && straddle && early_straddle;
+  // The cache address ignores a mispredict (its fetch is thrown away: fetch_wait)
+  wire        if_adv_addr = !stall_if_raw && !mem_stall;
+  wire        straddle_n = if_adv_addr ? (straddle_start || early_straddle) : straddle;
+  wire        word_plus2 = if_adv_addr && straddle && early_straddle;
   assign imem_addr    = !rst_n     ? RESET_PC                       :   // pc_if is held at RESET_PC in reset
                         fetch_wait ? {pc_if[31:2], 2'b00}           :
                         straddle_n ? {pc_if[31:2] + (word_plus2 ? 30'd2 : 30'd1), 2'b00} :
-                        if_advance ? {pc_seq[31:2], 2'b00}          : {pc_if[31:2], 2'b00};
+                        if_adv_addr ? {pc_seq[31:2], 2'b00}          : {pc_if[31:2], 2'b00};
   assign imem_rd      = !fetch_wait;
 
   // PC Register
@@ -836,6 +838,7 @@ module brv32p_core #(
     .fwd_rs1          (fwd_rs1),
     .fwd_rs2          (fwd_rs2),
     .stall_if         (stall_if),
+    .stall_if_raw     (stall_if_raw),
     .stall_id         (stall_id),
     .stall_ex         (stall_ex),
     .flush_id         (flush_id),

@@ -110,6 +110,13 @@ localparam [11:0] CSR_MTVAL    = 12'h343;
 localparam [11:0] CSR_MIP      = 12'h344;
 localparam [11:0] CSR_MCYCLE   = 12'hB00;
 localparam [11:0] CSR_MINSTRET = 12'hB02;
+localparam [11:0] CSR_MCYCLEH   = 12'hB80;
+localparam [11:0] CSR_MINSTRETH = 12'hB82;
+// Read-only user-level aliases of the counters (Zicntr)
+localparam [11:0] CSR_CYCLE     = 12'hC00;
+localparam [11:0] CSR_INSTRET   = 12'hC02;
+localparam [11:0] CSR_CYCLEH    = 12'hC80;
+localparam [11:0] CSR_INSTRETH  = 12'hC82;
 localparam [11:0] CSR_MHARTID  = 12'hF14;
 
 // ── Memory Map ───────────────────────────────────────────────────────

@@ -62,8 +62,10 @@ module csr (
       CSR_MCAUSE:   csr_rdata = mcause;
       CSR_MTVAL:    csr_rdata = mtval;
       CSR_MIP:      csr_rdata = mip;
-      CSR_MCYCLE:   csr_rdata = mcycle[31:0];
-      CSR_MINSTRET: csr_rdata = minstret[31:0];
+      CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = mcycle[31:0];
+      CSR_MINSTRET, CSR_INSTRET:  csr_rdata = minstret[31:0];
+      CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];
+      CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = minstret[63:32];
       CSR_MHARTID:  csr_rdata = 32'd0;
       default:      csr_rdata = 32'b0;
     endcase
@@ -116,6 +118,12 @@ module csr (
             CSR_MEPC:     mepc     <= {nv[31:1], 1'b0};   // IALIGN = 16 with the C extension
             CSR_MCAUSE:   mcause   <= nv;
             CSR_MTVAL:    mtval    <= nv;
+            // The machine counters are writable; a write replaces that cycle's increment.
+            // The user aliases (0xC00...) are read-only: a write to them is ignored.
+            CSR_MCYCLE:    mcycle[31:0]    <= nv;
+            CSR_MCYCLEH:   mcycle[63:32]   <= nv;
+            CSR_MINSTRET:  minstret[31:0]  <= nv;
+            CSR_MINSTRETH: minstret[63:32] <= nv;
             default: ;
           endcase
         end

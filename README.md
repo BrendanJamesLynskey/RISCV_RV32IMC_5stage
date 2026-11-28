@@ -119,6 +119,12 @@ RISCV_RV32IMC_5stage/
 │       ├── mlkem_kem.c               # FIPS 203 K-PKE and ML-KEM on either polynomial back end
 │       ├── mlkem.py, gen_kem.py      # The ML-KEM model (ACVP- and CCTV-checked) and the KEM test case
 │       └── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
+├── rtos/                             # FreeRTOS on BRV32P: port (timer tick, DSP state in the context), demo, build and run scripts
+│   ├── port/                         # chip-specific header (DSP state), tick and interrupt handler
+│   ├── demo/                         # tasks, UART-RX queue, FIR on dmac.lp, software timer; start-up, linker script
+│   ├── build.sh, run_rtl.sh, run_qemu.py, compare_uart.py, run_all.sh   # build the ELF; run it on the RTL and on QEMU; compare the UART output
+│   └── tb/                           # UART monitor and RX feeder for the testbench
+├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── scripts/
 │   ├── lint.sh                       # Verilator -Wall lint
@@ -133,6 +139,7 @@ RISCV_RV32IMC_5stage/
 │   ├── cpi_breakdown.md              # Where the cycles go: CPI by cause for the benchmarks and ML-KEM-512
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
+│   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
 │   └── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
 └── README.md
@@ -410,8 +417,8 @@ on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of t
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
 
 **Not yet covered:**
-- external (GPIO/UART) interrupts;
-- nested interrupts;
+- external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
+- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md);
 - D-cache eviction under load;
 - random instruction streams (riscv-dv).
 
@@ -529,6 +536,8 @@ See [`doc/BRV32P_Design_Report.md`](doc/BRV32P_Design_Report.md) for a detailed 
 
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises).
+
+Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).
 
 ---
 

@@ -1,0 +1,12 @@
+[package]
+name = "covtrace"
+version = "0.1.0"
+edition = "2021"
+description = "Functional coverage tables from BRV32P +pipe= traces"
+license = "MIT"
+
+[dependencies]
+
+[[bin]]
+name = "covtrace"
+path = "src/main.rs"

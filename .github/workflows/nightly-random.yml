@@ -1,0 +1,57 @@
+# Nightly: the larger random batch in lockstep with Spike. A new seed range every night (the day of the year
+# times 1000), so a failure names a seed that reruns with tests/random/run_random.sh 1 <seed>.
+name: Nightly random
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "number of seeds"
+        default: "300"
+
+env:
+  SPIKE_REV: fb225a5f5e50d889305b8ef6e53c2b66d9e765f7
+
+jobs:
+  random:
+    name: Random streams, large batch
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+      - name: Random streams
+        run: |
+          SEED0=$(( $(date +%j | sed 's/^0*//') * 1000 ))
+          SPIKE="$HOME/spike/bin/spike" TAG=nightly tests/random/run_random.sh "${{ github.event.inputs.count || 300 }}" "$SEED0" 120
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-random-results
+          path: |
+            tests/random/build/results.txt
+            tests/random/build/*.S
+            tests/random/build/*.trace
+            tests/random/build/*.spike

@@ -1,0 +1,2 @@
+directed/csrw_mret     FAIL lockstep  [lockstep: FAIL   Spike core   0: 3 0x800000a0 (0x00700513) x10 0x00000007]  [pipe: OK 199999 cycles, 79966 retired, 99950 squashed, 19990 trapped, 3 in-flight]
+0 / 1 passed

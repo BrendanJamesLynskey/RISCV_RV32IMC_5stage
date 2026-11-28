@@ -1,0 +1,42 @@
+| bin set | directed | isa | random | all |
+|---|---|---|---|---|
+| branch | 8/12 | 11/12 | 10/12 | 11/12 (91.7%) |
+| fwd | 31/52 | 40/52 | 39/52 | 45/52 (86.5%) |
+| stall | 23/33 | 17/33 | 22/33 | 28/33 (84.8%) |
+| trap | 4/7 | 0/7 | 5/7 | 6/7 (85.7%) |
+| value | 23/54 | 36/54 | 49/54 | 50/54 (92.6%) |
+| cache hit/miss/evict x access | no data | no data |
+
+directed: 171179 cycles, 129199 retired
+
+isa: 107480 cycles, 28295 retired
+
+random: 137897 cycles, 23870 retired
+
+empty cells in branch (1):
+  c.jalr x predicted
+
+empty cells in fwd (7):
+  ex_mem.rs2 x c.branch
+  ex_mem.rs2 x jalr
+  mem_wb.rs1 x div
+  mem_wb.rs2 x c.branch
+  mem_wb.rs2 x csr
+  mem_wb.rs2 x div
+  mem_wb.rs2 x jalr
+
+empty cells in stall (5):
+  csr_use x stall_ex
+  fencei x flush_mem
+  load_use x stall_ex
+  mret x flush_mem
+  mul_use x stall_ex
+
+empty cells in trap (1):
+  external_interrupt
+
+empty cells in value (4):
+  lui_auipc x all_ones
+  lui_auipc x int_max
+  lui_auipc x one
+  mul x int_max

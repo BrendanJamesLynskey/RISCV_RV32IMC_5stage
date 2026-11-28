@@ -184,6 +184,57 @@ jobs:
       - name: Lint
         run: scripts/lint.sh
 
+  # V2: random instruction streams in lockstep with Spike, and the coverage tables from the
+  # pipeline traces. A fixed seed range per pull request; the larger batch is nightly-random.yml.
+  random:
+    name: Random streams in lockstep with Spike, and covtrace
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+
+      - name: Random streams, seeds 1 to 40
+        run: SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
+
+      - name: covtrace unit tests and cross-check against Python
+        run: |
+          cd tools/covtrace && cargo test --locked 2>&1 | tail -5 && cargo build --release
+          python3 crosscheck.py target/release/covtrace rnd=../../tests/random/build/rnd-1.pipe:../../tests/random/build/rnd-1.trace rnd=../../tests/random/build/rnd-2.pipe:../../tests/random/build/rnd-2.trace
+
+      - name: Upload random results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: random-results
+          path: |
+            tests/random/build/results.txt
+            tests/random/build/*.S
+            tests/random/build/*.trace
+            tests/random/build/*.spike
+
   # Formal: riscv-formal on the core's RVFI port (modest depths) and the SVA-style
   # proofs of the bus fabric and D-cache. Deep runs are local; see doc/verification/01-formal.md.
   formal:
@@ -197,6 +248,7 @@ jobs:
         uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           version: '2026-11-12'
+          github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
 
       - name: SVA proofs (AXI fabric unbounded, D-cache bounded)
         run: tests/formal/run_sva.sh axi_fabric dcache_flat

@@ -1,0 +1,6 @@
+[
+ {"id":"loaduse","test":"rv32ui-lw","event":"load-use","skip":1,"cycles":14,"title":"A load, then its use","teach":"load-use stall, then forwarding from WB"},
+ {"id":"mispredict","test":"rv32ui-bne","event":"mispredict","skip":0,"cycles":16,"title":"A mispredicted branch","teach":"two younger instructions squashed"},
+ {"id":"icache","test":"rv32ui-lw","event":"icache-miss","skip":3,"cycles":22,"title":"An instruction-cache miss","teach":"the whole pipeline waits for a line fill"},
+ {"id":"hwloop","test":"directed-dsp_loop","from":78,"cycles":36,"title":"A hardware loop","teach":"lp.setup: three loop bodies with no branch bubbles, one exit mispredict"}
+]

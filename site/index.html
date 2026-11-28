@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRV32P: a 5-stage RV32IMC core, measured</title>
+<meta name="description" content="A 5-stage in-order RV32IMC RISC-V SoC in Verilog: pipeline traces, CPI by cause, branch predictors, caches, Fmax history on Artix-7, and the checks behind each number.">
+<meta property="og:title" content="BRV32P: a 5-stage RV32IMC core, measured">
+<meta property="og:description" content="Real pipeline traces, CPI by cause, predictor and cache sweeps, and the Fmax history on an Artix-7.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <b>BRV32P</b>
+  <nav aria-label="Sections">
+    <a href="#pipeline">Pipeline</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#next">Next</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
+</div></header>
+
+<main id="main">
+<section class="hero"><div class="wrap">
+  <h1>BRV32P: a 5-stage RV32IMC core, measured</h1>
+  <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
+  <div id="hero-pipe" aria-label="Pipeline animation from a real trace"></div>
+  <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test). Each instruction is followed through IF, ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
+  <div class="stats">
+    <div class="stat"><div class="n"><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">63.9 MHz</a></div><div class="l">Fmax, whole SoC: Vivado 2025.2, out of context, xc7a100tcsg324-1 (Artix-7), from WNS at a 10 ns constraint. One run; placement noise is about ±1.5 MHz.</div></div>
+    <div class="stat"><div class="n"><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">11,889</a> LUTs</div><div class="l"><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">7,884</a> registers, <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">8</a> block RAMs (the 32 KB SRAM), <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">16</a> DSP48s. Whole SoC including both caches.</div></div>
+    <div class="stat"><div class="n"><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">222 mW</a></div><div class="l">Vectorless power at 100 MHz (default toggle rates): good for comparing builds, not a program's power.</div></div>
+    <div class="stat"><div class="n"><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a> tests</div><div class="l">ISA tests compared instruction by instruction with Spike in CI, on every push.</div></div>
+  </div>
+  <p><span class="badge">IN PROGRESS</span> Board run on a Nexys A7-100T with CoreMark and cycle counts matched to simulation; a faster clock (two-stage fetch is built, see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core. No board number is shown until it is measured.</p>
+</div></section>
+
+<section id="pipeline"><div class="wrap">
+  <h2>The pipeline, cycle by cycle</h2>
+  <p class="lead">Four short traces chosen to show one mechanism each. Play, step with the arrow keys, or scrub.</p>
+  <div id="viewer"></div>
+  <details open><summary>How to read it</summary>
+    <p>The boxes are the five stages. An instruction is a chip that moves one stage per cycle unless something holds it. A hatched empty box is a bubble, labelled with the cause the hazard unit recorded. A green arc is forwarding: EX takes its operand from MEM or WB instead of waiting for the register file. A hatched red overlay on IF and ID is a flush.</p>
+    <p>The table underneath is the same data as the classic pipeline diagram: one row per instruction, one column per cycle (the cycle number modulo 100). Lower case means held in that stage; <code>*</code> means squashed.</p>
+  </details>
+  <details><summary>Why each trace behaves as it does</summary>
+    <p><b>Load, then its use.</b> A load has its data only after MEM, so a dependent instruction right behind it cannot read it in EX in the next cycle. The hazard unit holds that instruction in ID for one cycle; from then on WB forwards the value. One bubble per load-use pair, measured exactly this way on the cycle-accurate micro-test (16 pairs, 16 extra cycles). A compiler that schedules another instruction into the slot removes it, which is why the plain kernels lose so little to this.</p>
+    <p><b>Mispredict.</b> A branch resolves in EX, so when the prediction was wrong the two younger instructions already fetched are thrown away: <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cpi_breakdown.md" title="source: doc/cpi_breakdown.md">2</a> bubbles per mispredict. Deeper pipelines pay more per mispredict, which is the trade the Fmax work on this page runs into (H&amp;P 3.3, C.2).</p>
+    <p><b>Instruction-cache miss.</b> A miss fills a 16-byte line from the bus. Nothing new enters the pipeline until the line arrives, so the pipeline drains behind it. Larger lines or a prefetcher change this; the cache sweeps below measure how much.</p>
+    <p><b>Hardware loop.</b> <code>lp.setup</code> from the DSP extension makes the loop-back a fetch-side decision with no branch instruction. Three loop bodies stream with no bubble; only the exit is a mispredict, which is the cost the CPI table shows as the last remaining loss in the DSP kernels.</p>
+  </details>
+</div></section>
+
+<section id="cycles"><div class="wrap">
+  <h2>Where the cycles go</h2>
+  <p class="lead">Every cycle in which no instruction retires is charged to one cause. CPI is then written as 1 plus the stall cycles per instruction from each cause, the form of H&amp;P App. C.</p>
+  <div id="cpi-fig"></div>
+  <p class="src">Warm caches, between the benchmark markers; ML-KEM-512 is the whole operation from the Verilator run. Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cpi_breakdown.md">doc/cpi_breakdown.md</a>, by <code>tests/bench/cpi_breakdown.py</code>, which exits 1 if the causes do not add up to the lost cycles.</p>
+  <h3>What this shows</h3>
+  <p>The compute kernels lose little, and to hazards that the compiler or an extension removes: plain FIR loses most to mul-use, the MAC turns that into load-use, and the address-generating load takes that away too. What is left is the loop-exit mispredict.</p>
+  <p>Memory dominates once the arithmetic is fast. The ML-KEM kernels with the extensions retire far fewer instructions but have a higher CPI, because the cache stalls do not shrink with the instruction count. With 2 KB caches and 16-byte lines the next gain is in the memory system, not in more arithmetic.</p>
+  <details><summary>The numbers behind the chart</summary><div class="tw" data-cpi-table></div></details>
+</div></section>
+
+<section id="predict"><div class="wrap">
+  <h2>Branch prediction</h2>
+  <p class="lead">Five predictors behind one parameter, <code>BP_KIND</code>, run on the same 28 programs: never-taken, 1-bit, 2-bit (the default), gshare and a tournament of 2-bit and gshare.</p>
+  <div id="bp-fig"></div>
+  <h3>Findings</h3>
+  <ul>
+    <li>Never-taken mispredicts <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">70.931%</a> of conditional branches; the 2-bit default <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">14.497%</a>; gshare <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">4.530%</a>; the tournament <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">3.810%</a>.</li>
+    <li>That is a large drop in mispredicts and a small one in cycles: the tournament saves under 1% of the cycles over the default, because only about 6.6 branches per 1,000 instructions are mispredicted under the default, at 2 cycles each.</li>
+    <li>Counter-intuitive: gshare loses on a few short runs. Its history spreads each branch over many counters, all of which must be trained separately, so a short run pays the training cost many times; aliasing is not the cause (a 1,024-entry table does not fix it).</li>
+  </ul>
+  <p class="src">Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md">doc/branch_prediction.md</a>; all five kinds pass the <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a>-test ISA suite.</p>
+  <details><summary>Per benchmark: mispredicts per 1,000 instructions / CPI</summary><div class="tw" data-bp-table></div></details>
+</div></section>
+
+<section id="caches"><div class="wrap">
+  <h2>Caches and the three Cs</h2>
+  <p class="lead">A trace-driven model of the real cache, checked against the RTL's cycle counts, sweeps size, ways and line size and classifies each miss as compulsory, capacity or conflict (H&amp;P App. B).</p>
+  <div id="cache-fig"></div>
+  <h3>Findings</h3>
+  <ul>
+    <li>More ways meant more misses, on one program. ML-KEM-512's instruction cache at 2 KB: <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">11.37</a> misses per 1,000 instructions direct-mapped, <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">16.61</a> 2-way, <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md" title="source: doc/cache_sweeps.md">26.43</a> 4-way. The hot loop is slightly bigger than the cache, and LRU evicts exactly the line needed next; fewer ways happen to keep part of the loop.</li>
+    <li>Capacity misses end at about 4 KB for the instruction cache, and the data cache keeps conflict misses much longer at low associativity.</li>
+    <li>Longer lines (32 bytes) roughly halve misses on sequential code, which is why instruction caches like them.</li>
+  </ul>
+  <p class="src">Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/cache_sweeps.md">doc/cache_sweeps.md</a>. Choose another cache and program in the selector.</p>
+</div></section>
+
+<section id="clock"><div class="wrap">
+  <h2>Raising the clock <span class="badge">IN PROGRESS</span></h2>
+  <p class="lead">Fmax from out-of-context place and route on the Artix-7 on the Nexys A7-100T, Vivado 2025.2. Each point is one change, with the critical path after it.</p>
+  <div id="fmax-fig"></div>
+  <p class="src">Filled points: the README's table, <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md#fpga-results">README, FPGA results</a>. Hollow points: open pull requests <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/37">#37</a> and <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/38">#38</a>, measured and not merged.</p>
+  <h3>Why the clock is where it is</h3>
+  <p>The baseline is <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">63.9 MHz</a> with <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">25</a> logic levels on the worst path and <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md" title="source: README.md">68%</a> of its delay in routing. So the logic per stage is too deep; the placement is not the problem. Two limits take turns as the worst path: fetching, aligning and predicting in one cycle, and resolving a branch in EX on forwarded operands.</p>
+  <p>The first step, a two-stage fetch from a block-RAM I-cache, took the worst path from 25 to 13 logic levels and saved 938 LUTs, but the clock did not move (64.3 against 63.9 MHz, inside the noise) and every mispredict now costs three bubbles, not two: the 22 kernels take 1.36% more cycles, so time per benchmark set is slightly worse. A higher clock with a worse time is not a win, and this is not one.</p>
+  <p>The second step is a negative result and is shown as one: registering the BTB/BHT lookup put the tag compare into the next-PC loop and Fmax fell to 62.3 MHz with identical cycles. The limit is now the sequential next-PC loop itself (BRAM, RV32C alignment, pc+2 or pc+4, back to the BRAM address). The next change has to give fetch a word-sequential address, separate from instruction alignment, before any predictor change can help.</p>
+  <p><b>What's left:</b> the branch target computed in ID, the accumulator readback moved out of EX, and Vivado directive sweeps, each measured alone. Formal verification of the pipeline's control comes first, so a timing change cannot silently change behaviour.</p>
+</div></section>
+
+<section id="extensions"><div class="wrap">
+  <h2>The extensions: what each costs and what it gains</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Extension</th><th>Why</th><th>Gain (cycles, measured)</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td>Xbrvdsp: MAC, address generators, hardware loop, saturating add</td><td>FIR, biquad, FFT inner loops</td><td>see <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/dsp_extension.md">dsp_extension.md</a></td><td>about 700 LUTs for the address generators and loop unit, 3 DSP48s for the unit</td></tr>
+      <tr><td>Zbkb, Zknh: SHA-256</td><td>rotates, bit ops, sigma functions</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">1.83×</a></td><td>one shared rotator rather than two saves about 400 LUTs</td></tr>
+      <tr><td>Zkne, Zknd: AES</td><td>S-box and column mix in one instruction</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">4.7×</a> over a T-table</td><td>489 LUTs</td></tr>
+      <tr><td>Zbkc: carry-less multiply</td><td>CRC and GF(2) arithmetic</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">4.2×</a> (CRC-32)</td><td>567 LUTs, mostly the 32×32 array</td></tr>
+      <tr><td>Packed GF(2⁸) multiply</td><td>Reed-Solomon</td><td>see <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/finite_fields.md">finite_fields.md</a></td><td>186 LUTs</td></tr>
+      <tr><td>Arithmetic mod q (<code>mq_unit</code>)</td><td>ML-KEM NTT butterflies</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">6.1×</a> on a polynomial product; <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">1.19×</a> on the whole scheme; <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">7.8×</a> less energy per product</td><td>1,291 LUTs, 97 registers, 9 DSP48s</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The plain limits</h3>
+  <p>Whole ML-KEM is only <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">1.19×</a> faster, because three quarters of its time is Keccak, which the arithmetic unit does not touch. A Keccak instruction is estimated at <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">2.4×</a>; that is an estimate, not a measurement. Operand isolation on the mod-q unit saved <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">3 mW</a> of dynamic power in code that does not use it: real but small. The energy figure rests on a simulated-activity flow in which only 7% of nets matched, so it is an estimate.</p>
+  <p class="src">Sources: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md">crypto_extensions.md</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md">lattice_crypto.md</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md#fpga-results">README</a>.</p>
+</div></section>
+
+<section id="checked"><div class="wrap">
+  <h2>How it is checked</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Layer</th><th>What it proves</th><th>What it does not</th></tr></thead>
+    <tbody>
+      <tr><td>Spike lockstep, every instruction</td><td>Each retired instruction's register write and memory access equal the reference model's, over the <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a> ISA tests and six whole ML-KEM runs</td><td>Timing, interrupts that Spike does not model, and any program not run</td></tr>
+      <tr><td>Pipeline-trace check</td><td>Every cycle, each stage holds the instruction the pipeline registers' rules say it should, and the retirement order equals the lockstep log</td><td>That the rules are the right ones; it checks the trace against the RTL, not against a specification</td></tr>
+      <tr><td>Directed tests</td><td>FENCE.I on cached code, misaligned traps, interrupts, each extension against software</td><td>Combinations nobody wrote down</td></tr>
+      <tr><td>Verilator lint, SoC testbenches</td><td>Structural cleanliness; the bus, UART, timer and GPIO behave</td><td>Anything about the core's arithmetic</td></tr>
+      <tr><td>Out-of-context Vivado run</td><td>It maps, routes and meets or misses a clock</td><td>Behaviour on the board</td></tr>
+      <tr><td>QEMU model (<a href="https://github.com/BrendanJamesLynskey/QEMU_BRV32P">QEMU_BRV32P</a>, GPL-2.0)</td><td>One ELF gives the same result on QEMU and the RTL</td><td>Cycle counts</td></tr>
+    </tbody>
+  </table></div>
+  <p><span class="badge">IN PROGRESS</span> Formal verification of the pipeline's control, and a board run whose cycle counts must equal simulation. Neither has results yet, so neither is claimed here.</p>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <h2>Future work, and where to learn the topic</h2>
+  <p>Future work: a target for <a href="https://fpgaforce.vercel.app">FPGA Force</a>, our spec-to-bitstream agent, to try to raise this core's Fmax. Not attempted yet; any result will be published with its measurements.</p>
+  <p>Also open: a Keccak instruction (estimated at about <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">2.4×</a> on that kernel), the board run, a measured comparison with a vendor soft core, and Linux in stages. Each is stated as planned, with no number, until it is measured.</p>
+  <h3>Learn more</h3>
+  <p>Each topic here has public teaching material in the same account; this core is the worked example for it.</p>
+  <ul class="learn">
+    <li><b>ISA, privilege, extensions</b><a href="https://github.com/BrendanJamesLynskey/Interview_RISC_V">RISC-V, parts 01 to 05</a></li>
+    <li><b>Pipeline, hazards, prediction, caches</b><a href="https://github.com/BrendanJamesLynskey/Interview_Computer_Architecture">Computer architecture</a></li>
+    <li><b>Timing closure, Fmax</b><a href="https://github.com/BrendanJamesLynskey/Interview_FPGA">FPGA design</a></li>
+    <li><b>The AXI bus</b><a href="https://github.com/BrendanJamesLynskey/AMBA">AMBA</a>, <a href="https://github.com/BrendanJamesLynskey/AXI4_Crossbar">AXI4 crossbar</a></li>
+    <li><b>Coherence (one hart here, for contrast)</b><a href="https://github.com/BrendanJamesLynskey/Cache_Controller_MESI">MESI cache controller</a></li>
+    <li><b>Verification</b><a href="https://github.com/BrendanJamesLynskey/Interview_SystemVerilog">SystemVerilog</a>, <a href="https://github.com/BrendanJamesLynskey/Interview_Software_Testing">software testing</a></li>
+    <li><b>The extensions</b><a href="https://github.com/BrendanJamesLynskey/Interview_DSP">DSP</a>, <a href="https://github.com/BrendanJamesLynskey/Interview_Cryptography">cryptography</a></li>
+    <li><b>The same flow on another ISA</b><a href="https://github.com/BrendanJamesLynskey/AArch64_Bare_Metal">AArch64 bare metal</a></li>
+    <li><b>Software tiers, Linux later</b><a href="https://github.com/BrendanJamesLynskey/MMU">MMU</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_PLIC">PLIC</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_SoC">SoC</a>, <a href="https://github.com/BrendanJamesLynskey/Interview_Embedded_Systems">embedded systems</a></li>
+    <li><b>All of it</b><a href="https://github.com/BrendanJamesLynskey/Interview_Prep_Hub">The hub</a></li>
+  </ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage">RISCV_RV32IMC_5stage</a>. Page built by <code>site/build.py</code> from the repository's documents at commit <span id="build-commit">(the deploy script fills in the hash)</span>. Tools: Icarus Verilog and Verilator 5.020 (simulation), Spike (reference model), Vivado 2025.2 (Artix-7 xc7a100tcsg324-1), riscv64-unknown-elf-gcc -O2. H&amp;P is Hennessy and Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed. Colours are the Okabe-Ito palette.</p>
+</div></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

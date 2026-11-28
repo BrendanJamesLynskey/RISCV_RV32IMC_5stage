@@ -82,11 +82,11 @@ Python with the same rounding. Both kernels reproduce it exactly (`run_fir.sh`, 
 
 | Kernel | Cycles per sample (warm caches) | Cold |
 |---|---|---|
-| Plain RV32IMC | **286.4** | 289.9 |
-| Xbrvdsp (`lw.a`, `dmac.lp`) | **88.9** | 89.9 |
-| Speed-up | **3.22×** | |
+| Plain RV32IMC | **287.2** | 290.7 |
+| Xbrvdsp (`lw.a`, `dmac.lp`) | **89.7** | 90.7 |
+| Speed-up | **3.20×** | |
 
-That is 8.9 cycles per tap for plain, 2.8 for Xbrvdsp; the ring bookkeeping and the call are included, which is why
+That is 9.0 cycles per tap for plain, 2.8 for Xbrvdsp; the ring bookkeeping and the call are included, which is why
 the Xbrvdsp figure is above the 3.19 per tap of `doc/dsp_extension.md` (that one has no sample loop).
 
 **Real time.** At 39.0625 kHz a sample has 2560 clocks at 100 MHz, or about 1600 at the core's 62 MHz. Both kernels
@@ -95,8 +95,12 @@ free time left over, not whether it works: with Xbrvdsp the core is busy about 6
 at 62 MHz. The extension would show in the audio only with a much longer filter (at the per-tap figures above and ignoring the fixed
 overhead, about 180 taps plain and 570 with Xbrvdsp before the core is 100 % busy at 62 MHz). Say that plainly at an interview rather than claim the audio sounds better.
 
-The Spike lockstep is part of `run_fir.sh` when Spike is on the path; it was **not** run for this stage (Spike is not
-installed on this machine), so the kernels are checked against the Python model, not against Spike.
+Both kernels are also checked against Spike, instruction by instruction: `run_fir.sh` runs the lockstep when
+`SPIKE` (and `XBRVDSP_LIB`, the extension's Spike model) are set, and the run above matched all 111,962 retired
+instructions. The first lockstep run found a firmware bug the output check had missed: only part of the ring was
+zeroed, and the odd-start Xbrvdsp window reads the 4-entry pad past the two copies. The extra products are with zero
+taps, so the output was right, but the register values came from uninitialised memory (Spike starts with zeros, the
+RTL's memory does not). The whole ring is now zeroed, which costs about one cycle per sample in this table.
 
 ## How it hooks into the board build (D0 / D5)
 
@@ -116,4 +120,4 @@ installed on this machine), so the kernels are checked against the Python model,
 - A PDM mic is a 1-bit sigma-delta converter; the decimator is a filter that trades the sample rate for bits.
 - A CIC needs no multipliers, and wraps on purpose.
 - The two kernels read the same ring and give the same bits; the extension changes the time, not the answer.
-- What was measured: 286 → 89 cycles per sample in simulation; what was not: anything on the board.
+- What was measured: 287 → 90 cycles per sample in simulation; what was not: anything on the board.

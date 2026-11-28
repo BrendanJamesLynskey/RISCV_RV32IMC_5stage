@@ -82,7 +82,7 @@ static inline int16_t fir_dsp(const int16_t *w, int p)
 static inline __attribute__((always_inline)) void sample_loop(const int kernel)
 {
   int w = 0;
-  for (int i = 0; i < AUDIO_TAPS + 4; i++) ring[i] = 0;
+  for (int i = 0; i < 2 * AUDIO_TAPS + 4; i++) ring[i] = 0;   /* all of it: the odd-start window reads the pad */
   for (int n = 0; n < AUDIO_N; n++) {
     ring[w] = audio_x[n];                          /* the sample from the FIFO */
     ring[w + AUDIO_TAPS] = audio_x[n];

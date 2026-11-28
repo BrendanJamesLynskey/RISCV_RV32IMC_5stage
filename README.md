@@ -87,7 +87,9 @@ RISCV_RV32IMC_5stage/
 │   ├── periph/
 │   │   ├── gpio.v                    # GPIO with interrupt support
 │   │   ├── uart.v                    # UART TX / RX (8N1)
-│   │   └── timer.v                   # Timer / counter
+│   │   ├── timer.v                   # Timer / counter
+│   │   ├── secboot_fuse.v            # Secure boot: write-once reference digest, candidate, lock, status
+│   │   └── secboot_gate.v            # Secure boot: instruction-fetch gate until STATUS is BOOTED
 │   └── brv32p_soc.v                  # SoC top-level
 ├── tb/
 │   └── tb_brv32p_soc.v               # Self-checking Verilog testbench
@@ -124,6 +126,7 @@ RISCV_RV32IMC_5stage/
 │   ├── demo/                         # tasks, UART-RX queue, FIR on dmac.lp, software timer; start-up, linker script
 │   ├── build.sh, run_rtl.sh, run_qemu.py, compare_uart.py, run_all.sh   # build the ELF; run it on the RTL and on QEMU; compare the UART output
 │   └── tb/                           # UART monitor and RX feeder for the testbench
+├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── scripts/
@@ -137,6 +140,7 @@ RISCV_RV32IMC_5stage/
 │   ├── branch_prediction.md          # Five branch predictors measured on the benchmarks, with LUT/FF/timing cost
 │   ├── cache_sweeps.md               # Cache size, ways and line size, the 3 Cs, AMAT and CPI; where the knee is
 │   ├── cpi_breakdown.md              # Where the cycles go: CPI by cause for the benchmarks and ML-KEM-512
+│   ├── secure_boot.md                # Secure boot: a boot ROM measures the image with Zknh, a write-once fuse block compares, a gate stops the fetch; proofs; what it does not protect against
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)

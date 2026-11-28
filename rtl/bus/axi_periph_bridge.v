@@ -20,7 +20,10 @@ module axi_periph_bridge (
   output reg  [31:0] uart_wdata, input wire [31:0] uart_rdata,
   // Timer
   output reg  [7:0]  timer_addr, output reg timer_rd, output reg timer_wr,
-  output reg  [31:0] timer_wdata, input wire [31:0] timer_rdata
+  output reg  [31:0] timer_wdata, input wire [31:0] timer_rdata,
+  // Secure-boot fuse block (0x2000_0300)
+  output reg  [7:0]  sec_addr, output reg sec_rd, output reg sec_wr,
+  output reg  [31:0] sec_wdata, input wire [31:0] sec_rdata
 );
 
   function [1:0] psel;
@@ -30,6 +33,7 @@ module axi_periph_bridge (
         4'h0: psel = 2'd0;
         4'h1: psel = 2'd1;
         4'h2: psel = 2'd2;
+        4'h3: psel = 2'd3;
         default: psel = 2'd0;
       endcase
     end
@@ -48,7 +52,7 @@ module axi_periph_bridge (
     else case (rfsm)
       RI: if (arvalid) begin rar <= araddr; rfsm <= RA; end
       RA: begin
-        case (psel(rar)) 2'd0: rdr<=gpio_rdata; 2'd1: rdr<=uart_rdata; 2'd2: rdr<=timer_rdata; default: rdr<=0; endcase
+        case (psel(rar)) 2'd0: rdr<=gpio_rdata; 2'd1: rdr<=uart_rdata; 2'd2: rdr<=timer_rdata; 2'd3: rdr<=sec_rdata; default: rdr<=0; endcase
         rfsm <= RR;
       end
       RR: if (rready) rfsm <= RI;
@@ -76,17 +80,17 @@ module axi_periph_bridge (
 
   // Unified read/write address and control
   always @(*) begin
-    gpio_rd=0; uart_rd=0; timer_rd=0;
-    gpio_wr=0; uart_wr=0; timer_wr=0;
-    gpio_wdata=wdr; uart_wdata=wdr; timer_wdata=wdr;
+    gpio_rd=0; uart_rd=0; timer_rd=0; sec_rd=0;
+    gpio_wr=0; uart_wr=0; timer_wr=0; sec_wr=0;
+    gpio_wdata=wdr; uart_wdata=wdr; timer_wdata=wdr; sec_wdata=wdr;
 
-    gpio_addr=rar[7:0]; uart_addr=rar[7:0]; timer_addr=rar[7:0];
+    gpio_addr=rar[7:0]; uart_addr=rar[7:0]; timer_addr=rar[7:0]; sec_addr=rar[7:0];
 
-    if (rfsm==RA) case(psel(rar)) 2'd0:gpio_rd=1; 2'd1:uart_rd=1; 2'd2:timer_rd=1; default:; endcase
+    if (rfsm==RA) case(psel(rar)) 2'd0:gpio_rd=1; 2'd1:uart_rd=1; 2'd2:timer_rd=1; 2'd3:sec_rd=1; default:; endcase
 
     if (wfsm==WA) begin
-      gpio_addr=war[7:0]; uart_addr=war[7:0]; timer_addr=war[7:0];
-      case(psel(war)) 2'd0:gpio_wr=1; 2'd1:uart_wr=1; 2'd2:timer_wr=1; default:; endcase
+      gpio_addr=war[7:0]; uart_addr=war[7:0]; timer_addr=war[7:0]; sec_addr=war[7:0];
+      case(psel(war)) 2'd0:gpio_wr=1; 2'd1:uart_wr=1; 2'd2:timer_wr=1; 2'd3:sec_wr=1; default:; endcase
     end
   end
 

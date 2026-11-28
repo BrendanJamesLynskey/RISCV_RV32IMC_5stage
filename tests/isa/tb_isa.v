@@ -54,13 +54,18 @@ module tb_isa;
     .MEM_DEPTH (`TB_MEM_DEPTH),     // words; the benchmarks build with 16384 (64 KB), ML-KEM with 32768
     .INIT_FILE (""),
     .RESET_PC  (32'h8000_0000)      // tests are linked at 0x8000_0000, like Spike's RAM
+`ifdef TB_FUSE_HASH
+    , .FUSE_HASH (`TB_FUSE_HASH)    // secure boot: the reference digest (fpga/secboot/run_secboot.sh)
+    , .SECBOOT_GATE (1'b1)          //   and the instruction-fetch gate
+`endif
   ) dut (
     .clk      (clk),
     .rst_n    (rst_n),
     .gpio_in  (32'b0),
     .gpio_out (gpio_out),
     .uart_rx  (uart_rx),
-    .uart_tx  (uart_tx)
+    .uart_tx  (uart_tx),
+    .boot_status ()
   );
 
   `define CORE dut.u_core
@@ -68,6 +73,7 @@ module tb_isa;
   reg [8*512-1:0] hex_file, trace_file, pipe_file, marks_file, stats_file;   // paths up to 512 characters
   reg [31:0]   tohost;
   integer      timeout, cycles, retired, trace_fd, hex_fd, pipe_fd, marks_fd, stats_fd;
+  integer      tamper_off, tamper_bit;
   integer      st_br, st_mp_c, st_mp_j, st_mp_o;
 
   reg [8*512-1:0] clog_file;
@@ -122,6 +128,13 @@ module tb_isa;
 
     // Load after the SRAM's own initial block has filled memory with NOPs
     #1 $readmemh(hex_file, dut.u_sram.mem);
+
+    // +tamper=<byte offset>:<bit> flips one bit of the loaded image (secure-boot test)
+    if ($value$plusargs("tamper=%d", tamper_off)) begin
+      if ($value$plusargs("tamperbit=%d", tamper_bit)) ;
+      else tamper_bit = 0;
+      dut.u_sram.mem[tamper_off / 4] = dut.u_sram.mem[tamper_off / 4] ^ (32'd1 << (8 * (tamper_off % 4) + tamper_bit));
+    end
   end
 
   // Commit log: one line per retired instruction, in Spike's --log-commits

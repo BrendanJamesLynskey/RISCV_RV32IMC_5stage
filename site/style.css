@@ -86,3 +86,49 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mut);fon
 text{font-family:var(--sans)}
 .svgt{fill:var(--fg);font-size:12px}.svgm{fill:var(--mut);font-size:11px}
 .mono{font-family:var(--mono)}
+
+/* compact toolbar */
+.tb{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg2)}
+.tb button.ic{border:0;border-radius:0;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent}
+.tb button.ic+button.ic{border-left:1px solid var(--line)}
+.tb button.ic:hover{background:var(--bg)}
+.ctl select{min-width:0}
+.pipesvg{max-height:none}
+@media (max-width:640px){.pipesvg{max-width:420px;margin:0 auto}}
+.sr{position:absolute;left:-9999px;width:1px;overflow:hidden}
+
+/* type scale and rhythm */
+body{font-size:17px;line-height:1.65}
+h1{font-size:clamp(34px,7.2vw,64px);line-height:1.05;letter-spacing:-.03em}
+h1 .hl{color:var(--acc)}
+h2{font-size:clamp(26px,4.2vw,38px);line-height:1.15;margin-bottom:12px}
+h3{font-size:19px;margin:28px 0 8px}
+.lead{font-size:clamp(17px,2.2vw,20px)}
+section{padding:72px 0}
+.stats{gap:14px}
+.stat{padding:16px 18px}
+.stat .n{font-size:clamp(26px,5vw,36px)}
+#hero-pipe{margin:28px 0 8px}
+code,.mono,.stat .n{font-family:var(--mono)}
+/* header: one line, menu drawer on phones */
+#menu{display:none}
+@media (max-width:760px){
+  header.top .wrap{flex-wrap:nowrap;gap:8px;min-height:52px}
+  header.top .wrap>b{flex:1}
+  #menu{display:inline-flex;align-items:center}
+  #theme{font-size:0;padding:0;min-width:44px;position:relative}
+  #theme::after{content:"◐";font-size:20px}
+  nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);flex-direction:column;padding:6px 20px 12px;gap:0}
+  nav.open{display:flex}
+  nav a{border-bottom:1px solid var(--line);width:100%}
+  section{padding:48px 0}
+}
+/* CPI figure: legend stays in view, active cause highlighted */
+.fig .legend.sticky{position:sticky;top:52px;background:var(--bg2);padding:8px 0;z-index:2;margin:0 0 6px}
+.legend span.on{color:var(--fg);font-weight:600}
+.legend span.on i{outline:2px solid var(--fg);outline-offset:1px}
+/* reserve the space the scripts fill, so nothing shifts when they load */
+#hero-pipe{min-height:560px}
+#viewer{min-height:900px}
+#cpi-fig,#bp-fig,#race-fig,#cache-fig,#fmax-fig{min-height:420px}
+@media (max-width:640px){#hero-pipe{min-height:820px}}

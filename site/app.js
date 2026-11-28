@@ -41,20 +41,40 @@
     try { localStorage.setItem("theme", t); } catch (e) { /* ignore */ }
   });
 
+  var mbtn = $("#menu"), nv = $("#nav");
+  if (mbtn && nv) {
+    mbtn.addEventListener("click", function () { var o = nv.classList.toggle("open"); mbtn.setAttribute("aria-expanded", o); });
+    nv.addEventListener("click", function (e) { if (e.target.tagName === "A") { nv.classList.remove("open"); mbtn.setAttribute("aria-expanded", "false"); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { nv.classList.remove("open"); mbtn.setAttribute("aria-expanded", "false"); } });
+  }
+
   /* ---------- the shared player: play/pause, step, scrub, speed, reset, keys, live caption ---------- */
+  var ICON = {
+    play: "M7 4.5v15l12-7.5z", pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+    back: "M6 5h2v14H6zM20 5v14L9 12z", fwd: "M16 5h2v14h-2zM4 5v14l11-7z", rst: "M12 5a7 7 0 1 1-6.6 4.7M5 3v6.5h6.5"
+  };
+  function icon(n) {
+    var sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("width", "18"); sv.setAttribute("height", "18"); sv.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(NS, "path"); p.setAttribute("d", ICON[n]);
+    if (n === "rst") { p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); } else p.setAttribute("fill", "currentColor");
+    sv.appendChild(p); return sv;
+  }
+  function setIcon(b, n) { while (b.firstChild) b.removeChild(b.firstChild); b.appendChild(icon(n)); }
   function Player(host, o) {
     var self = this, t = 0, playing = false, last = 0, speed = 1, visible = true, raf = 0, shown = -1;
     var cap = h("div", { "class": "cap", "aria-live": "polite", "aria-atomic": "true" });
-    var bPlay = h("button", { type: "button", "aria-label": "Play", text: "Play" });
-    var bBack = h("button", { type: "button", "aria-label": "Step back", text: "◀" });
-    var bFwd = h("button", { type: "button", "aria-label": "Step forward", text: "▶" });
-    var bRst = h("button", { type: "button", "aria-label": "Reset", text: "Reset" });
+    var bPlay = h("button", { type: "button", "aria-label": "Play", title: "Play / pause (Space)", "class": "ic" });
+    var bBack = h("button", { type: "button", "aria-label": "Step back", title: "Step back (Left arrow)", "class": "ic" });
+    var bFwd = h("button", { type: "button", "aria-label": "Step forward", title: "Step forward (Right arrow)", "class": "ic" });
+    var bRst = h("button", { type: "button", "aria-label": "Reset", title: "Reset (Home)", "class": "ic" });
+    setIcon(bPlay, "play"); setIcon(bBack, "back"); setIcon(bFwd, "fwd"); setIcon(bRst, "rst");
     var rng = h("input", { type: "range", min: 0, max: o.max, step: 1, value: 0, "aria-label": (o.label || "Position") });
     var spd = h("select", { "aria-label": "Speed" });
     [0.25, 0.5, 1, 2, 4].forEach(function (v) { spd.appendChild(h("option", { value: v, text: v + "×" })); });
     spd.value = "1";
     var pos = h("span", { "class": "pos", "aria-hidden": "true" });
-    var ctl = h("div", { "class": "ctl", role: "group", "aria-label": (o.label || "Animation") + " controls" }, [bPlay, bBack, bFwd, bRst, rng, spd, pos]);
+    var tb = h("div", { "class": "tb" }, [bPlay, bBack, bFwd, bRst]);
+    var ctl = h("div", { "class": "ctl", role: "group", "aria-label": (o.label || "Animation") + " controls" }, [tb, rng, spd, pos]);
     host.appendChild(ctl); host.appendChild(cap);
     host.setAttribute("tabindex", "0");
     host.setAttribute("aria-label", (o.label || "Animation") + ". Space plays or pauses; arrow keys step; Home resets.");
@@ -65,7 +85,7 @@
       o.render(RM ? Math.round(v) : v);
       var i = Math.round(v);
       rng.value = i; pos.textContent = (o.unit || "") + i + " / " + o.max;
-      if (i !== shown) { shown = i; cap.innerHTML = o.caption(i); }
+      if (i !== shown) { shown = i; cap.innerHTML = o.caption(i); if (o.onShow) o.onShow(i); }
     }
     function tick(ts) {
       raf = 0;
@@ -81,8 +101,8 @@
       }
       if (playing) raf = requestAnimationFrame(tick);
     }
-    function play() { if (t >= o.max) t = 0; playing = true; last = 0; bPlay.textContent = "Pause"; bPlay.setAttribute("aria-label", "Pause"); bPlay.setAttribute("aria-pressed", "true"); if (!raf) raf = requestAnimationFrame(tick); }
-    function pause() { playing = false; bPlay.textContent = "Play"; bPlay.setAttribute("aria-label", "Play"); bPlay.setAttribute("aria-pressed", "false"); t = snap(t); draw(); }
+    function play() { if (t >= o.max) t = 0; playing = true; last = 0; setIcon(bPlay, "pause"); bPlay.setAttribute("aria-label", "Pause"); bPlay.setAttribute("aria-pressed", "true"); if (!raf) raf = requestAnimationFrame(tick); }
+    function pause() { playing = false; setIcon(bPlay, "play"); bPlay.setAttribute("aria-label", "Play"); bPlay.setAttribute("aria-pressed", "false"); t = snap(t); draw(); }
     function toggle() { playing ? pause() : play(); }
     function step(d) { if (playing) pause(); t = Math.max(0, Math.min(o.max, Math.round(t) + d)); draw(); }
     bPlay.addEventListener("click", toggle);
@@ -104,7 +124,7 @@
     this.setMax = function (m) { o.max = m; rng.max = m; shown = -1; };
     this.reset = function () { if (playing) pause(); t = 0; shown = -1; draw(); };
     this.play = play; this.redraw = function () { shown = -1; draw(); };
-    this.get = function () { return t; };
+    this.get = function () { return t; }; this.isPlaying = function () { return playing; };
     draw();
     if (o.auto && !RM) play();
   }
@@ -131,7 +151,7 @@
     var cur = 0, T, idx, player;
     var svgHost = h("div", { "class": "fig" });
     var pills = h("div", { "class": "pills", "aria-hidden": "true" });
-    var gridHost = opt.grid ? h("div", { "class": "tw" }) : null;
+    var gridHost = opt.grid ? h("div", { "class": "tw", tabindex: "0", role: "region", "aria-label": "Pipeline diagram table, scrolls sideways" }) : null;
     var ctlHost = h("div");
     if (opt.select) {
       var sel = h("select", { "aria-label": "Trace" });
@@ -142,24 +162,28 @@
     host.appendChild(svgHost); host.appendChild(ctlHost); host.appendChild(pills);
     if (gridHost) { host.appendChild(h("div", { "class": "legend", html: '<span><i style="background:var(--c-c)"></i>F D X M W: IF, ID, EX, MEM, WB</span><span><i style="background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px)"></i>lower case: held in that stage</span><span><i style="background:var(--c-warn)"></i>*: squashed</span>' })); host.appendChild(gridHost); }
 
-    var W = 760, bw = 124, gap = 24, X0 = 12, BY = 70, BH = 88;
-    var root = s("svg", { viewBox: "0 0 " + W + " 250", role: "img", "aria-label": "Five pipeline stages with the instruction in each" }, svgHost);
+    var V = window.matchMedia("(max-width: 640px)").matches;   // phones: stages stacked, instructions fall downwards
+    var W = V ? 360 : 760, bw = V ? 290 : 124, gap = V ? 16 : 24, X0 = 12, BY = V ? 12 : 70, BH = V ? 62 : 88, CW = V ? 190 : bw - 14, CH = V ? 46 : 56, VH = V ? BY + 5 * (BH + gap) + 24 : 250;
+    function bxy(i) { return V ? [X0, BY + i * (BH + gap)] : [X0 + i * (bw + gap), BY]; }
+    function cxy(p) { return V ? [X0 + 84, BY + p * (BH + gap) + (BH - CH) / 2] : [X0 + p * (bw + gap) + 7, BY + 16]; }
+    var root = s("svg", { viewBox: "0 0 " + W + " " + VH, role: "img", "aria-label": "Five pipeline stages with the instruction in each", "class": "pipesvg" }, svgHost);
     var defs = s("defs", {}, root);
     var pat = s("pattern", { id: "hatch" + opt.id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
     s("rect", { width: 6, height: 6, fill: "none" }, pat); s("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--mut)", "stroke-width": 2, opacity: 0.5 }, pat);
     var boxes = [], bubbleT = [], flushR = [];
     STAGES.forEach(function (n, i) {
-      var x = X0 + i * (bw + gap);
-      s("text", { x: x + bw / 2, y: BY - 12, "text-anchor": "middle", "class": "svgt mono", text: n, style: "font-weight:600" }, root);
-      var r = s("rect", { x: x, y: BY, width: bw, height: BH, rx: 8, fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }, root);
+      var bp = bxy(i), x = bp[0], y = bp[1];
+      if (V) s("text", { x: x + 14, y: y + BH / 2 + 6, "class": "svgt mono", text: n, style: "font-weight:700;font-size:17px" }, root);
+      else s("text", { x: x + bw / 2, y: y - 12, "text-anchor": "middle", "class": "svgt mono", text: n, style: "font-weight:700;font-size:15px" }, root);
+      var r = s("rect", { x: x, y: y, width: bw, height: BH, rx: 8, fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }, root);
       boxes.push(r);
-      if (i < 4) s("path", { d: "M" + (x + bw + 4) + " " + (BY + BH / 2) + "h" + (gap - 8) + "m-5 -4l5 4l-5 4", fill: "none", stroke: "var(--mut)", "stroke-width": 1.2 }, root);
-      bubbleT.push(s("text", { x: x + bw / 2, y: BY + BH / 2 + 4, "text-anchor": "middle", "class": "svgm", text: "" }, root));
-      flushR.push(s("rect", { x: x, y: BY, width: bw, height: BH, rx: 8, fill: "url(#hatch" + opt.id + ")", stroke: "var(--c-warn)", "stroke-width": 2, opacity: 0 }, root));
+      if (i < 4) s("path", { d: V ? "M" + (x + 40) + " " + (y + BH + 3) + "v" + (gap - 6) + "m-4 -5l4 5l4 -5" : "M" + (x + bw + 4) + " " + (y + BH / 2) + "h" + (gap - 8) + "m-5 -4l5 4l-5 4", fill: "none", stroke: "var(--mut)", "stroke-width": 1.2 }, root);
+      bubbleT.push(s("text", { x: V ? x + 84 : x + bw / 2, y: y + BH / 2 + 4, "text-anchor": V ? "start" : "middle", "class": "svgm", text: "" }, root));
+      flushR.push(s("rect", { x: x, y: y, width: bw, height: BH, rx: 8, fill: "url(#hatch" + opt.id + ")", stroke: "var(--c-warn)", "stroke-width": 2, opacity: 0 }, root));
     });
     var arcs = s("g", {}, root);
     var chipLayer = s("g", {}, root);
-    var legendT = s("text", { x: W / 2, y: 238, "text-anchor": "middle", "class": "svgm", text: "" }, root);
+    var legendT = s("text", { x: W / 2, y: VH - 8, "text-anchor": "middle", "class": "svgm", text: "" }, root);
     function sx(i) { return X0 + i * (bw + gap); }
 
     function load(i) {
@@ -171,10 +195,10 @@
       T.insns.forEach(function (ins) {
         var g = s("g", { opacity: 0 }, chipLayer);
         var sq = ins.fate && ins.fate !== "retired";
-        s("rect", { x: 0, y: 0, width: bw - 14, height: 56, rx: 6, fill: "var(--chip)", stroke: sq ? "var(--c-warn)" : "var(--chip-line)", "stroke-width": 1.5, "stroke-dasharray": sq ? "4 3" : "" }, g);
-        var a = ins.asm || ins.raw || "?"; if (a.length > 15) a = a.slice(0, 14) + "…";
-        s("text", { x: 8, y: 23, "class": "svgt mono", text: a }, g);
-        s("text", { x: 8, y: 43, "class": "svgm mono", text: "@" + ins.pc.slice(-4) + (sq ? " squashed" : "") }, g);
+        s("rect", { x: 0, y: 0, width: CW, height: CH, rx: 6, fill: "var(--chip)", stroke: sq ? "var(--c-warn)" : "var(--chip-line)", "stroke-width": 1.5, "stroke-dasharray": sq ? "4 3" : "" }, g);
+        var a = ins.asm || ins.raw || "?", lim = V ? 20 : 12; if (a.length > lim) a = a.slice(0, lim - 1) + "…";
+        s("text", { x: 8, y: V ? 20 : 23, "class": "svgt mono", text: a, style: "font-size:" + (V ? 14 : 13) + "px;font-weight:600" }, g);
+        s("text", { x: 8, y: V ? 38 : 43, "class": "svgm mono", text: "@" + ins.pc.slice(-4) + (sq ? " squashed" : "") }, g);
         ins.g = g;
       });
       T.n0 = n0; T.N = N;
@@ -212,13 +236,13 @@
       T.insns.forEach(function (ins) {
         var n = c.n, a = ins.at[n], g = ins.g;
         if (a === undefined) {
-          if (n + 1 === ins.first && i + 1 < T.N && f > 0) { g.setAttribute("opacity", f); g.setAttribute("transform", "translate(" + (sx(0) + 7 - (1 - f) * 30) + "," + (BY + 16) + ")"); }
+          if (n + 1 === ins.first && i + 1 < T.N && f > 0) { g.setAttribute("opacity", f); var c0 = cxy(0); g.setAttribute("transform", "translate(" + (V ? c0[0] : c0[0] - (1 - f) * 30) + "," + (V ? c0[1] - (1 - f) * 30 : c0[1]) + ")"); }
           else g.setAttribute("opacity", 0);
           return;
         }
         var p = pos(ins, a, i, f);
         g.setAttribute("opacity", p.al);
-        g.setAttribute("transform", "translate(" + (sx(p.x) + 7) + "," + (BY + 16) + ")");
+        var cp0 = cxy(p.x); g.setAttribute("transform", "translate(" + cp0[0] + "," + cp0[1] + ")");
         occ[a] = ins;
       });
       STAGES.forEach(function (n, k) {
@@ -226,14 +250,21 @@
         boxes[k].setAttribute("stroke", occ[k] ? "var(--mut)" : "var(--line)");
         boxes[k].setAttribute("fill", occ[k] ? "none" : "url(#hatch" + opt.id + ")");
         boxes[k].setAttribute("fill-opacity", occ[k] ? 0 : .5);
-        flushR[k].setAttribute("opacity", (ev.indexOf("mispredict") >= 0 && k < 2) ? 0.8 : 0);
+        flushR[k].setAttribute("opacity", (ev.indexOf("mispredict") >= 0 && k < 2) ? 0.8 * (1 - f * 0.6) : 0);
       });
       while (arcs.firstChild) arcs.removeChild(arcs.firstChild);
       if (c.fwd) ["rs1", "rs2"].forEach(function (r, j) {
         var q = c.fwd[r]; if (!q || !q[1]) return;
-        var from = q[1] === "MEM" ? 3 : 4, x1 = sx(from) + bw / 2, x2 = sx(2) + bw / 2 + (j ? 14 : -14), y = BY + BH + 4, d = 36 + (from - 2) * 18;
-        s("path", { d: "M" + x1 + " " + y + "C" + x1 + " " + (y + d) + " " + x2 + " " + (y + d) + " " + x2 + " " + y + "l-5 8m5 -8l5 8", fill: "none", stroke: "var(--c-ok)", "stroke-width": 2.2 }, arcs);
-        s("text", { x: (x1 + x2) / 2, y: y + d * .75 + 14, "text-anchor": "middle", "class": "svgt mono", text: "x" + q[0] + " ← " + q[1] }, arcs);
+        var from = q[1] === "MEM" ? 3 : 4, dr = Math.min(1, f * 2.2 + (playingNow() ? 0 : 1)), d;
+        if (V) {
+          var xr = X0 + bw - (j ? 26 : 12), ya = bxy(from)[1] + BH / 2, yb = bxy(2)[1] + BH / 2, bow = 40 + (from - 2) * 14 + j * 10;
+          d = "M" + xr + " " + ya + "C" + (xr + bow) + " " + ya + " " + (xr + bow) + " " + yb + " " + xr + " " + yb + "l-8 -4m8 4l-3 9";
+        } else {
+          var x1 = sx(from) + bw / 2, x2 = sx(2) + bw / 2 + (j ? 14 : -14), y = BY + BH + 4; d = 36 + (from - 2) * 18;
+          s("text", { x: (x1 + x2) / 2, y: y + d * .75 + 14, "text-anchor": "middle", "class": "svgt mono", text: "x" + q[0] + " ← " + q[1] }, arcs);
+          d = "M" + x1 + " " + y + "C" + x1 + " " + (y + d) + " " + x2 + " " + (y + d) + " " + x2 + " " + y + "l-5 8m5 -8l5 8";
+        }
+        s("path", { d: d, fill: "none", stroke: "var(--c-ok)", "stroke-width": 2.6, "stroke-linecap": "round", pathLength: 1, "stroke-dasharray": 1, "stroke-dashoffset": 1 - dr }, arcs);
       });
       legendT.textContent = "cycle " + c.n + (c.retire ? "  ·  one instruction retires" : "");
       pills.innerHTML = ev.map(function (e) { var m = EVT[e]; return m ? '<span class="pill"><i style="background:' + m[1] + '"></i>' + m[0] + "</span>" : ""; }).join("");
@@ -242,6 +273,7 @@
         var nodes = gridHost.querySelectorAll('[data-i="' + i + '"]'); for (z = 0; z < nodes.length; z++) nodes[z].classList.add("cur");
       }
     }
+    function playingNow() { return player && player.isPlaying && player.isPlaying(); }
     function name(ins) { return ins ? "<code>" + esc(ins.asm || ins.raw) + "</code>" : "a bubble"; }
     function caption(i) {
       var c = T.cycles[i], at = {};
@@ -260,7 +292,7 @@
     }
     function buildGrid() {
       var N = T.N, n0 = T.n0, ins = T.insns.filter(function (x) { return x.stages.length; });
-      var html = ['<table class="pg" role="table" aria-label="Pipeline diagram: one row per instruction, one column per cycle"><thead><tr><th></th>'];
+      var html = ['<table class="pg" role="table" aria-label="Pipeline diagram: one row per instruction, one column per cycle"><thead><tr><th><span class="sr">instruction</span></th>'];
       for (var k = 0; k < N; k++) html.push('<th data-i="' + k + '">' + ((n0 + k) % 100) + "</th>");
       html.push("</tr></thead><tbody>");
       ins.forEach(function (x) {
@@ -292,7 +324,7 @@
     var C = B.cpi, nz = [];
     C.causes.forEach(function (c, j) { var tot = C.rows.reduce(function (a, r) { return a + r.stall[j]; }, 0); if (tot > 0) nz.push({ name: c, j: j, tot: tot }); });
     nz.sort(function (a, b) { return b.tot - a.tot; });
-    var fig = h("div", { "class": "fig" }), legend = h("div", { "class": "legend" });
+    var fig = h("div", { "class": "fig" }), legend = h("div", { "class": "legend sticky" });
     nz.forEach(function (c) { legend.appendChild(h("span", { html: '<i style="background:' + (CAUSE_COL[c.name] || "#888") + '"></i>' + esc(c.name) })); });
     host.appendChild(legend); host.appendChild(fig);
     var ctl = h("div"); host.appendChild(ctl);
@@ -315,8 +347,8 @@
         s("text", { x: lab - 6, y: y + 12, "text-anchor": "end", "class": "svgt", text: nm }, svgEl);
         var x = lab, tot = 0;
         nz.forEach(function (c, k) {
-          var f = Math.max(0, Math.min(1, t - k)), w = r.stall[c.j] / xmax * pw * f;
-          if (w > 0) { var rc = s("rect", { x: x, y: y + 2, width: Math.max(w, .5), height: rh - 5, fill: CAUSE_COL[c.name] || "#888", stroke: "var(--bg)", "stroke-width": .6 }, svgEl); s("title", { text: r.name + ": " + c.name + " " + fmt(r.stall[c.j]) + " per instruction" }, rc); }
+          var f = Math.max(0, Math.min(1, t - k)), w = r.stall[c.j] / xmax * pw * f, act = Math.round(t) === k + 1;
+          if (w > 0) { var rc = s("rect", { x: x, y: y + 2, width: Math.max(w, .5), height: rh - 5, fill: CAUSE_COL[c.name] || "#888", stroke: act ? "var(--fg)" : "var(--bg)", "stroke-width": act ? 1.6 : .6, opacity: Math.round(t) > 0 && !act && t < nz.length ? .55 : 1 }, svgEl); s("title", { text: r.name + ": " + c.name + " " + fmt(r.stall[c.j]) + " per instruction" }, rc); }
           x += w; tot += r.stall[c.j] * f;
         });
         if (t >= nz.length) s("text", { x: x + 5, y: y + 12, "class": "svgm", text: "CPI " + fmt(r.cpi) }, svgEl);
@@ -324,6 +356,7 @@
     }
     var pl = new Player(ctl, {
       max: nz.length, rate: 0.7, unit: "cause ", label: "CPI stack", render: draw,
+      onShow: function (k) { var sp = legend.children; for (var q = 0; q < sp.length; q++) sp[q].className = (k > 0 && q === k - 1) ? "on" : ""; },
       caption: function (k) {
         if (k === 0) return "Press play or step. Each step adds one cause of lost cycles to every benchmark's bar. <b>CPI = 1 + the sum of the causes</b>, as in H&amp;P App. C.";
         var c = nz[k - 1], best = rows.slice().sort(function (a, b) { return b.stall[c.j] - a.stall[c.j]; })[0], n = rows.filter(function (r) { return r.stall[c.j] > 0; }).length;
@@ -448,6 +481,59 @@
     sel.addEventListener("change", draw); draw(); onResize(fig, draw);
   }
 
+
+  /* ---------- the predictor race: five BP_KIND predictors over one real branch stream ---------- */
+  function BpRace(host) {
+    var R = B.race, S = R.branches, N = S.length, NAMES = R.kinds, GH = 8, M = 256;
+    var b1 = [], b2 = [], gc = [], ch = [], ghr = 0, k, i;
+    for (i = 0; i < M; i++) { b1.push(0); b2.push(1); gc.push(1); ch.push(1); }
+    var pred = [], cnt = [], mis = [[0, 0, 0, 0, 0]];
+    for (k = 0; k < N; k++) {
+      var pc = S[k][0], t = S[k][1], ix = (pc >> 1) & (M - 1), gi = ix ^ (ghr & ((1 << GH) - 1));
+      var loc = b2[ix] >> 1, glb = gc[gi] >> 1, p = [0, b1[ix], loc, glb, (ch[ix] >> 1) ? glb : loc];
+      pred.push(p); cnt.push([null, b1[ix], b2[ix], gc[gi], ch[ix]]);
+      var m = mis[k].slice(); for (i = 0; i < 5; i++) if (p[i] !== t) m[i]++; mis.push(m);
+      b1[ix] = t; b2[ix] = t ? Math.min(3, b2[ix] + 1) : Math.max(0, b2[ix] - 1); gc[gi] = t ? Math.min(3, gc[gi] + 1) : Math.max(0, gc[gi] - 1);
+      if (loc !== glb) ch[ix] = glb === t ? Math.min(3, ch[ix] + 1) : Math.max(0, ch[ix] - 1);
+      ghr = ((ghr << 1) | t) & ((1 << GH) - 1);
+    }
+    for (i = 0; i < 5; i++) if (mis[N][i] !== R.mis[i]) { console.error("predictor model disagrees with build.py for " + NAMES[i]); }
+    var fig = h("div", { "class": "fig" }), ctl = h("div"); host.appendChild(fig); host.appendChild(ctl);
+    var svgEl, COL = ["#999999", "#E69F00", "#0072B2", "#009E73", "#CC79A7"], WIN = 48;
+    function draw(tt) {
+      var n = Math.min(N, Math.round(tt)), W = Math.max(300, fig.clientWidth - 24), lab = W < 520 ? 96 : 140, rh = 50, H = 5 * rh + 34;
+      if (!svgEl) { svgEl = s("svg", { role: "img", "aria-label": "Mispredict tally of five predictors on the same branch stream" }); fig.appendChild(svgEl); }
+      while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+      svgEl.setAttribute("viewBox", "0 0 " + W + " " + H); svgEl.setAttribute("height", H);
+      s("text", { x: 0, y: 12, "class": "svgm", text: n ? "branch " + n + " of " + N + ": pc 0x" + S[n - 1][0].toString(16) + (S[n - 1][1] ? " taken" : " not taken") : "no branch yet" }, svgEl);
+      var cw = (W - lab - 70) / WIN;
+      for (i = 0; i < 5; i++) {
+        var y = 22 + i * rh;
+        s("text", { x: lab - 8, y: y + 16, "text-anchor": "end", "class": "svgt", text: NAMES[i] }, svgEl);
+        s("text", { x: lab - 8, y: y + 32, "text-anchor": "end", "class": "svgm mono", text: mis[n][i] + " wrong" }, svgEl);
+        for (var j = 0; j < WIN; j++) {
+          var q = n - WIN + j; if (q < 0) continue;
+          var ok = pred[q][i] === S[q][1];
+          s("rect", { x: lab + j * cw, y: y + 4, width: Math.max(1, cw - 1.5), height: 20, fill: ok ? "var(--line)" : COL[i], opacity: ok ? .6 : 1 }, svgEl);
+        }
+        var f = n ? mis[n][i] / n : 0;
+        s("rect", { x: lab, y: y + 30, width: (W - lab - 70) * f, height: 8, fill: COL[i] }, svgEl);
+        s("text", { x: W - 66, y: y + 38, "class": "svgt mono", text: (100 * f).toFixed(1) + "%" }, svgEl);
+      }
+    }
+    var pl = new Player(ctl, {
+      max: N, rate: 40, unit: "branch ", label: "Predictor race", render: draw,
+      caption: function (n) {
+        if (!n) return "Press play. The strip shows the last " + WIN + " branches for each predictor: a coloured cell is a mispredict, a grey one a hit. The bar is the running mispredict rate.";
+        var t = S[n - 1][1], p = pred[n - 1], w = [];
+        for (var q = 0; q < 5; q++) if (p[q] !== t) w.push(NAMES[q]);
+        return "<b>Branch " + n + ".</b> Outcome: " + (t ? "taken" : "not taken") + ". " + (w.length ? "Wrong: " + esc(w.join(", ")) + "." : "All five were right.");
+      }
+    });
+    onResize(fig, function () { pl.redraw(); });
+    pl.set(0);
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
@@ -456,6 +542,7 @@
   var cp = $("#cpi-fig"); if (cp) onVisible(cp, function () { new CpiStack(cp); });
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });
   var bp = $("#bp-fig"); if (bp) onVisible(bp, function () { new BpChart(bp); });
+  var rc = $("#race-fig"); if (rc) onVisible(rc, function () { new BpRace(rc); });
   var ca = $("#cache-fig"); if (ca) onVisible(ca, function () { new CacheChart(ca); });
   window.BRV_READY = true;
 })();

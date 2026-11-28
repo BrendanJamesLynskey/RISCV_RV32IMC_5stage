@@ -176,6 +176,14 @@ def make_traces():
         subprocess.run(cmd, check=True)
 
 
+def bp_stream():
+    d = json.load(open(os.path.join(SITE, "data", "bp_stream.json")))
+    sys.path.insert(0, SITE)
+    import bp_model
+    kinds, mis = bp_model.run(d["branches"])
+    return {"test": d["test"], "source": d["source"], "branches": d["branches"], "kinds": kinds, "mis": mis}
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "-C", ROOT, "log", "-1", "--format=%h %cs"], text=True).strip()
@@ -186,7 +194,7 @@ def commit():
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
-            "inprogress": inprog, "traces": traces(), "repo": REPO_URL}
+            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "repo": REPO_URL}
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)

@@ -17,15 +17,16 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
-  <nav aria-label="Sections">
-    <a href="#pipeline">Pipeline</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#next">Next</a>
+  <nav aria-label="Sections" id="nav">
+    <a href="#pipeline">Pipeline</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
+  <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
 </div></header>
 
 <main id="main">
 <section class="hero"><div class="wrap">
-  <h1>BRV32P: a 5-stage RV32IMC core, measured</h1>
+  <h1>BRV32P: a 5-stage RV32IMC core, <span class="hl">measured</span></h1>
   <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
   <div id="hero-pipe" aria-label="Pipeline animation from a real trace"></div>
   <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test). Each instruction is followed through IF, ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
@@ -62,13 +63,16 @@
   <h3>What this shows</h3>
   <p>The compute kernels lose little, and to hazards that the compiler or an extension removes: plain FIR loses most to mul-use, the MAC turns that into load-use, and the address-generating load takes that away too. What is left is the loop-exit mispredict.</p>
   <p>Memory dominates once the arithmetic is fast. The ML-KEM kernels with the extensions retire far fewer instructions but have a higher CPI, because the cache stalls do not shrink with the instruction count. With 2 KB caches and 16-byte lines the next gain is in the memory system, not in more arithmetic.</p>
-  <details><summary>The numbers behind the chart</summary><div class="tw" data-cpi-table></div></details>
+  <details><summary>The numbers behind the chart</summary><div class="tw" tabindex="0" role="region" aria-label="CPI table, scrolls sideways" data-cpi-table></div></details>
 </div></section>
 
 <section id="predict"><div class="wrap">
   <h2>Branch prediction</h2>
   <p class="lead">Five predictors behind one parameter, <code>BP_KIND</code>, run on the same 28 programs: never-taken, 1-bit, 2-bit (the default), gshare and a tournament of 2-bit and gshare.</p>
   <div id="bp-fig"></div>
+  <h3>The five predictors, side by side</h3>
+  <p>Replay of a real stream: the first 1,500 conditional branches retired by the <code>directed-dsp_agu</code> ISA test, taken from its commit log. A functional model of the five predictors (<code>site/bp_model.py</code>, same 256 entries, 8-bit history and counter rules as the RTL) trains on each branch as soon as it resolves; the RTL trains a few cycles later, so its counts differ slightly. A loop-heavy stream like this favours the simple counters: gshare's history costs it more training than it repays, the same effect as in the short runs below.</p>
+  <div id="race-fig"></div>
   <h3>Findings</h3>
   <ul>
     <li>Never-taken mispredicts <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">70.931%</a> of conditional branches; the 2-bit default <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">14.497%</a>; gshare <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">4.530%</a>; the tournament <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">3.810%</a>.</li>
@@ -76,7 +80,7 @@
     <li>Counter-intuitive: gshare loses on a few short runs. Its history spreads each branch over many counters, all of which must be trained separately, so a short run pays the training cost many times; aliasing is not the cause (a 1,024-entry table does not fix it).</li>
   </ul>
   <p class="src">Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md">doc/branch_prediction.md</a>; all five kinds pass the <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a>-test ISA suite.</p>
-  <details><summary>Per benchmark: mispredicts per 1,000 instructions / CPI</summary><div class="tw" data-bp-table></div></details>
+  <details><summary>Per benchmark: mispredicts per 1,000 instructions / CPI</summary><div class="tw" tabindex="0" role="region" aria-label="Predictor table, scrolls sideways" data-bp-table></div></details>
 </div></section>
 
 <section id="caches"><div class="wrap">
@@ -106,7 +110,7 @@
 
 <section id="extensions"><div class="wrap">
   <h2>The extensions: what each costs and what it gains</h2>
-  <div class="tw"><table>
+  <div class="tw" tabindex="0" role="region" aria-label="Extensions table, scrolls sideways"><table>
     <thead><tr><th>Extension</th><th>Why</th><th>Gain (cycles, measured)</th><th>Cost</th></tr></thead>
     <tbody>
       <tr><td>Xbrvdsp: MAC, address generators, hardware loop, saturating add</td><td>FIR, biquad, FFT inner loops</td><td>see <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/dsp_extension.md">dsp_extension.md</a></td><td>about 700 LUTs for the address generators and loop unit, 3 DSP48s for the unit</td></tr>
@@ -124,7 +128,7 @@
 
 <section id="checked"><div class="wrap">
   <h2>How it is checked</h2>
-  <div class="tw"><table>
+  <div class="tw" tabindex="0" role="region" aria-label="Checks table, scrolls sideways"><table>
     <thead><tr><th>Layer</th><th>What it proves</th><th>What it does not</th></tr></thead>
     <tbody>
       <tr><td>Spike lockstep, every instruction</td><td>Each retired instruction's register write and memory access equal the reference model's, over the <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a> ISA tests and six whole ML-KEM runs</td><td>Timing, interrupts that Spike does not model, and any program not run</td></tr>
@@ -136,6 +140,13 @@
     </tbody>
   </table></div>
   <p><span class="badge">IN PROGRESS</span> Formal verification of the pipeline's control, and a board run whose cycle counts must equal simulation. Neither has results yet, so neither is claimed here.</p>
+</div></section>
+
+<section id="built"><div class="wrap">
+  <h2>How this was built</h2>
+  <p><b>Designed and decided by the owner:</b> the architecture, the custom instructions, and what to measure and how to call a result a win or a tie.</p>
+  <p><b>Done with AI coding agents, under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>
+  <p><b>Checked independently of who wrote it:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, and formal checks are in progress. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
 </div></section>
 
 <section id="next"><div class="wrap">

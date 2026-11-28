@@ -404,11 +404,15 @@ That is 109 applicable ISA tests. Three upstream tests are listed as not applica
 `fence_i` assembled with C (it overwrites compressed code). Spike behaves identically on all three. The directed
 tests were checked against mutants of the RTL with the behaviour removed, and each mutant fails.
 
+**Formal** (V1 of the verification track, [`doc/verification/01-formal.md`](doc/verification/01-formal.md)): riscv-formal
+on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of the AXI fabric and the D-cache with sby.
+`tests/formal/run_subset.sh` is the one command; CI runs it on every pull request. Every `fmax-*` pull request must pass it.
+What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
+
 **Not yet covered:**
 - external (GPIO/UART) interrupts;
 - nested interrupts;
 - D-cache eviction under load;
-- formal verification;
 - random instruction streams (riscv-dv).
 
 ## Bugs found and fixed
@@ -458,6 +462,13 @@ new directed test, with the failing run's pipeline diagram in [doc/pipeline_trac
 | Bug | Symptom | Root cause |
 |---|---|---|
 | Peripheral registers were cached | Reading the timer count twice returned the same value; a line fill also read the neighbouring registers, and over the UART that cleared `rx_valid` | The D-cache treated the peripheral window like SRAM. Now addresses with bits [31:28] = `0x2` bypass it: a load is one word read on the bus, a store goes to the write buffer, and neither allocates a line. A finished uncached access is also not repeated while the instruction is held in MEM by a fetch stall (new core output `dmem_hold`). Test `directed/periph_uncached` fails at case 2 on the old cache |
+
+**Found by formal verification** (V1, [doc/verification/01-formal.md](doc/verification/01-formal.md)), each with the check that found it:
+
+| Bug | Symptom | Root cause |
+|---|---|---|
+| `lp.sets` with an odd register value | Execution continued at an odd pc, with no trap. riscv-formal `insn_beq`, `insn_bne`, `insn_blt`, `insn_bge`, `insn_bltu`, `insn_bgeu` failed at depth 12 (`rvfi_insn_check.sv:198`, `spec_trap == trap`: the reported pc was `0xfffffcbd`) | The hardware loop's start address was loaded from the register as it came, while JALR and `mepc` drop bit 0 (IALIGN = 16). Now bit 0 is dropped |
+| AXI fabric kept VALID high after the handshake | AW and W were offered again after the slave accepted them, and the next read's AR was offered to the slave during the previous read's R beat, then dropped before READY. The in-repo slaves ignore both, so no test failed; a generic AXI slave would see a second write and a withdrawn read. `tests/formal/sva/axi_fabric_props.sv`, bmc, step 4 | The fabric held `awvalid`/`wvalid` at 1 for the whole write state and passed `m*_arvalid` through during the response. Now each beat is offered until its handshake and not again (`ar_sent`, `aw_sent`, `w_sent`) |
 
 The test harness had bugs of its own, also fixed:
 - image paths over 128 characters were truncated, and the run continued on an all-NOP memory;
@@ -515,6 +526,9 @@ The 2M → 2S crossbar grants exclusive access to each slave on a fixed-priority
 ## Documentation
 
 See [`doc/BRV32P_Design_Report.md`](doc/BRV32P_Design_Report.md) for a detailed micro-architecture description covering pipeline staging, cache organisation, the AXI interconnect, and peripheral register maps.
+
+Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
+[`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises).
 
 ---
 

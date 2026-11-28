@@ -23,6 +23,17 @@ XREG = re.compile(r"\bx(\d+)\s+0x([0-9a-f]+)")
 STORE = re.compile(r"\bmem\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)")
 
 
+# CSR reads of a performance counter (cycle, instret, mcycle, minstret and their high halves, and the
+# hardware performance counters) return values Spike cannot reproduce: the register write of such
+# a read is masked, on both sides. Only the instruction (pc, encoding) is compared.
+def is_counter_read(insn):
+    if insn & 0x7f != 0x73 or (insn >> 12) & 7 == 0:
+        return False
+    csr = insn >> 20
+    return csr in (0xB00, 0xB02, 0xB80, 0xB82, 0xC00, 0xC01, 0xC02, 0xC80, 0xC81, 0xC82) \
+        or 0xB03 <= csr <= 0xB1F or 0xB83 <= csr <= 0xB9F or 0xC03 <= csr <= 0xC1F or 0xC83 <= csr <= 0xC9F
+
+
 def records(path, start_pc):
     for line in open(path, errors="replace"):
         m = LINE.match(line.strip())
@@ -33,6 +44,8 @@ def records(path, start_pc):
             continue
         x = XREG.search(rest)
         reg = (int(x.group(1)), int(x.group(2), 16)) if x and x.group(1) != "0" else None
+        if is_counter_read(insn):
+            reg = None
         s = STORE.search(rest)
         store = (int(s.group(1), 16), int(s.group(2), 16)) if s else None
         yield (pc, insn, reg, store, line.rstrip())

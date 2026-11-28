@@ -1,5 +1,7 @@
 # Cache sweeps: size, associativity, line size, and the 3 Cs
 
+> **Note (two-stage fetch, `fmax-fetch2`).** The cycle counts here were measured before the I-cache was moved to block RAM; the miss counts and the model do not change with it, but a redirect now costs one more bubble, so absolute cycles on the current RTL are about 1.4% higher on the kernels. See [cpi_breakdown.md](cpi_breakdown.md).
+
 Both caches are write-through, 2-way, 16-byte lines, 2 KB each (64 sets). This
 document varies them and splits every miss into the three Cs (H&P 6th ed. App. B, §B.3;
 also §2.2 and §2.3 for the design space): compulsory (the first touch of a line),

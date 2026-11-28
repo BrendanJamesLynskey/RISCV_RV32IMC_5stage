@@ -1,5 +1,7 @@
 # Branch prediction: five predictors on the BRV32P core
 
+> **Note (two-stage fetch, `fmax-fetch2`).** The cycle counts below were measured before the I-cache was moved to block RAM. A mispredict now costs 3 bubbles instead of 2, so the "2 x mispredict change" column is a 3 x change on the current RTL; the mispredict counts themselves are unchanged. See [cpi_breakdown.md](cpi_breakdown.md) for the current costs.
+
 The core resolves branches in EX and predicts in IF from a branch history table (BHT)
 and a 64-entry branch target buffer (BTB). `BP_KIND` (rtl/pkg/brv32p_bp.vh,
 `rtl/core/branch_predictor.v`) now selects the direction predictor; the BTB, the

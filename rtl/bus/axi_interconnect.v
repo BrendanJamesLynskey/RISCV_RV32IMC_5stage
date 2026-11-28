@@ -131,6 +131,25 @@ module axi_interconnect (
     end
   end
 
+  // Each address and data beat is offered once. Once a slave has accepted the
+  // AR, AW or W beat, VALID drops for the rest of the transaction (it used to
+  // stay high until the response, presenting a second beat, or the next read's
+  // AR, to a slave that had moved on: AXI4 A3.2.1 / A3.3.1; the slaves in this
+  // design ignore the extra beat, a generic AXI slave would not).
+  reg ar_sent, aw_sent, w_sent;
+  wire ar_hs = (s0_arvalid && s0_arready) || (s1_arvalid && s1_arready);
+  wire aw_hs = (s0_awvalid && s0_awready) || (s1_awvalid && s1_awready);
+  wire w_hs  = (s0_wvalid  && s0_wready)  || (s1_wvalid  && s1_wready);
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n || arb_state == ARB_IDLE) begin
+      ar_sent <= 1'b0; aw_sent <= 1'b0; w_sent <= 1'b0;
+    end else begin
+      if (ar_hs) ar_sent <= 1'b1;
+      if (aw_hs) aw_sent <= 1'b1;
+      if (w_hs)  w_sent  <= 1'b1;
+    end
+  end
+
   // ── Write completion pulse ───────────────────────────────────────────
   assign m1_wr_done = (arb_state == ARB_M1_WR) &&
                       (wr_target_periph ? s1_bvalid : s0_bvalid);
@@ -153,11 +172,11 @@ module axi_interconnect (
     case (arb_state)
       ARB_M0_RD: begin
         if (addr_is_periph(m0_araddr)) begin
-          s1_araddr  = m0_araddr;  s1_arvalid = m0_arvalid;
+          s1_araddr  = m0_araddr;  s1_arvalid = m0_arvalid && !ar_sent;
           m0_arready = s1_arready; m0_rdata   = s1_rdata;
           m0_rvalid  = s1_rvalid;  s1_rready  = m0_rready;
         end else begin
-          s0_araddr  = m0_araddr;  s0_arvalid = m0_arvalid;
+          s0_araddr  = m0_araddr;  s0_arvalid = m0_arvalid && !ar_sent;
           m0_arready = s0_arready; m0_rdata   = s0_rdata;
           m0_rvalid  = s0_rvalid;  s0_rready  = m0_rready;
         end
@@ -165,11 +184,11 @@ module axi_interconnect (
 
       ARB_M1_RD: begin
         if (addr_is_periph(m1_araddr)) begin
-          s1_araddr  = m1_araddr;  s1_arvalid = m1_arvalid;
+          s1_araddr  = m1_araddr;  s1_arvalid = m1_arvalid && !ar_sent;
           m1_arready = s1_arready; m1_rdata   = s1_rdata;
           m1_rvalid  = s1_rvalid;  s1_rready  = m1_rready;
         end else begin
-          s0_araddr  = m1_araddr;  s0_arvalid = m1_arvalid;
+          s0_araddr  = m1_araddr;  s0_arvalid = m1_arvalid && !ar_sent;
           m1_arready = s0_arready; m1_rdata   = s0_rdata;
           m1_rvalid  = s0_rvalid;  s0_rready  = m1_rready;
         end
@@ -177,15 +196,15 @@ module axi_interconnect (
 
       ARB_M1_WR: begin
         if (wr_target_periph) begin
-          s1_awaddr  = wr_addr_reg;  s1_awvalid = 1'b1;
+          s1_awaddr  = wr_addr_reg;  s1_awvalid = !aw_sent;
           s1_wdata   = wr_data_reg;  s1_wstrb   = wr_strb_reg;
-          s1_wvalid  = 1'b1;
+          s1_wvalid  = !w_sent;
           m1_awready = s1_awready;   m1_wready  = s1_wready;
           m1_bvalid  = s1_bvalid;    s1_bready  = m1_bready;
         end else begin
-          s0_awaddr  = wr_addr_reg;  s0_awvalid = 1'b1;
+          s0_awaddr  = wr_addr_reg;  s0_awvalid = !aw_sent;
           s0_wdata   = wr_data_reg;  s0_wstrb   = wr_strb_reg;
-          s0_wvalid  = 1'b1;
+          s0_wvalid  = !w_sent;
           m1_awready = s0_awready;   m1_wready  = s0_wready;
           m1_bvalid  = s0_bvalid;    s0_bready  = m1_bready;
         end

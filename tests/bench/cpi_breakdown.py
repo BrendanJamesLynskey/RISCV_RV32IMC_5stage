@@ -77,6 +77,7 @@ class Stream:
         self.lost = dict.fromkeys(CAUSES, 0)
         # tags of the registers; "fill" until real contents arrive
         self.t_id = self.t_ex = self.t_mem = self.t_wb = "fill"
+        self.last_redirect = "flush"
         self.prev = None
         self.before, self.after = {}, {}     # marker -> counters, one per retirement (before / after its own cycle)
         self.check = [] if crosscheck else None
@@ -111,8 +112,10 @@ class Stream:
                 t_ex = self.t_ex
             if p["flush_id"]:
                 t_id = redirect(p)
+                self.last_redirect = t_id
             elif not p["stall_id"] and not p["mem_stall"]:
-                t_id = "icache" if p["imem_stall"] else "straddle"
+                # a bubble from the cycle after a redirect (fetch_wait) is part of that redirect's cost
+                t_id = "icache" if p["imem_stall"] else self.last_redirect if p["fetch_wait"] else "straddle"
             else:
                 t_id = self.t_id
             self.t_id, self.t_ex, self.t_mem, self.t_wb = t_id, t_ex, t_mem, t_wb
@@ -122,6 +125,7 @@ class Stream:
             "flush_mem": int(f[39]), "mem_stall": int(f[40]), "load_use": int(f[41]), "mispredict": int(f[43]),
             "trap_enter": int(f[44]), "exc_mem": int(f[45]), "irq_take": int(f[46]), "mret": int(f[47]),
             "fencei": int(f[48]), "mul_use": int(f[50]), "csr_use": int(f[51]),
+            "fetch_wait": int(f[52]) if len(f) > 52 else 0,
         }
         n = int(f[0])
         valid_wb = f[27] == "1"
@@ -208,12 +212,12 @@ MICRO = [
     (6, 1, "mul then independent add", {}),
     (8, 1, "csrr then dependent add", {"csr-use": 16}),
     (10, 1, "csrr then independent add", {}),
-    (12, 1, "16 taken branches, counter 00: predicted not taken", {"mispredict": 32}),
-    (12, 2, "16 taken branches, counter 01: predicted not taken", {"mispredict": 32}),
+    (12, 1, "16 taken branches, counter 00: predicted not taken", {"mispredict": 48}),
+    (12, 2, "16 taken branches, counter 01: predicted not taken", {"mispredict": 48}),
     (12, 3, "16 taken branches, counter 10: predicted taken", {}),
     (12, 4, "16 taken branches, counter 11: predicted taken", {}),
-    (12, 5, "16 not-taken branches, counter 11: predicted taken", {"mispredict": 32}),
-    (12, 6, "16 not-taken branches, counter 10: predicted taken", {"mispredict": 32}),
+    (12, 5, "16 not-taken branches, counter 11: predicted taken", {"mispredict": 48}),
+    (12, 6, "16 not-taken branches, counter 10: predicted taken", {"mispredict": 48}),
 ]
 
 
@@ -238,8 +242,9 @@ def micro(s):
     mp = s.window(12, 1)[2]["mispredict"] / 16
     print(f"\ncost per load-use: {lu:g} bubble; the dependent region takes {dep - base} cycles more than the "
           f"independent one for 16 pairs (hazard_unit.v predicts 1 per pair: 16)")
-    print(f"cost per mispredicted branch: {mp:g} bubbles (prediction: 2. The branch resolves in EX, so the "
-          f"instruction in ID and the one being fetched are squashed: flush_id and flush_ex)")
+    print(f"cost per mispredicted branch: {mp:g} bubbles (prediction: 3. The branch resolves in EX, so the "
+          f"instruction in ID and the one being fetched are squashed (flush_id and flush_ex), and the "
+          f"target is requested the cycle after (fetch_wait): the I-cache is read one cycle ahead)")
     return not bad
 
 

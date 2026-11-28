@@ -39,7 +39,15 @@ module muldiv (
   reg [31:0] div_result;
   wire       div_done;
 
-  assign div_done = div_active && (div_count == 6'd32);
+`ifdef RISCV_FORMAL_ALTOPS
+  // Formal builds: a two-cycle stand-in for the division, with the
+  // arithmetic replaced as in riscv-formal's specs (see mul_result in the core)
+  localparam [5:0] DIV_LAST = 6'd2;
+  reg [31:0] alt_a, alt_b;
+`else
+  localparam [5:0] DIV_LAST = 6'd32;
+`endif
+  assign div_done = div_active && (div_count == DIV_LAST);
 
   // Operand magnitudes, and one restoring step on the current accumulator
   wire [31:0] abs_a  = a[31] ? (~a + 1'b1) : a;
@@ -62,7 +70,7 @@ module muldiv (
       div_active <= 1'b1;
       div_count  <= 6'd0;
     end else if (div_active) begin
-      if (div_count < 6'd32)
+      if (div_count < DIV_LAST)
         div_count <= div_count + 1'b1;
       else if (!hold)
         div_active <= 1'b0;       // result taken by the pipeline
@@ -99,7 +107,7 @@ module muldiv (
         negate_result    <= 1'b0;
         negate_remainder <= 1'b0;
       end
-    end else if (div_active && div_count < 6'd32) begin
+    end else if (div_active && div_count < DIV_LAST) begin
       // Restoring division step. div_acc = {remainder, dividend/quotient}:
       // shift the next dividend bit into the remainder, then try to
       // subtract the divisor (33 bits, so a remainder >= 2^31 is safe)
@@ -110,6 +118,21 @@ module muldiv (
     end
   end
 
+`ifdef RISCV_FORMAL_ALTOPS
+  always @(posedge clk)
+    if (div_start) begin
+      alt_a <= a;
+      alt_b <= b;
+    end
+  always @(*) begin
+    case ({div_rem, div_signed_r})
+      2'b01:   div_result = (alt_a - alt_b) ^ 32'h7f8529ec;   // div
+      2'b00:   div_result = (alt_a - alt_b) ^ 32'h10e8fd70;   // divu
+      2'b11:   div_result = (alt_a - alt_b) ^ 32'h8da68fa5;   // rem
+      default: div_result = (alt_a - alt_b) ^ 32'h3138d0e1;   // remu
+    endcase
+  end
+`else
   // Division result select
   always @(*) begin
     if (div_rem) begin
@@ -125,6 +148,7 @@ module muldiv (
         div_result = 32'hFFFF_FFFF;
     end
   end
+`endif
 
   // ── Output MUX ────────────────────────────────────────────────────────
   always @(*) begin

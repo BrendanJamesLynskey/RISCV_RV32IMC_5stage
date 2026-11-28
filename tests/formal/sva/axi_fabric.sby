@@ -1,0 +1,22 @@
+[tasks]
+bmc
+prove
+
+[options]
+bmc: mode bmc
+prove: mode prove
+depth 30
+
+[engines]
+bmc: smtbmc boolector
+prove: abc pdr
+
+[script]
+verilog_defaults -add -I@rtl@/pkg
+read -formal -sv axi_fabric_props.sv
+read -formal @rtl@/bus/axi_interconnect.v
+prep -top axi_fabric_props
+
+[files]
+@sva@/axi_fabric_props.sv
+@rtl@/bus/axi_interconnect.v

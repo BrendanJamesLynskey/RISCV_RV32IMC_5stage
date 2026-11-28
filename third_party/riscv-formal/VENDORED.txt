@@ -1,0 +1,1 @@
+YosysHQ/riscv-formal commit c992aa61fdfe0846c5ed90324c596202a1c69b76 (2026-07-16). ISC licence: see COPYING. Vendored: checks/ and insns/ only (unmodified).

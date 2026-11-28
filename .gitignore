@@ -10,3 +10,5 @@ tests/bench/build/
 /firmware.hex
 tools/spike_xbrvdsp/build/
 clockInfo.txt
+tools/covtrace/target/
+tests/random/build/

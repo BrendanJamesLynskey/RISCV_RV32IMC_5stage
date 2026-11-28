@@ -1,6 +1,13 @@
 // ============================================================================
 // icache.v — 2-Way Set-Associative Instruction Cache
 // ============================================================================
+// Two-stage lookup. The core presents the address of the word it will want
+// NEXT cycle (addr_next); tag and data are read from block RAM with a
+// registered output, so in the cycle the word is wanted (IF2) only the tag
+// compare and the way select are left. A hit still takes one cycle.
+// A miss takes as long as before: the word the fill was for is kept in
+// crit_word and delivered in S_DONE, while the block RAM, written by then,
+// is read for the next fetch.
 
 module icache #(
   parameter SETS       = 64,
@@ -11,7 +18,7 @@ module icache #(
   input  wire        rst_n,
 
   // CPU interface
-  input  wire [31:0] addr,
+  input  wire [31:0] addr_next,    // word address wanted next cycle (IF1)
   input  wire        rd_en,
   input  wire        invalidate,   // FENCE.I: drop every line (taken when not filling)
   output reg  [31:0] rdata,
@@ -30,24 +37,44 @@ module icache #(
   localparam WORDS    = LINE_BYTES / 4;        // 4
 
   // ── Storage ──────────────────────────────────────────────────────────
-  reg [TAG_W-1:0]    tag_mem  [0:SETS*WAYS-1];          // index {set, way}
+  // One block-RAM array per way and per kind, each with one registered read
+  // port. The valid bits and LRU bits stay in flip-flops (they are reset and
+  // cleared in bulk by FENCE.I) and are read in IF2 with the registered set.
+  (* ram_style = "block" *) reg [TAG_W-1:0] tag0 [0:SETS-1];
+  (* ram_style = "block" *) reg [TAG_W-1:0] tag1 [0:SETS-1];
+  (* ram_style = "block" *) reg [31:0]      data0[0:SETS*WORDS-1];   // index {set, word}
+  (* ram_style = "block" *) reg [31:0]      data1[0:SETS*WORDS-1];
   reg                valid_mem[0:SETS-1][0:WAYS-1];
-  reg [31:0]         data_mem [0:SETS*WAYS*WORDS-1];    // index {set, way, word}; 1-D so FPGA tools map it to LUT RAM
   reg                lru      [0:SETS-1]; // 0 = way0 is LRU
 
-  // ── Address decomposition ────────────────────────────────────────────
+  // ── Address: the registered copy is the word being looked up (IF2) ──
+  reg  [31:0] addr;
   wire [TAG_W-1:0]    tag;
   wire [SET_W-1:0]    set;
   wire [OFFSET_W-3:0] word_sel;
+  wire [SET_W-1:0]    set_n  = addr_next[SET_W+OFFSET_W-1:OFFSET_W];
+  wire [OFFSET_W-3:0] word_n = addr_next[OFFSET_W-1:2];
 
   assign tag      = addr[31:SET_W+OFFSET_W];
   assign set      = addr[SET_W+OFFSET_W-1:OFFSET_W];
   assign word_sel = addr[OFFSET_W-1:2];
 
-  // ── Hit detection ────────────────────────────────────────────────────
+  always @(posedge clk) addr <= addr_next;
+
+  // Registered reads (IF1): the block RAM output register is IF2's input
+  reg [TAG_W-1:0] tag0_q, tag1_q;
+  reg [31:0]      data0_q, data1_q;
+  always @(posedge clk) begin
+    tag0_q  <= tag0[set_n];
+    tag1_q  <= tag1[set_n];
+    data0_q <= data0[{set_n, word_n}];
+    data1_q <= data1[{set_n, word_n}];
+  end
+
+  // ── Hit detection (IF2) ──────────────────────────────────────────────
   wire hit_way0, hit_way1, hit;
-  assign hit_way0 = valid_mem[set][0] && (tag_mem[{set, 1'b0}] == tag);
-  assign hit_way1 = valid_mem[set][1] && (tag_mem[{set, 1'b1}] == tag);
+  assign hit_way0 = valid_mem[set][0] && (tag0_q == tag);
+  assign hit_way1 = valid_mem[set][1] && (tag1_q == tag);
   assign hit      = hit_way0 || hit_way1;
 
   // ── FSM ──────────────────────────────────────────────────────────────
@@ -56,6 +83,7 @@ module icache #(
   reg [1:0] fill_word_cnt;
   reg       fill_way;
   reg [31:0] fill_base_addr;
+  reg [31:0] crit_word;       // the filled word the fetch asked for
 
   integer s, w;
 
@@ -69,8 +97,7 @@ module icache #(
       S_IDLE: begin
         if (rd_en && hit) begin
           ready = 1'b1;
-          rdata = hit_way0 ? data_mem[{set, 1'b0, word_sel}] :
-                             data_mem[{set, 1'b1, word_sel}];
+          rdata = hit_way0 ? data0_q : data1_q;
         end else if (rd_en && !hit) begin
           ready = 1'b0;
         end else begin
@@ -84,7 +111,7 @@ module icache #(
       end
       S_DONE: begin
         ready = 1'b1;
-        rdata = data_mem[{set, fill_way, word_sel}];
+        rdata = crit_word;
       end
       default: begin
         ready = 1'b0;
@@ -148,13 +175,17 @@ module icache #(
   end
 
   // ── Data and tag arrays ──────────────────────────────────────────────
-  // Written outside the reset process, so FPGA tools build them as LUT RAM
-  // rather than flip-flops (the valid bits keep their reset)
+  // Written outside the reset process, so FPGA tools build them as block RAM
+  // (the valid bits keep their reset)
   always @(posedge clk) begin
     if (state == S_FILL && mem_valid) begin
-      data_mem[{set, fill_way, fill_word_cnt}] <= mem_rdata;
-      if (fill_word_cnt == 2'd3)
-        tag_mem[{set, fill_way}] <= tag;
+      if (fill_word_cnt == word_sel) crit_word <= mem_rdata;
+      if (!fill_way) data0[{set, fill_word_cnt}] <= mem_rdata;
+      else           data1[{set, fill_word_cnt}] <= mem_rdata;
+      if (fill_word_cnt == 2'd3) begin
+        if (!fill_way) tag0[set] <= tag;
+        else           tag1[set] <= tag;
+      end
     end
   end
 

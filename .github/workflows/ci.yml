@@ -184,6 +184,14 @@ jobs:
       - name: Lint
         run: scripts/lint.sh
 
+  site:
+    name: Site is up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild site/ from the docs and fail if it differs
+        run: python3 site/build.py --check
+
   # V2: random instruction streams in lockstep with Spike, and the coverage tables from the
   # pipeline traces. A fixed seed range per pull request; the larger batch is nightly-random.yml.
   random:

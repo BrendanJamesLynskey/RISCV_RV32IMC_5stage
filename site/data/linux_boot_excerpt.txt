@@ -1,0 +1,9 @@
+OpenSBI v1.8
+Platform Name               : BRV32P Linux
+Boot HART Base ISA          : rv32imacx
+[    0.000000] Linux version 7.1.13 (riscv32-buildroot-linux-musl-gcc.br_real (Buildroot -g3980554-dirty) 15.3.0, GNU ld (GNU Binutils) 2.45.1)
+[    0.000000] Machine model: BRV32P Linux
+[    0.000000] riscv: base ISA extensions acim
+[    0.283262] Run /sbin/init as init process
+isa		: rv32imac_zicntr_zicsr_zifencei_zaamo_zalrsc_zca
+mmu		: sv32

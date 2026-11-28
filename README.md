@@ -1,6 +1,6 @@
 # BRV32P — 5-Stage Pipelined RV32IMC RISC-V SoC
 
-A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
+A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** for Brendan, **RV32** for the 32-bit RISC-V base ISA, **P** for pipelined. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
 ---
 
@@ -542,6 +542,25 @@ The 2M → 2S crossbar grants exclusive access to each slave on a fixed-priority
 
 See [`doc/BRV32P_Design_Report.md`](doc/BRV32P_Design_Report.md) for a detailed micro-architecture description covering pipeline staging, cache organisation, the AXI interconnect, and peripheral register maps.
 
+The [showcase site](site/README.md) (`site/`, static, built from these documents by `site/build.py`) plays real pipeline traces cycle by cycle and charts the CPI, predictor, cache and Fmax results.
+
+### Learn more
+
+Each topic has public teaching material in the same account; this core is the worked example for it.
+
+| Topic | Material |
+|---|---|
+| ISA, privilege, extensions | [RISC-V, parts 01 to 05](https://github.com/BrendanJamesLynskey/Interview_RISC_V) |
+| Pipeline, hazards, prediction, caches | [Computer architecture](https://github.com/BrendanJamesLynskey/Interview_Computer_Architecture) |
+| Timing closure, Fmax | [FPGA design](https://github.com/BrendanJamesLynskey/Interview_FPGA) |
+| The AXI bus | [AMBA](https://github.com/BrendanJamesLynskey/AMBA), [AXI4 crossbar](https://github.com/BrendanJamesLynskey/AXI4_Crossbar) |
+| Coherence (one hart here, for contrast) | [MESI cache controller](https://github.com/BrendanJamesLynskey/Cache_Controller_MESI) |
+| Verification | [SystemVerilog](https://github.com/BrendanJamesLynskey/Interview_SystemVerilog), [software testing](https://github.com/BrendanJamesLynskey/Interview_Software_Testing) |
+| The extensions | [DSP](https://github.com/BrendanJamesLynskey/Interview_DSP), [cryptography](https://github.com/BrendanJamesLynskey/Interview_Cryptography) |
+| The same flow on another ISA | [AArch64 bare metal](https://github.com/BrendanJamesLynskey/AArch64_Bare_Metal) |
+| Software tiers, Linux later | [MMU](https://github.com/BrendanJamesLynskey/MMU), [PLIC](https://github.com/BrendanJamesLynskey/RISCV_PLIC), [SoC](https://github.com/BrendanJamesLynskey/RISCV_SoC), [embedded systems](https://github.com/BrendanJamesLynskey/Interview_Embedded_Systems) |
+| All of it | [The hub](https://github.com/BrendanJamesLynskey/Interview_Prep_Hub) |
+
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
 [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises).
@@ -609,6 +628,7 @@ predicting in one cycle is what limits the clock now; splitting fetch into two s
 | Arithmetic mod q, first version (whole reduction in MEM) | 47.5 MHz | the new unit: two multipliers in series and three add-and-compare stages in MEM (21 ns) |
 | Arithmetic mod q (`mq_unit`) | **63.9 MHz** | `acc.rd`'s rounding and saturation into the EX result register, not the new unit; `mq_unit` 1,291 LUTs, 97 registers and 9 DSP48s, with the quotient for ζ precomputed so that EX and MEM each hold one multiplier in series; vectorless power 192 → 222 mW |
 | Two-stage fetch: block-RAM I-cache read a cycle ahead (`fmax-fetch2`) | 64.3 MHz (WNS −5.54 ns; a tie with 63.9 within the ±1.5 MHz run-to-run noise; one run) | BRAM output → RV32C alignment → sequential next-PC → BRAM address (13 logic levels, down from 25). 10,951 LUTs (−938), 8,028 FFs, 8 RAMB36 + 4 RAMB18, 16 DSP. The 22 kernels take 356,776 cycles (+1.36%: a mispredict, trap, MRET or FENCE.I now costs 3 bubbles, not 2), so time per set is 5.55 ms against 5.51 ms: slightly slower, not a win. Whole ML-KEM-512 (four operations, ref / ext): 6,439,169 / 5,424,391 cycles, +0.5% / +0.4%. Vivado 2025.2, OOC, xc7a100tcsg324-1; cycles from the first to the last benchmark marker, SIM=verilator |
+| Registered BTB/BHT lookup, indexed from the next PC, no taken-branch bubble (`fmax-bp-reg`, PR #38, tried and closed, not merged) | 62.3 MHz (WNS −6.06 ns; 2 MHz below the step before, at the edge of the ±1.5 MHz noise; one run). Not an improvement | BRAM output → RV32C alignment → `pc + 2/4` carry chain → BTB tag compare → predictor register (19 logic levels): the lookup address is the next-PC loop, so the read moved onto that loop instead of off it. 10,972 LUTs, 8,046 FFs, 8 RAMB36 + 4 RAMB18, 16 DSP. Cycles identical to `fmax-fetch2` on the 22 kernels (356,776) and on all of ML-KEM-512 (6,439,169 / 5,424,391): time per set 5.73 ms against 5.55 ms (worse). Vivado 2025.2, OOC, xc7a100tcsg324-1 |
 
 Moving the multiply also cut the DSP48s from 15 to 7: the old RTL wrote three 64-bit products (signed × signed,
 signed × unsigned, unsigned × unsigned), and Vivado built each. One 33×33 signed multiply with the operands

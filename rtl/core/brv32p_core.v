@@ -165,7 +165,10 @@ module brv32p_core #(
     .illegal_c     (illegal_c_if)
   );
 
-  // Branch predictor
+  // Branch predictor. Its lookup is registered, so it is addressed with the
+  // pc_if of the next cycle: the same selection as the cache address, at
+  // halfword resolution. In a fetch_wait cycle pc_if is the redirect's target.
+  wire [31:0] bp_lookup_pc;
   wire        bp_update_en;
   wire [31:0] bp_update_pc, bp_update_target;
   wire        bp_update_taken;
@@ -177,7 +180,7 @@ module brv32p_core #(
   ) u_bp (
     .clk         (clk),
     .rst_n       (rst_n),
-    .pc          (pc_if),
+    .pc          (bp_lookup_pc),
     .pred_taken  (bp_pred_taken),
     .pred_target (bp_pred_target),
     .pred_valid  (bp_pred_valid),
@@ -211,6 +214,10 @@ module brv32p_core #(
   wire [31:0] pc_seq = !fetch_valid                   ? pc_if :
                        (bp_pred_taken && bp_pred_valid) ? bp_pred_target :
                                                         pc_if + pc_inc;
+
+  assign bp_lookup_pc = !rst_n     ? RESET_PC :
+                        fetch_wait ? pc_if    :
+                        if_adv_addr ? pc_seq  : pc_if;
 
   always @(*) begin
     if (trap_enter)

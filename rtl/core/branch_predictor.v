@@ -27,7 +27,11 @@ module branch_predictor #(
   input  wire        clk,
   input  wire        rst_n,
 
-  // Prediction request (IF stage)
+  // Prediction request. The lookup is registered: pc is the address that
+  // fetch will be at NEXT cycle, and pred_* are the answer for the address
+  // fetch is at now (the pc of the previous cycle), so the BHT and BTB reads
+  // are not on the fetch path. No taken-branch bubble: the prediction is
+  // ready when the branch's address reaches IF.
   input  wire [31:0] pc,
   output wire        pred_taken,
   output wire [31:0] pred_target,
@@ -183,7 +187,7 @@ module branch_predictor #(
                      (BP_KIND == 3) ? g_taken :
                      (BP_KIND == 4) ? (cho_global ? g_taken : bht_taken) :
                                       bht_taken;
-  assign pred_taken = dir_taken;
+  wire pred_taken_c = dir_taken;
 
   // ── BTB: direct-mapped target cache ──────────────────────────────────
   reg [31:0]              btb_target [0:BTB_ENTRIES-1];
@@ -200,9 +204,21 @@ module branch_predictor #(
   assign btb_pred_tag = pc[31:BTB_IDX_W+1];
   assign btb_upd_tag  = update_pc[31:BTB_IDX_W+1];
 
-  assign pred_valid  = btb_valid[btb_pred_idx] &&
-                       (btb_tag[btb_pred_idx] == btb_pred_tag);
-  assign pred_target = btb_target[btb_pred_idx];
+  wire        pred_valid_c  = btb_valid[btb_pred_idx] &&
+                              (btb_tag[btb_pred_idx] == btb_pred_tag);
+  wire [31:0] pred_target_c = btb_target[btb_pred_idx];
+
+  // The registered lookup (no reset: fetch ignores it until it has fetched)
+  reg        pred_taken_q, pred_valid_q;
+  reg [31:0] pred_target_q;
+  always @(posedge clk) begin
+    pred_taken_q  <= pred_taken_c;
+    pred_valid_q  <= pred_valid_c;
+    pred_target_q <= pred_target_c;
+  end
+  assign pred_taken  = pred_taken_q;
+  assign pred_valid  = pred_valid_q;
+  assign pred_target = pred_target_q;
 
   // ── Update logic ─────────────────────────────────────────────────────
   // One always block per entry (generate), so each resets on its own; a

@@ -212,12 +212,12 @@ MICRO = [
     (6, 1, "mul then independent add", {}),
     (8, 1, "csrr then dependent add", {"csr-use": 16}),
     (10, 1, "csrr then independent add", {}),
-    (12, 1, "16 taken branches, counter 00: predicted not taken", {"mispredict": 32}),
-    (12, 2, "16 taken branches, counter 01: predicted not taken", {"mispredict": 32}),
+    (12, 1, "16 taken branches, counter 00: predicted not taken", {"mispredict": 48}),
+    (12, 2, "16 taken branches, counter 01: predicted not taken", {"mispredict": 48}),
     (12, 3, "16 taken branches, counter 10: predicted taken", {}),
     (12, 4, "16 taken branches, counter 11: predicted taken", {}),
-    (12, 5, "16 not-taken branches, counter 11: predicted taken", {"mispredict": 32}),
-    (12, 6, "16 not-taken branches, counter 10: predicted taken", {"mispredict": 32}),
+    (12, 5, "16 not-taken branches, counter 11: predicted taken", {"mispredict": 48}),
+    (12, 6, "16 not-taken branches, counter 10: predicted taken", {"mispredict": 48}),
 ]
 
 
@@ -242,8 +242,9 @@ def micro(s):
     mp = s.window(12, 1)[2]["mispredict"] / 16
     print(f"\ncost per load-use: {lu:g} bubble; the dependent region takes {dep - base} cycles more than the "
           f"independent one for 16 pairs (hazard_unit.v predicts 1 per pair: 16)")
-    print(f"cost per mispredicted branch: {mp:g} bubbles (prediction: 2. The branch resolves in EX, so the "
-          f"instruction in ID and the one being fetched are squashed: flush_id and flush_ex)")
+    print(f"cost per mispredicted branch: {mp:g} bubbles (prediction: 3. The branch resolves in EX, so the "
+          f"instruction in ID and the one being fetched are squashed (flush_id and flush_ex), and the "
+          f"target is requested the cycle after (fetch_wait): the I-cache is read one cycle ahead)")
     return not bad
 
 

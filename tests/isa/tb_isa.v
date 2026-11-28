@@ -41,6 +41,7 @@ module tb_isa;
   reg         rst_n;
   wire [31:0] gpio_out;
   wire        uart_tx;
+  reg         uart_rx = 1'b1;   // idle high; rtos/tb/uart_feed.v drives it to type into the UART
 
 `ifndef TB_MEM_DEPTH
 `define TB_MEM_DEPTH 8192
@@ -58,7 +59,7 @@ module tb_isa;
     .rst_n    (rst_n),
     .gpio_in  (32'b0),
     .gpio_out (gpio_out),
-    .uart_rx  (1'b1),
+    .uart_rx  (uart_rx),
     .uart_tx  (uart_tx)
   );
 

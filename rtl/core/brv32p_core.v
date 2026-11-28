@@ -49,6 +49,31 @@ module brv32p_core #(
   output wire [31:0] retire_mem_addr,
   output wire [31:0] retire_mem_wdata,
   output wire [1:0]  retire_mem_width
+`ifdef RISCV_FORMAL
+  ,
+  // RVFI (RISC-V Formal Interface), one channel: formal builds only
+  output reg         rvfi_valid,
+  output reg  [63:0] rvfi_order,
+  output reg  [31:0] rvfi_insn,
+  output reg         rvfi_trap,
+  output wire        rvfi_halt,
+  output reg         rvfi_intr,
+  output wire [1:0]  rvfi_mode,
+  output wire [1:0]  rvfi_ixl,
+  output reg  [4:0]  rvfi_rs1_addr,
+  output reg  [4:0]  rvfi_rs2_addr,
+  output reg  [31:0] rvfi_rs1_rdata,
+  output reg  [31:0] rvfi_rs2_rdata,
+  output reg  [4:0]  rvfi_rd_addr,
+  output reg  [31:0] rvfi_rd_wdata,
+  output reg  [31:0] rvfi_pc_rdata,
+  output reg  [31:0] rvfi_pc_wdata,
+  output reg  [31:0] rvfi_mem_addr,
+  output reg  [3:0]  rvfi_mem_rmask,
+  output reg  [3:0]  rvfi_mem_wmask,
+  output reg  [31:0] rvfi_mem_rdata,
+  output reg  [31:0] rvfi_mem_wdata
+`endif
 );
 
   `include "brv32p_defs.vh"
@@ -639,7 +664,17 @@ module brv32p_core #(
   wire signed [32:0] mul_a = {md_op_mem != MD_MULHU && rs1_data_mem[31], rs1_data_mem};
   wire signed [32:0] mul_b = {md_op_mem == MD_MULH && rs2_data_mem[31], rs2_data_mem};
   wire signed [65:0] mul_p = mul_a * mul_b;
+`ifdef RISCV_FORMAL_ALTOPS
+  // Formal builds replace the multiplier by cheap stand-ins that riscv-formal's
+  // specs use too (RISCV_FORMAL_ALTOPS): the checks then cover operand
+  // selection, control and write-back, not the product itself.
+  wire [31:0] mul_result = (md_op_mem == MD_MUL)    ? ((rs1_data_mem + rs2_data_mem) ^ 32'h5876063e) :
+                           (md_op_mem == MD_MULH)   ? ((rs1_data_mem + rs2_data_mem) ^ 32'hf6583fb7) :
+                           (md_op_mem == MD_MULHSU) ? ((rs1_data_mem - rs2_data_mem) ^ 32'hecfbe137) :
+                                                      ((rs1_data_mem + rs2_data_mem) ^ 32'h949ce5e8);
+`else
   wire [31:0] mul_result = (md_op_mem == MD_MUL) ? mul_p[31:0] : mul_p[63:32];
+`endif
 
   // Xbrvdsp modular arithmetic: products from EX, reduction here in MEM, so
   // a result is used like a multiply's; mqmul2 takes a second MEM cycle,
@@ -845,5 +880,9 @@ module brv32p_core #(
     .flush_ex         (flush_ex),
     .flush_mem        (flush_mem)
   );
+
+`ifdef RISCV_FORMAL
+  `include "brv32p_rvfi.vh"
+`endif
 
 endmodule

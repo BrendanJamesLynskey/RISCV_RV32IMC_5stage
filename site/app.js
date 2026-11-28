@@ -640,6 +640,49 @@
     new Player(ctl, { max: cols, rate: 1.4, label: "AXI write, before and after", unit: "cycle ", render: render, caption: caption });
   }
 
+
+  /* ---------- ML-KEM polynomial product: reference C against the extensions, same clock ---------- */
+  function MlkemRace(host) {
+    var M = B.mlkem, COL = ["#0072B2", "#56B4E9", "#E69F00", "#009E73"], W = 760, H = 330, STEP = 1000;
+    var lanes = [{ k: "ref", name: "Reference C", y: 30 }, { k: "ext", name: "With the extensions", y: 190 }];
+    lanes.forEach(function (L, i) {
+      var raw = M[L.k], sum = raw.reduce(function (a, b) { return a + b; }, 0), sc = M.cycles[i] / sum;
+      L.T = M.cycles[i]; L.ph = raw.map(function (c) { return c * sc; }); L.mw = M.dyn_mw[i] + M.static_mw[i];
+    });
+    var svgHost = h("div", { "class": "fig" }), ctl = h("div"); host.appendChild(svgHost); host.appendChild(ctl);
+    var root = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Two lanes working through the four phases of one polynomial product; cell colour is the phase", "class": "pipesvg" }, svgHost);
+    function fmtn(v) { return Math.round(v).toLocaleString("en-GB"); }
+    function render(t) {
+      var cyc = t * STEP; while (root.lastChild) root.removeChild(root.lastChild);
+      lanes.forEach(function (L) {
+        var c = Math.min(cyc, L.T), acc = 0, ph = 3, f = 1, i;
+        for (i = 0; i < 4; i++) { if (c <= acc + L.ph[i] + 1e-9) { ph = i; f = L.ph[i] ? (c - acc) / L.ph[i] : 1; break; } acc += L.ph[i]; }
+        var done = cyc >= L.T, uj = L.mw * c / 100000;
+        s("text", { x: 4, y: L.y, "class": "wl b", text: L.name }, root);
+        s("text", { x: W - 4, y: L.y, "text-anchor": "end", "class": "wl b" + (done ? "" : ""), text: (done ? "done: " : "") + fmtn(c) + " cycles, " + uj.toFixed(1) + " µJ" }, root);
+        var cw = 12, gap = 3, n = Math.floor(f * 128 + 1e-9);
+        for (var q = 0; q < 128; q++) {
+          var col = q % 32, row = Math.floor(q / 32), cellPh = done ? 3 : (q < n ? ph : (ph > 0 ? ph - 1 : -1));
+          var fill = (done || q < n || ph > 0) ? COL[cellPh < 0 ? 0 : cellPh] : "none";
+          s("rect", { x: 4 + col * (cw + gap), y: L.y + 12 + row * (cw + gap), width: cw, height: cw, rx: 2, fill: fill, stroke: "var(--line)", "stroke-width": 1 }, root);
+        }
+        var bx = 4, bw = W - 8, by = L.y + 12 + 4 * (cw + gap) + 8, x = bx;
+        L.ph.forEach(function (p, i) { var w = bw * p / lanes[0].T; s("rect", { x: x, y: by, width: Math.max(w - 1, 1), height: 14, fill: COL[i], opacity: i === ph && !done ? 1 : 0.45 }, root); x += w; });
+        s("line", { x1: bx + bw * c / lanes[0].T, x2: bx + bw * c / lanes[0].T, y1: by - 4, y2: by + 18, stroke: "var(--fg)", "stroke-width": 2 }, root);
+      });
+      PH_LEGEND.forEach(function (n, i) { s("rect", { x: 4 + i * 180, y: H - 14, width: 10, height: 10, fill: COL[i] }, root); s("text", { x: 20 + i * 180, y: H - 5, "class": "wl", text: n }, root); });
+    }
+    var PH_LEGEND = M.phases;
+    function caption(i) {
+      var cyc = i * STEP, r = lanes[0], e = lanes[1];
+      if (i === 0) return "Both lanes start together. The 128 cells stand for the polynomial's coefficients; their colour is the phase being worked on. Each lane's bar is drawn to the same cycle scale.";
+      if (cyc >= r.T) return "Reference C finishes at " + fmtn(r.T) + " cycles and " + r.mw * r.T / 100000 + " µJ. The extensions finished at " + fmtn(e.T) + " cycles and " + (e.mw * e.T / 100000).toFixed(1) + " µJ.";
+      if (cyc >= e.T) return "The extensions are done (" + fmtn(e.T) + " cycles). Reference C is " + Math.round(100 * cyc / r.T) + "% through.";
+      return "Cycle " + fmtn(cyc) + ": the lane on the extensions has done " + Math.round(100 * cyc / e.T) + "% of its work; reference C has done " + Math.round(100 * cyc / r.T) + "%.";
+    }
+    new Player(ctl, { max: Math.ceil(lanes[0].T / STEP), rate: 8, label: "ML-KEM product race", unit: "step ", render: render, caption: caption });
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
@@ -648,6 +691,7 @@
   [["csrw", "#bug-csrw"], ["lp", "#bug-lp"]].forEach(function (b) {
     var n = $(b[1]); if (n) onVisible(n, function () { new PipeView(n, B.bugs[b[0]], { id: "bug-" + b[0], select: true, grid: true, label: "Pipeline, before and after the fix" }); });
   });
+  var mk = $("#mlkem-race"); if (mk) onVisible(mk, function () { MlkemRace(mk); });
   var ax = $("#bug-axi"); if (ax) onVisible(ax, function () { AxiWave(ax); });
   var cp = $("#cpi-fig"); if (cp) onVisible(cp, function () { new CpiStack(cp); });
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });

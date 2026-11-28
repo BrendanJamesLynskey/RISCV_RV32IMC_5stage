@@ -220,6 +220,33 @@ def coverage_html():
     return "".join(h) + '<div class="covgrid">' + "".join(holes) + "</div>"
 
 
+def mlkem_data():
+    """Phases of one ML-KEM polynomial product, from the README's kernel table, and the per-product cycles and
+    energy from doc/lattice_crypto.md (SAIF-based power, 100 MHz)."""
+    rd = read("README.md")
+    def row(name):
+        for l in rd.split("\n"):
+            if l.startswith(f"| `{name}"):
+                return [num(x) for x in re.findall(r"[\d,]+", l.split("|")[3])]
+        sys.exit(f"build.py: README has no kernel row {name}")
+    ntt, ntt_x = row("mlkem_ntt`")[0], row("mlkem_ntt_ct2")[0]
+    inv, inv_x = row("mlkem_invntt`")[:2]
+    base, base_x = row("mlkem_basemul`")[:2]
+    t = None
+    for head, hdr, body in tables(read("doc/lattice_crypto.md")):
+        if hdr[:3] == ["", "Vectorless", "Reference C, simulated"]:
+            t = {r[0]: r for r in body}
+            break
+    assert t, "energy table not found"
+    cyc = [int(num(c)) for c in t["Cycles per product (steady state)"][2:4]]
+    dyn = [num(c.split(" ")[0]) for c in t["Dynamic power"][2:4]]
+    stat = [num(c.split(" ")[0]) for c in t["Static power"][2:4]]
+    uj = [num(c.split(" ")[0]) for c in t["Energy per product, with static"][2:4]]
+    return {"phases": ["forward NTT of a", "forward NTT of b", "base multiplication", "inverse NTT"],
+            "ref": [ntt, ntt, base, inv], "ext": [ntt_x, ntt_x, base_x, inv_x],
+            "cycles": cyc, "dyn_mw": dyn, "static_mw": stat, "uj": uj}
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "-C", ROOT, "log", "-1", "--format=%h %cs"], text=True).strip()
@@ -230,7 +257,7 @@ def commit():
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
-            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "repo": REPO_URL}
+            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "repo": REPO_URL}
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)

@@ -9,7 +9,8 @@ module brv32p_soc #(
   parameter IC_SETS    = `IC_SETS_DEFAULT,    // I-cache: 2 ways x 16-byte lines x IC_SETS
   parameter DC_SETS    = `DC_SETS_DEFAULT,
   parameter INIT_FILE  = "firmware.hex",
-  parameter [31:0] RESET_PC = 32'h0000_0000   // every non-peripheral address aliases the SRAM
+  parameter [31:0] RESET_PC = 32'h0000_0000,  // every non-peripheral address aliases the SRAM
+  parameter [15:0] UART_CLK_DIV = 16'd867     // UART bit period - 1 in clock cycles (the board build runs at 50 MHz)
 )(
   input  wire        clk,
   input  wire        rst_n,
@@ -211,7 +212,7 @@ module brv32p_soc #(
     .irq(gpio_irq)
   );
 
-  uart u_uart (
+  uart #(.CLK_DIV_RESET(UART_CLK_DIV)) u_uart (
     .clk(clk), .rst_n(rst_n), .addr(uart_addr), .wr_en(uart_wr), .rd_en(uart_rd),
     .wdata(uart_wdata_b), .rdata(uart_rdata_b), .uart_tx(uart_tx), .uart_rx(uart_rx),
     .irq(uart_irq)

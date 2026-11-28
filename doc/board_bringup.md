@@ -1,0 +1,70 @@
+# Bringing the core up on the Nexys A7-100T
+
+This walks through what the board build is made of, why each part is there, and the order in which it is
+checked. Status at the time of writing: the build is complete and closes timing; the steps on the board
+itself (rungs 1 to 7) are **not yet run**, because the FPGA did not appear on the JTAG chain (see "Where it
+stopped"). Nothing below the "Measured in the tools" heading has been measured on the board.
+
+## The pieces (`rtl/board/`, `board/`)
+
+| Piece | What it does | Why it is built that way |
+|---|---|---|
+| `board_clk.v` | MMCM: 100 MHz in, 50 MHz out (VCO 1000 MHz, divide 20). Reset released on a clock edge, and only after `LOCKED`. | An MMCM output is clean and has a known phase; the oscillator divided by a counter would not be a clock the tools can time. 50 MHz because the core's Fmax (64 MHz out of context) leaves margin for the larger SRAM and the I/O. Gating the reset on `LOCKED` keeps the core out of reset-release while the clock is still settling. |
+| `nexys_a7_top.v` | The SoC, the 128 KB SRAM (`MEM_DEPTH` = 32768 on the board; the 32 KB default stays for CI), GPIO to LEDs, switches, buttons (debounced) and four hex digits of the 7-segment display; UART at 115200 baud. | Everything the software needs is the existing GPIO and UART, so the board adds no new bus peripheral. |
+| `board/nexys_a7/nexys_a7.xdc` | Pins, from Digilent's master XDC (licence file kept alongside). | `CONFIG_VOLTAGE 3.3`, `CFGBVS VCCO`, quad-SPI at 33 MHz are set for the later flash image. |
+| `scripts/vivado_board.tcl` | Synthesis, implementation, reports, bitstream. Power is reported at 40 C ambient, still air, no heat sink. | Those are the settings the board's power limit (2.0 W, Tj 85 C) is computed for. |
+| `board/program_sram.tcl` | Loads a bitstream into the FPGA's SRAM over JTAG, on the owner's cable only (serial 210292AE3B73A); it stops if that cable is absent. Writes no flash. | Another board is on a second cable. |
+| `board/sw/` | `build.sh`, `link_board.ld`, `bringup.c`: the first program. | One ELF for the board and the simulation. |
+| `board/sim.sh`, `tb/tb_nexys_a7_top.v` | The top level in simulation, UART decoded as the host would. | The reference the board's cycle counts must equal. |
+
+## How a program gets into the SRAM: `updatemem`, not a bootloader
+
+A UART bootloader needs the application to be sent after every power-up, so the board could not start
+alone from flash (the owner's standing wish for the demo). `updatemem` rewrites the block-RAM initial
+contents inside the bitstream in seconds, with no synthesis or placement, so each program becomes its own
+complete bitstream; that bitstream can be loaded over JTAG now and written to flash later. The cost is a
+memory map file: Vivado's `write_mem_info` refuses a design with no processor, so `board/make_mmi.py`
+writes it from the block RAM placements that `scripts/vivado_board.tcl` lists (`sram_cells.txt`). The SRAM
+is 32 block RAMs, each 32K x 1, one per bit of the word.
+
+**Known gap:** `updatemem` accepts the file and writes a bitstream, but the bit-to-RAM assignment
+(`mem_reg_<a>_0_<b>` holds bit 8a+b) is a guess that was not confirmed. Re-writing the same program through
+`updatemem` does not give a bitstream identical to the implemented one (about 25 thousand bytes differ in the
+block-RAM frames, whichever assignment is tried), so either the assignment, the address interpretation, or the
+`.mem` format is wrong. Until a board run shows a program from `updatemem` printing the same counts as the
+simulation, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
+
+## The bring-up ladder
+
+Stop at the first rung that fails.
+
+1. **Bitstream loads** (`DONE` = 1 after `program_sram.tcl`).
+2. **Clock**: the display and the UART baud are only right if the MMCM runs at 50 MHz; measure the UART bit
+   time (host) and the loop time of a known program against the 100 MHz oscillator.
+3. **Reset**: LEDs stay dark while the button is held; the program starts on release.
+4. **First fetch / 5. first retirement**: LEDs 0xFF and the display show `b001` (the first instructions the
+   program runs are the stores that write them).
+5. **UART text**: `BRV32P up`.
+6. **Benchmarks**: `crc32`, `fir`, `div`: cycles and instructions retired, read from `mcycle`/`minstret`.
+7. **Cycles equal simulation**: they must be exactly equal. Both run the same ELF with the UART idle during
+   the measured window, so the baud rate cannot enter.
+
+## Measured in the tools (not on the board)
+
+| | |
+|---|---|
+| Timing at 50 MHz (Vivado 2025.2, one thread) | all constraints met, WNS +1.685 ns (so the worst path is 18.3 ns: about 54.6 MHz) |
+| Utilisation | 10,580 LUTs (16.7%), 34 block RAM tiles (25%), 16 DSP48 |
+| `report_power` (40 C, still air, no heat sink) | 0.287 W total (0.169 W dynamic, 0.118 W static), Tj 43.8 C: far under the 2.0 W limit |
+| Simulation of `bringup.hex` on the board top level | `crc32 cycles=32902 instret=31245`, `fir cycles=17169 instret=14860`, `div cycles=4838 instret=587`; the display ends on 0x12e6 (= 4838) |
+
+The worst path is the core's, not the board's: the 128 KB SRAM and the cache fill path got longer than in the
+32 KB out-of-context run. 50 MHz is a clean frequency with margin; the dashboard's 74.25 MHz pixel clock
+(stage D1) lives in a second MMCM and does not touch this one.
+
+## Where it stopped
+
+`vivado` found the cable `210292AE3B73A` but reported "No devices detected on target": the FPGA is not on the
+JTAG chain, while the USB-UART still enumerates (the USB chip is powered from the host). The usual cause is
+that the board's power switch is off or the supply (J13, JP3 = WALL) is not feeding it. Nothing was changed
+on the board; this needs the owner to power it.

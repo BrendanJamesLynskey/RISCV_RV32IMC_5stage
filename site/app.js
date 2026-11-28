@@ -534,6 +534,18 @@
     pl.set(0);
   }
 
+  function Coverage(host) {
+    var C = B.coverage, t = ["<table><caption class=sr>Forwarding source and operand against the other cause active in the cycle, in cycles</caption><thead><tr><th>EX takes from</th><th>operand</th>"];
+    C.cols.forEach(function (c) { t.push("<th class=r>" + esc(c) + "</th>"); });
+    t.push("</tr></thead><tbody>");
+    C.rows.forEach(function (r) {
+      t.push("<tr><td>" + r.src + "</td><td>" + r.operand + "</td>");
+      r.n.forEach(function (v) { t.push(v ? "<td class=r>" + v.toLocaleString("en") + "</td>" : '<td class="r zero" title="never exercised in these traces">0</td>'); });
+      t.push("</tr>");
+    });
+    t.push("</tbody></table>"); host.innerHTML = t.join("");
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
@@ -543,6 +555,8 @@
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });
   var bp = $("#bp-fig"); if (bp) onVisible(bp, function () { new BpChart(bp); });
   var rc = $("#race-fig"); if (rc) onVisible(rc, function () { new BpRace(rc); });
+  var cv = $("#cov"); if (cv) onVisible(cv, function () { Coverage(cv); });
+  var lad = $("#ladder"); if (lad) onVisible(lad, function () { lad.classList.add("go"); }, "0px");
   var ca = $("#cache-fig"); if (ca) onVisible(ca, function () { new CacheChart(ca); });
   window.BRV_READY = true;
 })();

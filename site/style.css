@@ -132,3 +132,13 @@ code,.mono,.stat .n{font-family:var(--mono)}
 #viewer{min-height:900px}
 #cpi-fig,#bp-fig,#race-fig,#cache-fig,#fmax-fig{min-height:420px}
 @media (max-width:640px){#hero-pipe{min-height:820px}}
+
+.zero{background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px);color:var(--mut)}
+.ladder{list-style:none;padding:0;margin:14px 0;display:flex;flex-direction:column-reverse;gap:6px;counter-reset:r}
+.ladder li{counter-increment:r;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;border:1px solid var(--chip-line);border-radius:8px;padding:10px 14px;background:var(--bg2);opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.ladder li::before{content:counter(r);font:600 13px var(--mono);color:var(--mut);min-width:1.2em}
+.ladder li span{color:var(--mut);font-size:15px}
+.ladder li.todo{border-style:dashed;border-color:var(--c-a);background:repeating-linear-gradient(135deg,var(--hold) 0 3px,var(--bg) 3px 6px)}
+.ladder.go li{opacity:1;transform:none}
+.ladder.go li:nth-child(2){transition-delay:.12s}.ladder.go li:nth-child(3){transition-delay:.24s}.ladder.go li:nth-child(4){transition-delay:.36s}.ladder.go li:nth-child(5){transition-delay:.48s}.ladder.go li:nth-child(6){transition-delay:.6s}.ladder.go li:nth-child(7){transition-delay:.72s}
+@media (prefers-reduced-motion:reduce){.ladder li{opacity:1;transform:none;transition:none}}

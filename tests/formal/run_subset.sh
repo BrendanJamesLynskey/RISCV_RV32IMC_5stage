@@ -7,6 +7,7 @@
 #
 # Environment: REPO (default: this checkout), OUT (default: build/formal), OVERLAY (files copied over rtl/),
 # JOBS (parallel sby runs, default 2), TIMEOUT (seconds per check, default 1800).
+# IMEM_REGISTERED=1: model the instruction memory as a registered read (a core whose I-cache reads one cycle ahead).
 # Tools: yosys, sby and boolector (oss-cad-suite), python3.
 # Which source fronts the core: native Yosys read_verilog -sv (no slang, no sv2v);
 # the core is plain Verilog-2001 plus `include.
@@ -32,6 +33,7 @@ cd "$RUN/cores/brv32p"
 if [ "$mode" = deep ]; then cfg=checks; else cfg=fast; fi
 # wrapper.sv lives in tests/, the RTL in the patched copy
 sed -e "s|@repo@/tests|$REPO/tests|g" -e "s|@repo@|$RUN/src|g" "$REPO/tests/formal/brv32p/checks.cfg" > "$cfg.cfg"
+[ -n "${IMEM_REGISTERED:-}" ] && sed -i 's/^`define BRV32P_IMEM_MODEL$/`define BRV32P_IMEM_MODEL\n`define BRV32P_IMEM_REGISTERED/' "$cfg.cfg"
 if [ "$cfg" = fast ]; then   # the CI gate: modest depths
   python3 - "$cfg.cfg" <<'PY'
 import re, sys

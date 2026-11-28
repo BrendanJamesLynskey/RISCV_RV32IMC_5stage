@@ -16,7 +16,16 @@ module rvfi_wrapper (
 	// [4:2] select). Without it the checks that span several instructions find
 	// "bugs" in which a pc holds two different instructions in turn.
 	`rvformal_rand_const_reg [255:0] imem_img;
+`ifdef BRV32P_IMEM_REGISTERED
+	// For a core whose I-cache reads a block RAM one cycle ahead (the word on
+	// imem_rdata is the one addressed the cycle before): a combinational model
+	// would close a loop through imem_addr, which depends on imem_rdata there.
+	reg [31:0] imem_q;
+	always @(posedge clock) imem_q <= imem_img[imem_addr[4:2]*32 +: 32];
+	wire [31:0] imem_rdata = imem_q;
+`else
 	wire [31:0] imem_rdata = imem_img[imem_addr[4:2]*32 +: 32];
+`endif
 `else
 	(* keep *) `rvformal_rand_reg [31:0] imem_rdata;
 `endif

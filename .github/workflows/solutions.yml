@@ -1,0 +1,24 @@
+# On the solutions branches: every exercise stub fails, every reference solution passes.
+name: Exercise solutions
+
+on:
+  push:
+    branches: ['solutions/**']
+
+jobs:
+  exercises:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-11-12'
+      - run: pip install pytest
+      - name: Stubs fail
+        run: |
+          for d in exercises/*/; do
+            if python -m pytest "$d" -q; then echo "stub $d passes: it must fail"; exit 1; fi
+          done
+      - name: Solutions pass
+        run: COURSE_SOLUTIONS=1 python -m pytest exercises -q

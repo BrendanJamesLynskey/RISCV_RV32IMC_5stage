@@ -12,6 +12,9 @@ from the repo.
 | `in_progress.json` | measured results of open pull requests, shown as in progress, with the PR number |
 | `app.js`, `style.css` | the animations (one player: play/pause, step, scrub, speed, reset, keyboard, live caption, reduced motion) and the styling |
 | `check.js` | puppeteer: axe (serious and critical), no horizontal scroll, no console errors, every animation plays, steps and resets, reduced motion does not autoplay, optional `--links` HEAD check |
+| `branch_stream.py`, `bp_model.py`, `data/bp_stream.json` | the predictor race: the first 1,500 conditional branches in `directed-dsp_agu`'s commit log, and a functional model of the five `BP_KIND` predictors whose totals the page re-checks |
+| `cache_stream.py`, `data/cache_stream.json` | the cache-line animation: a 400-fetch window of the DSP benchmark's instruction-fetch log (`+cachelog=`), with each access classified by `tests/bench/cache_model.py` for 1, 2 and 4 ways |
+| `coverage.py`, `data/coverage.json` | forwarding source x operand x other stall cause, counted over every ISA-suite `+pipe=` trace |
 | `og.png`, `favicon.svg` | social card and icon |
 
 Rebuild: `python3 site/build.py` (and `--traces` after `tests/isa/run_isa.sh`). Check:
@@ -27,6 +30,5 @@ document it comes from. Open results (the board run, the next clock step) are ma
 
 ## Left for the next run
 
-Animated branch-predictor race, cache-line animation, ML-KEM NTT butterfly with cycle and energy counters, the
-verification evidence-ladder graphic and the forwarding-by-stall-cause coverage table, the board section (Part B)
-and the vendor comparison (Part D) once they have measurements, and Lighthouse scores.
+ML-KEM NTT butterfly race with cycle and energy counters, the board section (Part B) and the vendor comparison
+(Part D) once they have measurements. Lighthouse (local, 28 Nov): mobile performance 99, accessibility 100.

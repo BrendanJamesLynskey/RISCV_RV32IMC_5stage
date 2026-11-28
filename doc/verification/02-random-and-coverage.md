@@ -82,7 +82,9 @@ a multi-cycle divide or a data stall does), some are the next random constraint 
 interrupt agent of V4).
 
 `tools/covtrace/crosscheck.py` recounts the same traces in Python, with no shared code, and compares every
-stall, flush and trap cell, the retired count and the value-bin total. The two agree on every trace tried.
+stall, flush and trap cell, the retired count and the value-bin total. The value bins count data results only, so the
+Python side leaves out the write-backs of jumps (`jal`, `jalr`, `c.j`, `c.jal`, `c.jr`, `c.jalr`): they write a link
+address, or `x0`, and have no corner value to hit. The two agree on every trace tried.
 
 ## 4. A bug the random streams found
 

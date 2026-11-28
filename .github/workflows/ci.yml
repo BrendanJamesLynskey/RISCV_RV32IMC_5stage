@@ -248,6 +248,7 @@ jobs:
         uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           version: '2026-11-12'
+          github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
 
       - name: SVA proofs (AXI fabric unbounded, D-cache bounded)
         run: tests/formal/run_sva.sh axi_fabric dcache_flat

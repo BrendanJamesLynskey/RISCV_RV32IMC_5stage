@@ -8,7 +8,7 @@ Runs covtrace --json, then recounts from the same files in Python, with no share
     retire trace's line count must agree (the retire trace is the one lockstep.py compares with Spike);
   - every stall and flush cell: cycles with both the cause and the stage signal high;
   - every trap cell: trap_enter cycles by cause;
-  - the value bins sum to the pipe trace's write-backs with rd_we set;
+  - the value bins sum to the pipe trace's data write-backs (rd_we set, jump link writes left out);
   - tests/bench/cpi_breakdown.py's retired count, when --cpi is given a path to it (single trace).
 Exits 1 on any difference.
 """
@@ -27,6 +27,15 @@ TRAPS = {2: "illegal_instruction", 3: "breakpoint", 4: "load_misaligned", 6: "st
          0x80000007: "timer_interrupt", 0x8000000b: "external_interrupt"}
 
 
+def is_jump(raw):
+    """True for jal, jalr, c.j, c.jal, c.jr and c.jalr: the jumps covtrace puts in its jal, jalr and c.jump classes."""
+    if raw & 3 == 3:
+        return (raw >> 2) & 0x1F in (0x1B, 0x19)
+    if raw & 3 == 1:
+        return (raw >> 13) & 7 in (1, 5)
+    return raw & 3 == 2 and (raw >> 13) & 7 == 4 and (raw >> 2) & 0x1F == 0 and (raw >> 7) & 0x1F != 0
+
+
 def recount(pipe, trace):
     n = Counter()
     for line in open(pipe):
@@ -40,7 +49,9 @@ def recount(pipe, trace):
                                                        "pc_wb", "raw_wb", "rd_data", "trap_cause")}
         n["cycles"] += 1
         n["retired"] += v["valid_wb"]
-        n["wb_rd"] += v["valid_wb"] & v["rd_we"]
+        # The value bins hold data results only. A jump's rd_we write is a link address (or x0 for c.j), which covtrace
+        # does not bin (a link address has no corner value to hit), so jump write-backs are left out of this count.
+        n["wb_rd"] += v["valid_wb"] & v["rd_we"] & (not is_jump(int(r["raw_wb"], 16)))
         for c in STALL:
             for s in ("stall_if", "stall_id", "stall_ex"):
                 n[f"stall {c} x {s}"] += v[c] & v[s]

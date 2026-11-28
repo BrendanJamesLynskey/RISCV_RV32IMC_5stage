@@ -125,7 +125,7 @@ module csr (
       mcycle   <= 64'b0;
       minstret <= 64'b0;
       mcountinhibit <= 32'b0;
-      for (hi = 3; hi <= 16; hi = hi + 1) begin hpmc[hi] <= 64'b0; hpme[hi] <= hi - 2; end
+      for (hi = 3; hi <= 16; hi = hi + 1) begin hpmc[hi] <= 64'b0; hpme[hi] <= hi[4:0] - 5'd2; end
     end else begin
       if (!mcountinhibit[0]) mcycle <= mcycle + 1'b1;
       if (instr_retired && !mcountinhibit[2])

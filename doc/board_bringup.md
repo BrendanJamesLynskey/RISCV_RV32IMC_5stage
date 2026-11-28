@@ -96,3 +96,9 @@ core cycles a second with the dashboard in the design), so the frame comes from 
 numbers it draws are checked against the counters in `doc/performance_counters.md`. A frame that is updated
 while it is being drawn is torn in this bench, because the bench updates every 20 microseconds; on the board the
 numbers change every 84 ms, once every five frames.
+
+**Open: timing of the dashboard build.** The first full implementation with the dashboard (menu.hex, 50 MHz core,
+74.25 MHz pixel clock) did not close: the router's intermediate summary was WNS -8.15 ns, and the run was stopped
+in the hold-fix step. The failing path was not identified (no report was written). Suspects: the pixel pipeline
+(`vga_dash.v`: the bar-boundary comparators and the text lookup in one stage), and `dash_core.v`'s 480-bit
+subtractions in one cycle. Next step: report the worst paths from `synth.dcp`, add register stages there.

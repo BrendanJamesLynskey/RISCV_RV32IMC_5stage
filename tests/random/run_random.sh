@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# run_random.sh — random instruction streams on BRV32P (Icarus), each in lockstep with Spike.
+#
+# Usage: tests/random/run_random.sh [N [SEED0 [BLOCKS]]]
+#        N seeds starting at SEED0 (defaults 20, 1), BLOCKS blocks per program (default 60)
+# Each seed: gen_random.py writes a program, the core and Spike run it, lockstep.py compares the
+# commit logs instruction by instruction and scripts/pipeview.py checks the pipeline trace
+# against the retire trace. Writes tests/random/build/<tag>-<seed>.{S,elf,trace,pipe,spike} and
+# build/results.txt. Exits non-zero if any seed fails; a failing seed is rerun with the same number.
+# SPIKE, CROSS and IVFLAGS work as in tests/isa/run_isa.sh. TAG names the batch (default "rnd").
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+ISA="$ROOT/tests/isa"
+CROSS="${CROSS:-riscv64-unknown-elf-}"
+SPIKE="${SPIKE:-$(command -v spike || true)}"
+TAG="${TAG:-rnd}"
+N="${1:-20}"; SEED0="${2:-1}"; BLOCKS="${3:-60}"
+B="${BUILD:-$HERE/build}"
+mkdir -p "$B"
+MARCH=rv32imc_zicsr_zifencei
+[ -x "$SPIKE" ] || { echo "spike not found (set SPIKE)"; exit 2; }
+
+iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl/core" \
+  "$ROOT"/rtl/core/*.v "$ROOT"/rtl/cache/*.v \
+  "$ROOT/rtl/bus/axi_interconnect.v" "$ROOT/rtl/bus/axi_sram.v" "$ROOT/rtl/bus/axi_periph_bridge.v" \
+  "$ROOT"/rtl/periph/*.v "$ROOT/rtl/brv32p_soc.v" "$ISA/tb_isa.v"
+
+: > "$B/results.txt"
+fails=0
+for ((s = SEED0; s < SEED0 + N; s++)); do
+  out="$B/$TAG-$s"
+  python3 "$HERE/gen_random.py" "$s" "$BLOCKS" > "$out.S"
+  "${CROSS}gcc" -march=$MARCH -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles \
+    -I "$ISA/env" -T "$ISA/env/link.ld" "$out.S" -o "$out.elf"
+  "${CROSS}objcopy" -O binary "$out.elf" "$out.bin"
+  python3 "$ISA/elf2hex.py" "$out.bin" "$out.hex"
+  tohost=$("${CROSS}nm" "$out.elf" | awk '$3 == "tohost" { print $1 }')
+  result=$(cd "$B" && vvp -n tb_isa.vvp +hex="$out.hex" +tohost="$tohost" +trace="$out.trace" +pipe="$out.pipe" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
+  pipe_out=$(python3 "$ROOT/scripts/pipeview.py" check "$out.pipe" "$out.trace" | tail -n 1) || true
+  case "$pipe_out" in "PIPE OK"*) ;; *) result="RESULT FAIL pipe trace" ;; esac
+  timeout 120 "$SPIKE" --isa=$MARCH -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
+  ls_out=$(python3 "$ISA/lockstep.py" "$out.trace" "$out.spike" | tail -n 1) || ls_out="FAIL"
+  case "$ls_out" in MATCH*) ;; *) result="RESULT FAIL lockstep" ;; esac
+  printf '%-10s seed %-6s %s  [lockstep: %s]  [pipe: %s]\n' "$TAG" "$s" "${result#RESULT }" "$ls_out" "${pipe_out#PIPE }" | tee -a "$B/results.txt"
+  case "$result" in "RESULT PASS"*) rm -f "$out.bin" "$out.hex" ;; *) fails=$((fails + 1)) ;; esac
+done
+echo "$((N - fails)) / $N passed" | tee -a "$B/results.txt"
+[ "$fails" -eq 0 ]

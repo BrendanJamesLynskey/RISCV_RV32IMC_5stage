@@ -39,7 +39,6 @@ module csr (
   reg [63:0] mcycle, minstret;
 
   assign mtvec_out = mtvec;
-  assign mepc_out  = mepc;
 
   // Interrupt pending
   always @(*) begin
@@ -81,6 +80,9 @@ module csr (
     endcase
   end
 
+  // mret in EX can meet an older CSR write to mepc in MEM (csrw mepc; mret): return to the value being written
+  assign mepc_out  = (csr_en && csr_addr == CSR_MEPC) ? {nv[31:1], 1'b0} : mepc;
+
   // CSR Write / Trap
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -104,20 +106,24 @@ module csr (
         mtval      <= trap_val;
         mstatus[7] <= mstatus[3];
         mstatus[3] <= 1'b0;
-      end else if (mret) begin
-        mstatus[3] <= mstatus[7];
-        mstatus[7] <= 1'b1;
-      end else if (csr_en) begin
-        case (csr_addr)
-          CSR_MSTATUS:  mstatus  <= nv & 32'h88;
-          CSR_MIE:      mie      <= nv;
-          CSR_MTVEC:    mtvec    <= {nv[31:2], 2'b00};
-          CSR_MSCRATCH: mscratch <= nv;
-          CSR_MEPC:     mepc     <= {nv[31:1], 1'b0};   // IALIGN = 16 with the C extension
-          CSR_MCAUSE:   mcause   <= nv;
-          CSR_MTVAL:    mtval    <= nv;
-          default: ;
-        endcase
+      end else begin
+        if (csr_en) begin
+          case (csr_addr)
+            CSR_MSTATUS:  mstatus  <= nv & 32'h88;
+            CSR_MIE:      mie      <= nv;
+            CSR_MTVEC:    mtvec    <= {nv[31:2], 2'b00};
+            CSR_MSCRATCH: mscratch <= nv;
+            CSR_MEPC:     mepc     <= {nv[31:1], 1'b0};   // IALIGN = 16 with the C extension
+            CSR_MCAUSE:   mcause   <= nv;
+            CSR_MTVAL:    mtval    <= nv;
+            default: ;
+          endcase
+        end
+        // mret acts after an older CSR write in the same cycle (csrw mstatus; mret): it sees the written value
+        if (mret) begin
+          mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS) ? nv[7] : mstatus[7];
+          mstatus[7] <= 1'b1;
+        end
       end
     end
   end

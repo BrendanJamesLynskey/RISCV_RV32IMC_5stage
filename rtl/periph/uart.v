@@ -2,7 +2,9 @@
 // uart.v — Minimal UART Peripheral (TX + RX, 8N1)
 // ============================================================================
 
-module uart (
+module uart #(
+  parameter [15:0] CLK_DIV_RESET = 16'd867   // bit period - 1, in clock cycles: 100 MHz at 115200 baud
+) (
   input  wire        clk,
   input  wire        rst_n,
 
@@ -195,7 +197,7 @@ module uart (
   // ── Register Write (ctrl) ─────────────────────────────────────────
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      clk_div <= 16'd867;
+      clk_div <= CLK_DIV_RESET;
     end else if (wr_en && addr[3:2] == 2'd3) begin
       clk_div <= wdata[15:0];
     end

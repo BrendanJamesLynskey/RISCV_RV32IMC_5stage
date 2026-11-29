@@ -10,6 +10,7 @@ module brv32p_soc #(
   parameter DC_SETS    = `DC_SETS_DEFAULT,
   parameter INIT_FILE  = "firmware.hex",
   parameter [31:0] RESET_PC = 32'h0000_0000,  // every non-peripheral address aliases the SRAM
+  parameter [15:0] UART_CLK_DIV = 16'd867,    // UART bit period - 1 in clock cycles (the board build runs at 50 MHz)
   parameter [255:0] FUSE_HASH = 256'd0,       // secure-boot reference digest (fpga/secboot, doc/secure_boot.md)
   parameter         SECBOOT_GATE = 1'b0,      // 1: instruction fetches outside the boot ROM wait for STATUS == BOOTED
   parameter [31:0]  ROM_BASE  = 32'h8000_0000,
@@ -223,7 +224,7 @@ module brv32p_soc #(
     .irq(gpio_irq)
   );
 
-  uart u_uart (
+  uart #(.CLK_DIV_RESET(UART_CLK_DIV)) u_uart (
     .clk(clk), .rst_n(rst_n), .addr(uart_addr), .wr_en(uart_wr), .rd_en(uart_rd),
     .wdata(uart_wdata_b), .rdata(uart_rdata_b), .uart_tx(uart_tx), .uart_rx(uart_rx),
     .irq(uart_irq)

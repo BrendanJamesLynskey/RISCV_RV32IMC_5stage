@@ -58,7 +58,10 @@ bits are biased; it is not a conditioner and does not make a weak source strong.
   flip-flops. The entropy is the phase jitter the rings accumulate between samples.
 - `rtl/periph/zkr_noise_model.v`, the default, **a simulation model and not an entropy source**: a deterministic
   xorshift generator thresholded to a biased coin (P(1) = 0.547). A build without `BRV32P_ENTROPY_RO` uses it, so it
-  must never be taken for a real source on a board. It has a fault injection (`+zkr_stuck_at=N`: from raw sample N on
+  is made **fail-safe in synthesis**: under `SYNTHESIS` its raw output is stuck at 1, the repetition-count test trips
+  during BIST, and `seed` reads DEAD. A hardware build that forgets the define therefore gives no entropy at all,
+  never a predictable sequence presented as entropy (the out-of-context Vivado runs are such builds: their area and
+  timing exclude the ring oscillators). It has a fault injection (`+zkr_stuck_at=N`: from raw sample N on
   it outputs 1) so the tests can kill the source.
 
 **Health tests** (`zkr_health.v`), on the raw samples before folding, as NIST SP 800-90B describes them:

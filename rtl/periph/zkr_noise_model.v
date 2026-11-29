@@ -5,7 +5,10 @@
 // stand-in: a 32-bit xorshift PRNG thresholded to a biased coin (P(1) = BIAS/256), one raw sample per
 // SAMPLE_DIV clocks. It is deterministic and has no entropy at all; it exists to drive the CSR, the OPST
 // state machine and the health tests. Simulation fault injection: +zkr_stuck_at=N makes every raw sample
-// from sample number N on equal to 1 (a source that has died). Compiled out of synthesis (SYNTHESIS).
+// from sample number N on equal to 1 (a source that has died).
+// FAIL-SAFE IN SYNTHESIS: if a hardware build picks this model (no `define BRV32P_ENTROPY_RO), every raw sample
+// is 1, so the repetition-count test trips during BIST and `seed` reads DEAD. A build can never hand out this
+// deterministic sequence as entropy.
 module zkr_noise_model #(
   parameter SAMPLE_DIV = 4,
   parameter BIAS       = 140    // P(1) = 140/256 = 0.547: slightly biased, like a real source
@@ -40,7 +43,11 @@ module zkr_noise_model #(
         div <= 8'd0;
         raw_valid <= 1'b1;
         n_samples <= n_samples + 1;
+`ifdef SYNTHESIS
+        raw_bit <= 1'b1;               // fail-safe: a stuck source, so the health tests force DEAD
+`else
         raw_bit <= (stuck_at >= 0 && n_samples >= stuck_at) ? 1'b1 : (x3[15:8] < BIAS);
+`endif
       end else begin
         div <= div + 8'd1;
       end

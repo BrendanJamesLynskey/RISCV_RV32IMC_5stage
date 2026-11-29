@@ -23,9 +23,10 @@ file copy -force $hex firmware.hex
 synth_design -top nexys_a7_top -part xc7a100tcsg324-1 -generic USE_MMCM=1
 # The core clock (50 MHz) and the pixel clock (74.25 MHz) are unrelated: the dashboard's numbers cross
 # between them held still for 2^22 core cycles (dash_core.v), copied after a 2-flip-flop synchroniser
+# (the generated clocks are named after the nets at the MMCM outputs: g_mmcm.clk0 core, g_mmcm.c0 pixel)
 set_clock_groups -asynchronous \
-  -group [get_clocks -of_objects [get_nets u_clk/clk_core]] \
-  -group [get_clocks -of_objects [get_nets pclk]] \
+  -group [get_clocks g_mmcm.clk0] \
+  -group [get_clocks g_mmcm.c0] \
   -group [get_clocks sys_clk_pin]
 write_checkpoint -force synth.dcp
 report_utilization -file utilization_synth.rpt

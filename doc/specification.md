@@ -85,7 +85,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-SEC-1 | Secure boot: the image runs only if its digest matches the reference. | A matching image boots; a flipped bit and a rogue ROM do not; the properties of the fuse block and gate are proved. | Met |
 | REQ-SEC-2 | A microphone-to-audio demonstration using the DSP extension. | The hardware blocks and firmware pass in simulation, with cycles per sample for plain and DSP builds. | Partly met |
-| REQ-SEC-3 | A counter dashboard drawn from the performance counters. | The video bench draws the counters correctly, and the board build closes timing. | Partly met |
+| REQ-SEC-3 | A counter dashboard drawn from the performance counters. | The video bench draws the counters correctly, and the board build closes timing. | Met |
 
 ## Verification requirements
 
@@ -134,7 +134,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-SW-4 | Linux on the RTL | Boots on the model only; not on the RTL | `README.md` |
 | REQ-SEC-1 | Secure boot run in simulation; SVA proofs | Pass in simulation and proved for the fuse block and gate; nothing on the board | `doc/secure_boot.md` |
 | REQ-SEC-2 | Cocotb bench and an end-to-end run | Pass in simulation; nothing on the board | `doc/audio_demo.md` |
-| REQ-SEC-3 | Video bench; Vivado timing | Bench draws the frame; a first full build did not close timing and the cause is open | `doc/board_bringup.md` |
+| REQ-SEC-3 | Video bench; Vivado timing | Bench draws the frame; the full board build meets timing (core WNS +0.572 ns, pixel +1.332 ns, 0.411 W); not yet seen on a monitor | `doc/board_bringup.md` |
 | REQ-VER-1 | Spike lockstep in CI | Runs on every push | `doc/verification/README.md` |
 | REQ-VER-2 | riscv-formal and sby in CI | Run on every pull request; bounded as stated | `doc/verification/01-formal.md` |
 | REQ-VER-3 | Random streams and the Rust coverage tool | Forty seeds match; empty cells listed | `doc/verification/02-random-and-coverage.md` |

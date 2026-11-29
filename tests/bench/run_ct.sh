@@ -85,7 +85,6 @@ for c in "${cases[@]}"; do
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 5; done
   run_case "$name" "$pos" "$xr" &
 done
-wait -n 2>/dev/null || true
 wait || fail=1
 [ "$fail" = 0 ] || { echo "a case failed"; exit 1; }
 python3 "$HERE/ct_report.py" "$tag" "$B" "${cases[@]}" | tee "$B/ct_$tag.txt"

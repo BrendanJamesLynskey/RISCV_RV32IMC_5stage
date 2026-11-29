@@ -1,0 +1,44 @@
+ct_ref_p100: RESULT PASS 1729274 cycles 1052577 retired
+ct_ref_valid: RESULT PASS 1729501 cycles 1052763 retired
+ct_ref_v1: RESULT PASS 1729240 cycles 1052575 retired
+ct_ref_u2: RESULT PASS 1729240 cycles 1052575 retired
+ct_ref_rnd1: RESULT PASS 1729240 cycles 1052575 retired
+ct_ref_rnd2: RESULT PASS 1729240 cycles 1052575 retired
+ML-KEM-512 Decaps, build ref: cycles per case (cold start)
+case        byte   xor      cycles  vs valid
+valid          0   0x0   1,717,973        +0
+p100         100   0x1   1,717,973        +0
+v1           700  0x88   1,717,973        +0
+u2           300  0xff   1,717,973        +0
+rnd1       65535   0x1   1,717,973        +0
+rnd2       65535   0x2   1,717,973        +0
+distinct cycle counts: 1; spread 0 cycles
+ct_ref_leaky_p0: RESULT PASS 1721730 cycles 1047036 retired
+ct_ref_leaky_valid: RESULT PASS 1729337 cycles 1052595 retired
+ct_ref_leaky_p400: RESULT PASS 1725586 cycles 1049836 retired
+ct_ref_leaky_p767: RESULT PASS 1729068 cycles 1052405 retired
+ct_ref_leaky_v1: RESULT PASS 1721730 cycles 1047036 retired
+ct_ref_leaky_rnd1: RESULT PASS 1721730 cycles 1047036 retired
+ML-KEM-512 Decaps, build ref_leaky: cycles per case (cold start)
+case        byte   xor      cycles  vs valid
+valid          0   0x0   1,717,837        +0
+p0             0   0x1   1,710,478     -7359
+p400         400   0x1   1,714,334     -3503
+p767         767   0x1   1,717,816       -21
+v1           700  0x88   1,710,478     -7359
+rnd1       65535   0x1   1,710,478     -7359
+distinct cycle counts: 4; spread 7359 cycles
+ct_ext_valid: RESULT PASS 1406640 cycles 802472 retired
+ct_ext_v1: RESULT PASS 1406379 cycles 802284 retired
+ct_ext_u2: RESULT PASS 1406379 cycles 802284 retired
+ct_ext_rnd1: RESULT PASS 1406379 cycles 802284 retired
+ct_ext_rnd2: RESULT PASS 1406379 cycles 802284 retired
+ML-KEM-512 Decaps, build ext: cycles per case (cold start)
+case        byte   xor      cycles  vs valid
+valid          0   0x0   1,395,112        +0
+v1           700  0x88   1,395,112        +0
+u2           300  0xff   1,395,112        +0
+rnd1       65535   0x1   1,395,112        +0
+rnd2       65535   0x2   1,395,112        +0
+distinct cycle counts: 1; spread 0 cycles
+ALLDONE

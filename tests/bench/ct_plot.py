@@ -37,23 +37,26 @@ def main():
     colour = {"ref": "#1f77b4", "ext": "#2ca02c", "ref_warm": "#7f7f7f", "ref_leaky": "#d62728"}
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4), constrained_layout=True)
 
-    for t, rows in builds.items():
+    from collections import Counter
+    for y, (t, rows) in enumerate(builds.items()):
         base = rows[0]["cycles"]
-        offs = [r["cycles"] - base for r in rows]
-        a.hist(offs, bins=range(min(offs) - 20, max(offs) + 40, 20) if t == "ref_leaky" else 10, alpha=.7,
-               color=colour[t], label=f"{label[t]} ({len(rows)} trials)")
-    a.set_xlabel("Decaps cycles minus the valid ciphertext's")
-    a.set_ylabel("trials")
+        for off, n in sorted(Counter(r["cycles"] - base for r in rows).items()):
+            a.scatter([off], [y], s=60 * n, color=colour[t], alpha=.8)
+            a.annotate(f"{n}", (off, y), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=8)
+    a.set_yticks(range(len(builds)))
+    a.set_yticklabels([f"{label[t]}\n({len(r)} trials)" for t, r in builds.items()], fontsize=7)
+    a.set_ylim(-.6, len(builds) - .4)
+    a.set_xlabel("cycles minus the valid ciphertext's (number = trials)")
     a.set_title("ML-KEM-512 Decaps: cycles over the trials")
-    a.legend(fontsize=7)
 
     rows = builds.get("ref_leaky")
     if rows:
-        pts = sorted((r["byte"] if r["xor"] else 767 + 1, r["cycles"]) for r in rows)
+        pts = sorted({(768 if not r["xor"] else r["byte"] if r["case"].startswith("p") else 0, r["cycles"])
+                      for r in rows})
         b.plot([p for p, _ in pts], [c for _, c in pts], "o-", color=colour["ref_leaky"])
-        b.set_xlabel("first differing byte of the ciphertext (768 = identical, i.e. valid)")
+        b.set_xlabel("first differing byte of the ciphertext (768 = valid;\nmessage-changing ones differ at byte 0)")
         b.set_ylabel("Decaps cycles")
-        b.set_title("The leaky compare (teaching aid): time shows the position")
+        b.set_title("The leaky compare (teaching aid): time shows the position", fontsize=9)
     plt.savefig(os.path.join(doc, "img", "const_time.png"), dpi=130)
 
 

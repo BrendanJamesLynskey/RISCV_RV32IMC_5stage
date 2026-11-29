@@ -1,0 +1,124 @@
+{
+ "ref": [
+  {
+   "case": "valid",
+   "byte": 0,
+   "xor": 0,
+   "cycles": 1717973
+  },
+  {
+   "case": "p100",
+   "byte": 100,
+   "xor": 1,
+   "cycles": 1717973
+  },
+  {
+   "case": "v1",
+   "byte": 700,
+   "xor": 136,
+   "cycles": 1717973
+  },
+  {
+   "case": "u2",
+   "byte": 300,
+   "xor": 255,
+   "cycles": 1717973
+  },
+  {
+   "case": "rnd1",
+   "byte": 65535,
+   "xor": 1,
+   "cycles": 1717973
+  },
+  {
+   "case": "rnd2",
+   "byte": 65535,
+   "xor": 2,
+   "cycles": 1717973
+  }
+ ],
+ "ext": [
+  {
+   "case": "valid",
+   "byte": 0,
+   "xor": 0,
+   "cycles": 1395112
+  },
+  {
+   "case": "v1",
+   "byte": 700,
+   "xor": 136,
+   "cycles": 1395112
+  },
+  {
+   "case": "u2",
+   "byte": 300,
+   "xor": 255,
+   "cycles": 1395112
+  },
+  {
+   "case": "rnd1",
+   "byte": 65535,
+   "xor": 1,
+   "cycles": 1395112
+  },
+  {
+   "case": "rnd2",
+   "byte": 65535,
+   "xor": 2,
+   "cycles": 1395112
+  }
+ ],
+ "ref_leaky": [
+  {
+   "case": "valid",
+   "byte": 0,
+   "xor": 0,
+   "cycles": 1717837
+  },
+  {
+   "case": "p0",
+   "byte": 0,
+   "xor": 1,
+   "cycles": 1710478
+  },
+  {
+   "case": "p400",
+   "byte": 400,
+   "xor": 1,
+   "cycles": 1714334
+  },
+  {
+   "case": "p767",
+   "byte": 767,
+   "xor": 1,
+   "cycles": 1717816
+  },
+  {
+   "case": "v1",
+   "byte": 700,
+   "xor": 136,
+   "cycles": 1710478
+  },
+  {
+   "case": "rnd1",
+   "byte": 65535,
+   "xor": 1,
+   "cycles": 1710478
+  }
+ ],
+ "ref_warm": [
+  {
+   "case": "valid",
+   "byte": 0,
+   "xor": 0,
+   "cycles": 1720001
+  },
+  {
+   "case": "rnd1",
+   "byte": 65535,
+   "xor": 1,
+   "cycles": 1720001
+  }
+ ]
+}

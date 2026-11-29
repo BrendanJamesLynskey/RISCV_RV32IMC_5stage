@@ -570,6 +570,8 @@ The 2M → 2S crossbar grants exclusive access to each slave on a fixed-priority
 
 See [`doc/BRV32P_Design_Report.md`](doc/BRV32P_Design_Report.md) for a detailed micro-architecture description covering pipeline staging, cache organisation, the AXI interconnect, and peripheral register maps.
 
+The [specification](doc/specification.md): 40 requirements, most reconstructed after the build, each with an acceptance criterion, a status and a traceability row to its evidence.
+
 The [showcase site](site/README.md) (`site/`, static, built from these documents by `site/build.py`) plays real pipeline traces cycle by cycle and charts the CPI, predictor, cache and Fmax results.
 
 ### Learn more

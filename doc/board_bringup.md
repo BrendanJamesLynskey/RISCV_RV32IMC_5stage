@@ -97,8 +97,21 @@ numbers it draws are checked against the counters in `doc/performance_counters.m
 while it is being drawn is torn in this bench, because the bench updates every 20 microseconds; on the board the
 numbers change every 84 ms, once every five frames.
 
-**Open: timing of the dashboard build.** The first full implementation with the dashboard (menu.hex, 50 MHz core,
-74.25 MHz pixel clock) did not close: the router's intermediate summary was WNS -8.15 ns, and the run was stopped
-in the hold-fix step. The failing path was not identified (no report was written). Suspects: the pixel pipeline
-(`vga_dash.v`: the bar-boundary comparators and the text lookup in one stage), and `dash_core.v`'s 480-bit
-subtractions in one cycle. Next step: report the worst paths from `synth.dcp`, add register stages there.
+**Timing of the dashboard build: met.** The first full implementation with the dashboard (menu.hex, 50 MHz core,
+74.25 MHz pixel clock) did not close: the router's intermediate summary was WNS -8.15 ns. `report_timing` on
+`synth.dcp` showed the cause was a constraint, not the picture logic: the worst paths were the dashboard's numbers
+crossing from the core clock to the pixel clock, timed against a 0.067 ns window because `set_clock_groups` named
+the clocks by nets that did not resolve, so the two MMCM outputs were treated as related. With the generated clocks
+named (`g_mmcm.clk0` core, `g_mmcm.c0` pixel), the full build (29 Nov 2026, Vivado 2025.2, one thread) gives:
+
+| Measure | Value |
+|---|---|
+| Timing, core clock 50 MHz | met, WNS +0.572 ns (the counters cost about 1.1 ns of the +1.685 ns before them) |
+| Timing, pixel clock 74.25 MHz | met, WNS +1.332 ns |
+| Hold | met, WHS +0.014 ns |
+| `report_power` (40 C, still air, no heat sink) | 0.411 W total (0.291 W dynamic, 0.121 W static), Tj 45.4 C, against the 2.0 W limit |
+| Area | 15,140 LUTs (23.9 %), 34 block-RAM tiles |
+
+To tighten before the demo bitstream: the asynchronous clock groups also cut the 100 MHz input clock from the MMCM
+outputs; a `set_max_delay -datapath_only` on the synchronised crossing would be the stricter constraint. Not yet run
+on the board.

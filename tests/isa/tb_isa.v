@@ -202,6 +202,28 @@ module tb_isa;
   // Pipeline trace: one line per cycle, sampled on the falling edge, when the
   // registers hold this cycle's contents and the combinational control
   // (stalls, flushes, forwarding) has settled. The next rising edge acts on it.
+  // +hpm=<file>: at each BENCH_MARK retirement, the core's own counters (mcycle, minstret, mhpmcounter3..16)
+  // as they stand after that cycle; tests/bench/hpm_check.py compares them with cpi_breakdown.py.
+  reg [8*512-1:0] hpm_file;
+  integer hpm_fd, hpm_i;
+  reg        hpm_pend;
+  reg [31:0] hpm_mark;
+  initial begin
+    hpm_fd = 0; hpm_pend = 0; hpm_mark = 0;
+    if ($value$plusargs("hpm=%s", hpm_file)) hpm_fd = $fopen(hpm_file, "w");
+  end
+  always @(negedge clk) if (rst_n && hpm_fd != 0) begin
+    if (hpm_pend) begin
+      $fwrite(hpm_fd, "%0d %0d %0d", hpm_mark, `CORE.u_csr.mcycle[31:0], `CORE.u_csr.minstret[31:0]);
+      for (hpm_i = 3; hpm_i <= 16; hpm_i = hpm_i + 1) $fwrite(hpm_fd, " %0d", `CORE.u_csr.hpmc[hpm_i][31:0]);
+      $fwrite(hpm_fd, "\n");
+      hpm_pend = 0;
+    end
+    if (`CORE.valid_wb && `CORE.raw_wb[19:0] == 20'h02013) begin
+      hpm_pend = 1; hpm_mark = `CORE.raw_wb[31:20];
+    end
+  end
+
   integer pipe_cycle;
   initial pipe_cycle = 0;
   always @(negedge clk) if (rst_n && pipe_fd != 0) begin

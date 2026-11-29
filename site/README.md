@@ -6,6 +6,7 @@ from the repo.
 
 | File | What it is |
 |---|---|
+| `doc/specification.md` (in `doc/`) | the requirements and the traceability table; `build.py` renders the Specification section and the traceability table from it and fails if a requirement has no row or an evidence file does not exist. Written after the build, and labelled so |
 | `src/index.html` | the page; `{{fact:key}}` becomes a link to the doc the figure comes from |
 | `build.py` | reads `doc/cpi_breakdown.md`, `doc/branch_prediction.md`, `doc/cache_sweeps.md`, the README's Fmax table and the traces; writes `data.js` and `index.html`; exits 1 if a quoted figure is not in the doc it cites. `--check` fails if `site/` is stale (CI); `--traces` regenerates the trace JSON from `tests/isa/build/*.pipe` |
 | `traces.json`, `data/trace_*.json` | the four teaching traces (spec, and `scripts/pipeview.py json` output) |

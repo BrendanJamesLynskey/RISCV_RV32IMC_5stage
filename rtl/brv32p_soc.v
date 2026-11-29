@@ -24,6 +24,12 @@ module brv32p_soc #(
   // UART
   input  wire        uart_rx,
   output wire        uart_tx,
+  // Dashboard text registers (0x2000_0400): the program name, written by software
+  output wire [7:0]  dash_addr,
+  output wire        dash_wr,
+  output wire [31:0] dash_wdata,
+  // The core's performance counters, for the board's hardware dashboard
+  output wire [479:0] perf_cnt,
   // Secure-boot status from the fuse block: 0 running, 1 booted, 2 refused (red LED)
   output wire [1:0]  boot_status
 );
@@ -95,7 +101,8 @@ module brv32p_soc #(
     .dmem_hold     (core_dmem_hold),
     .ext_irq       (gpio_irq | uart_irq),
     .timer_irq     (timer_irq),
-    .icache_invalidate (icache_invalidate)
+    .icache_invalidate (icache_invalidate),
+    .perf_cnt      (perf_cnt)
   );
 
   // ══════════════════════════════════════════════════════════════════════
@@ -211,6 +218,7 @@ module brv32p_soc #(
     .uart_wdata(uart_wdata_b), .uart_rdata(uart_rdata_b),
     .timer_addr(timer_addr), .timer_rd(timer_rd), .timer_wr(timer_wr),
     .timer_wdata(timer_wdata_b), .timer_rdata(timer_rdata_b),
+    .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
     .sec_addr(sec_addr), .sec_rd(sec_rd), .sec_wr(sec_wr),
     .sec_wdata(sec_wdata_b), .sec_rdata(sec_rdata_b)
   );

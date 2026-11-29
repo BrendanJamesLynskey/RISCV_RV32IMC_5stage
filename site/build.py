@@ -89,6 +89,8 @@ FACTS = {
     "rtospass": ("800648 cycles", "doc/rtos.md", "RESULT PASS 800648 cycles 348621 retired"),
     "randseeds": ("40", "doc/verification/02-random-and-coverage.md", "Forty random seeds"),
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
+    "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
+    "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]
@@ -247,6 +249,53 @@ def mlkem_data():
             "cycles": cyc, "dyn_mw": dyn, "static_mw": stat, "uj": uj}
 
 
+def spec_html():
+    """The requirement tables and the traceability table from doc/specification.md. Every evidence path must exist."""
+    text = read("doc/specification.md")
+    ts = tables(text)
+    cls = {"Met": "met", "Partly met": "part", "Not met": "not", "Pending": "pend", "Met (as scoped)": "met"}
+    def badge(st):
+        return f'<span class="st {cls[st]}">{html_escape(st)}</span>'
+    def md(c):
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", html_escape(c, quote=False))
+    reqs, trace, groups = [], {}, []
+    for head, hdr, rows in ts:
+        if hdr == ["ID", "Requirement", "Acceptance criterion", "Status"]:
+            groups.append((head, rows)); reqs += rows
+        elif hdr == ["ID", "Verified by", "Result", "Evidence"]:
+            trace = {r[0]: r for r in rows}
+    ids = [r[0] for r in reqs]
+    assert len(set(ids)) == len(ids) and set(ids) == set(trace), "specification.md: every requirement needs exactly one traceability row"
+    counts = {}
+    for r in reqs:
+        assert r[3] in cls, r[3]
+        counts[r[3]] = counts.get(r[3], 0) + 1
+    out = []
+    for head, rows in groups:
+        h = [f"<h3>{html_escape(head)}</h3><div class=\"tw\" tabindex=\"0\" role=\"region\" aria-label=\"{html_escape(head)} requirements, scrolls sideways\"><table class=\"req\"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>"]
+        for r in rows:
+            h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]}</th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
+        h.append("</tbody></table></div>")
+        out.append("".join(h))
+    tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th></tr></thead><tbody>']
+    ev = {"covered": 0, "pending": 0, "notcov": 0}
+    for r in reqs:
+        t = trace[r[0]]
+        path = t[3].strip("`")
+        assert os.path.exists(os.path.join(ROOT, path)), f"specification.md: evidence {path} does not exist"
+        if t[2].startswith("Not covered"):
+            ev["notcov"] += 1
+        elif r[3] == "Pending":
+            ev["pending"] += 1
+        else:
+            ev["covered"] += 1
+        tr.append(f'<tr><th scope=row><a href="#{r[0]}">{r[0]}</a></th><td>{badge(r[3])}</td><td>{md(t[1])}</td><td>{md(t[2])}</td><td><a href="{REPO_URL}/blob/main/{path}"><code>{html_escape(path)}</code></a></td></tr>')
+    tr.append("</tbody></table></div>")
+    summ = ", ".join(f"{counts[k]} {k.lower()}" for k in ("Met", "Met (as scoped)", "Partly met", "Not met", "Pending") if k in counts)
+    return {"{{specgroups}}": "".join(out), "{{tracetable}}": "".join(tr), "{{specsummary}}": f"{len(reqs)} requirements: {summ}",
+            "{{tracesummary}}": f"{ev['covered']} of {len(reqs)} have a check with a result in this repository, {ev['pending']} are pending (specified, not yet built or run), {ev['notcov']} are not covered by any check and say so"}
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "-C", ROOT, "log", "-1", "--format=%h %cs"], text=True).strip()
@@ -262,6 +311,8 @@ def build():
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
     html = html.replace("{{covtable}}", coverage_html()).replace("{{linuxlog}}", html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip()))
+    for k, v in spec_html().items():
+        html = html.replace(k, v)
     html = html.replace("{{repo}}", REPO_URL)
     return {"data.js": js, "index.html": html}
 

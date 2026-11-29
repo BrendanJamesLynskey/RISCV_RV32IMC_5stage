@@ -258,7 +258,9 @@ static void sample_cbd(poly f, const uint8_t *b, unsigned eta)
       x += (b[bit >> 3] >> (bit & 7)) & 1;
     for (unsigned j = 0; j < eta; j++, bit++)
       y += (b[bit >> 3] >> (bit & 7)) & 1;
-    f[i] = (coef_t)(x >= y ? x - y : x + Q - y);
+    int d = (int)x - (int)y;            /* not "x >= y ? x - y : x + Q - y": GCC makes that a branch on the secret
+                                           noise (bgeu), whose misprediction costs cycles (doc/constant_time.md) */
+    f[i] = (coef_t)(d + (Q & (d >> 31)));
   }
 }
 
@@ -430,9 +432,27 @@ void kem_decaps(uint8_t key[SYM_BYTES], const uint8_t dk[KEM_DK_BYTES], const ui
   copy(buf + SYM_BYTES, c, KEM_CT_BYTES);
   shake256(kbar, SYM_BYTES, buf, SYM_BYTES + KEM_CT_BYTES);
   pke_encrypt(c2, ek, mp, g + SYM_BYTES);
+#ifdef KEM_LEAKY_COMPARE
+  /* TEACHING AID, NEVER THE DEFAULT: the textbook mistake. memcmp-style early
+     exit and a branch on the result, so the cycles depend on where c and c2
+     first differ and on whether they differ at all (doc/constant_time.md) */
+  {
+    unsigned i = 0;
+    while (i < KEM_CT_BYTES && c[i] == c2[i])
+      i++;
+    if (i == KEM_CT_BYTES)
+      for (unsigned j = 0; j < SYM_BYTES; j++)
+        key[j] = g[j];
+    else
+      for (unsigned j = 0; j < SYM_BYTES; j++)
+        key[j] = kbar[j];
+    (void)diff; (void)mask;
+  }
+#else
   for (unsigned i = 0; i < KEM_CT_BYTES; i++)
     diff |= c[i] ^ c2[i];
   mask = (uint8_t)(0 - ((diff | (0u - diff)) >> 31));   /* 0xFF if any byte differed */
   for (unsigned i = 0; i < SYM_BYTES; i++)
     key[i] = g[i] ^ (mask & (g[i] ^ kbar[i]));
+#endif
 }

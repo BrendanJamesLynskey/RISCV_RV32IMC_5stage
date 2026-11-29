@@ -7,6 +7,7 @@ VERILOG_SOURCES = \
     $(PWD)/../rtl/core/branch_predictor.v \
     $(PWD)/../rtl/core/hazard_unit.v \
     $(PWD)/../rtl/core/muldiv.v \
+    $(PWD)/../rtl/core/perf_events.v \
     $(PWD)/../rtl/core/dsp_unit.v \
     $(PWD)/../rtl/core/agu.v \
     $(PWD)/../rtl/core/loop_unit.v \

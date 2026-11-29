@@ -45,7 +45,7 @@ declare -A SRC=( [rv32ui]="$RISCV_TESTS/isa/rv32ui" [rv32um]="$RISCV_TESTS/isa/r
 SUITES=(rv32ui rv32um rv32uc rv32ui-c rv32um-c directed)
 
 # Tests that use the SoC's own peripherals, which Spike does not model
-NO_LOCKSTEP=" directed/timer_irq directed/dsp_irq directed/periph_uncached "
+NO_LOCKSTEP=" directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached "
 
 # Simulation timeout (cycles) per test; the testbench default is 200000.
 # directed/dsp_irq takes a timer interrupt every ~40 cycles, and its handler

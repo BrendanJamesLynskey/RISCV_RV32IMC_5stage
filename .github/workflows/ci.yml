@@ -66,6 +66,9 @@ jobs:
           tests/bench/run_cpi_micro.sh
           python3 tests/bench/cpi_breakdown.py tests/bench/build/dsp.pipe --kernels fir_mac,energy_mac,crc32_table
 
+      - name: Hardware counters against the CPI breakdown (cycle for cycle)
+        run: tests/bench/run_hpm_mix.sh
+
       - name: Secure boot (good image boots; one flipped bit is refused; a rogue ROM is stopped by the gate)
         run: |
           fpga/secboot/run_secboot.sh -s 1024 -z 1
@@ -171,6 +174,11 @@ jobs:
             ../rtl/brv32p_soc.v ../tb/tb_brv32p_soc.v
           vvp -n sim | tee tb.log
           grep -q 'ALL TESTS PASSED' tb.log
+
+      - name: Dashboard frame (1280x720@60 timing, text, bars)
+        run: |
+          pip install pillow
+          board/sim_dash_unit.sh 2
 
       - name: cocotb
         run: |

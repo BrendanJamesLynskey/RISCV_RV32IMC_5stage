@@ -36,6 +36,7 @@ module brv32p_core #(
 
   // FENCE.I: invalidate the instruction cache
   output wire        icache_invalidate,
+  output wire [479:0] perf_cnt,        // minstret and mhpmcounter3..16 (low 32 bits each), for the board's dashboard
 
   // Retire trace: one pulse per retired instruction, in program order.
   // Not used by the SoC; testbenches compare it against a reference model.
@@ -826,6 +827,18 @@ module brv32p_core #(
   // CSR write data comes from EX: rs1 for CSRRW/S/C, zimm for CSRRWI/SI/CI
   assign csr_wdata = ex_result_mem;
 
+  wire [15:1] hpm_ev;
+  perf_events u_perf (
+    .clk(clk), .rst_n(rst_n), .valid_wb(valid_wb), .raw_wb(raw_wb),
+    .dmem_stall(dmem_stall), .imem_stall(imem_stall),
+    .stall_ex(stall_ex), .stall_id(stall_id), .flush_id(flush_id), .flush_ex(flush_ex),
+    .flush_mem(flush_mem), .mem_stall(mem_stall),
+    .load_use(u_hazard.load_use_hazard), .mul_use(u_hazard.mul_use_hazard), .csr_use(u_hazard.csr_use_hazard),
+    .mispredict(branch_mispredict_ex),
+    .trap_enter(trap_enter), .exc_mem(exc_mem), .valid_mem(valid_mem), .irq_take(irq_take),
+    .mret(mret_ex), .fencei(fencei_take), .fetch_wait(fetch_wait), .ev(hpm_ev)
+  );
+
   csr u_csr (
     .clk           (clk),
     .rst_n         (rst_n),
@@ -844,6 +857,8 @@ module brv32p_core #(
     .ext_irq       (ext_irq),
     .timer_irq     (timer_irq),
     .instr_retired (valid_wb),
+    .hpm_ev        (hpm_ev),
+    .perf_cnt      (perf_cnt),
     .irq_pending   (irq_pending),
     .irq_code      (irq_code)
   );

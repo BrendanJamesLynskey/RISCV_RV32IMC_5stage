@@ -23,9 +23,10 @@ tohost=$("${CROSS}nm" "$B/micro.elf" | awk '$3 == "tohost" { print $1 }')
 . "$HERE/sim.sh"
 sim_build "$B/sim" 16384
 result=$(cd "$B" && $(sim_cmd "$B/sim") +hex="$B/micro.hex" +tohost="$tohost" +trace="$B/micro.trace" \
-           +pipe="$B/micro.pipe" +timeout=200000 | grep '^RESULT' || echo "RESULT ERROR (simulator)")
+           +pipe="$B/micro.pipe" +hpm="$B/micro.hpm" +timeout=200000 | grep '^RESULT' || echo "RESULT ERROR (simulator)")
 echo "$result"
 case "$result" in "RESULT PASS"*) ;; *) exit 1 ;; esac
 
 python3 "$ROOT/scripts/pipeview.py" check "$B/micro.pipe" "$B/micro.trace"
 python3 "$HERE/cpi_breakdown.py" "$B/micro.pipe" --micro --crosscheck
+python3 "$HERE/hpm_check.py" "$B/micro.pipe" "$B/micro.hpm"

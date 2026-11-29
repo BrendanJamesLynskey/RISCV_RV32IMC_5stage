@@ -10,7 +10,11 @@ module brv32p_soc #(
   parameter DC_SETS    = `DC_SETS_DEFAULT,
   parameter INIT_FILE  = "firmware.hex",
   parameter [31:0] RESET_PC = 32'h0000_0000,  // every non-peripheral address aliases the SRAM
-  parameter [15:0] UART_CLK_DIV = 16'd867     // UART bit period - 1 in clock cycles (the board build runs at 50 MHz)
+  parameter [15:0] UART_CLK_DIV = 16'd867,    // UART bit period - 1 in clock cycles (the board build runs at 50 MHz)
+  parameter [255:0] FUSE_HASH = 256'd0,       // secure-boot reference digest (fpga/secboot, doc/secure_boot.md)
+  parameter         SECBOOT_GATE = 1'b0,      // 1: instruction fetches outside the boot ROM wait for STATUS == BOOTED
+  parameter [31:0]  ROM_BASE  = 32'h8000_0000,
+  parameter [31:0]  ROM_LIMIT = 32'h8000_4000
 )(
   input  wire        clk,
   input  wire        rst_n,
@@ -19,7 +23,9 @@ module brv32p_soc #(
   output wire [31:0] gpio_out,
   // UART
   input  wire        uart_rx,
-  output wire        uart_tx
+  output wire        uart_tx,
+  // Secure-boot status from the fuse block: 0 running, 1 booted, 2 refused (red LED)
+  output wire [1:0]  boot_status
 );
 
   // ── Core <-> Cache signals ─────────────────────────────────────────────
@@ -59,6 +65,10 @@ module brv32p_soc #(
   wire [31:0] gpio_wdata_b, gpio_rdata_b;
   wire [31:0] uart_wdata_b, uart_rdata_b;
   wire [31:0] timer_wdata_b, timer_rdata_b;
+  wire        sec_booted, ic_mem_rd_g, ic_blocked;
+  wire [7:0]  sec_addr;
+  wire        sec_rd, sec_wr;
+  wire [31:0] sec_wdata_b, sec_rdata_b;
   wire        gpio_irq, uart_irq, timer_irq;
   wire        icache_invalidate;
 
@@ -137,7 +147,7 @@ module brv32p_soc #(
     .clk       (clk),
     .rst_n     (rst_n),
     .m0_araddr (ic_mem_addr),
-    .m0_arvalid(ic_mem_rd),
+    .m0_arvalid(ic_mem_rd_g),
     .m0_arready(),
     .m0_rdata  (ic_mem_rdata),
     .m0_rvalid (ic_mem_valid),
@@ -200,7 +210,9 @@ module brv32p_soc #(
     .uart_addr(uart_addr), .uart_rd(uart_rd), .uart_wr(uart_wr),
     .uart_wdata(uart_wdata_b), .uart_rdata(uart_rdata_b),
     .timer_addr(timer_addr), .timer_rd(timer_rd), .timer_wr(timer_wr),
-    .timer_wdata(timer_wdata_b), .timer_rdata(timer_rdata_b)
+    .timer_wdata(timer_wdata_b), .timer_rdata(timer_rdata_b),
+    .sec_addr(sec_addr), .sec_rd(sec_rd), .sec_wr(sec_wr),
+    .sec_wdata(sec_wdata_b), .sec_rdata(sec_rdata_b)
   );
 
   // ══════════════════════════════════════════════════════════════════════
@@ -221,6 +233,20 @@ module brv32p_soc #(
   timer u_timer (
     .clk(clk), .rst_n(rst_n), .addr(timer_addr), .wr_en(timer_wr), .rd_en(timer_rd),
     .wdata(timer_wdata_b), .rdata(timer_rdata_b), .irq(timer_irq)
+  );
+
+  // Secure boot: with SECBOOT_GATE the I-cache's memory requests outside the ROM wait for the fuse block's BOOTED
+  generate if (SECBOOT_GATE) begin : g_gate
+    secboot_gate #(.ROM_BASE(ROM_BASE), .ROM_LIMIT(ROM_LIMIT)) u_gate (
+      .ic_addr(ic_mem_addr), .ic_rd(ic_mem_rd), .booted(sec_booted), .rd_out(ic_mem_rd_g), .blocked(ic_blocked));
+  end else begin : g_nogate
+    assign ic_mem_rd_g = ic_mem_rd;
+    assign ic_blocked  = 1'b0;
+  end endgenerate
+
+  secboot_fuse #(.HASH_INIT(FUSE_HASH)) u_fuse (
+    .clk(clk), .rst_n(rst_n), .addr(sec_addr), .wr_en(sec_wr), .rd_en(sec_rd),
+    .wdata(sec_wdata_b), .rdata(sec_rdata_b), .status(boot_status), .locked(), .booted(sec_booted), .hash_out(), .cand_out()
   );
 
 endmodule

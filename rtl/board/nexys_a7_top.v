@@ -73,7 +73,10 @@ module nexys_a7_top #(
     .gpio_in  ({11'b0, btn_d, SW}),
     .gpio_out (gpio_out),
     .uart_rx  (UART_TXD_IN),
-    .uart_tx  (UART_RXD_OUT)
+    .uart_tx  (UART_RXD_OUT),
+    // Secure boot is off in this build (SECBOOT_GATE = 0, the default). boot_status (0 running, 1 booted,
+    // 2 refused) is left unconnected: all 16 LEDs are driven from the GPIO. Stage D6 wires it to an RGB LED.
+    .boot_status()
   );
 
   assign LED = gpio_out[15:0];

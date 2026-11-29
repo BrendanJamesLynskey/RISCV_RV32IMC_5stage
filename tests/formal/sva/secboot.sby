@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+depth 40
+
+[engines]
+prove: abc pdr
+cover: smtbmc boolector
+
+[script]
+read -formal -sv secboot_props.sv
+read -formal @rtl@/periph/secboot_fuse.v
+read -formal @rtl@/periph/secboot_gate.v
+prep -top secboot_props
+
+[files]
+@sva@/secboot_props.sv
+@rtl@/periph/secboot_fuse.v
+@rtl@/periph/secboot_gate.v

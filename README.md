@@ -20,6 +20,23 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 | **CSRs** | Machine-mode subset: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`; the 64-bit counters `mcycle`/`minstret` with their high halves and the user aliases `cycle`/`instret` ([doc/performance_counters.md](doc/performance_counters.md)) |
 | **Toolchain** | Icarus Verilog 10.1+ (`-g2005`); CocoTB for Python-based tests |
 
+### Languages
+
+The hardware is **Verilog-2001 only**. SystemVerilog appears **only in verification**, for SystemVerilog
+Assertions (SVA), which plain Verilog cannot express. No SystemVerilog is synthesised.
+
+| What | Language | Where |
+|---|---|---|
+| The design: core, caches, bus, peripherals, board top level | Verilog-2001 | `rtl/` |
+| Simulation testbenches | Verilog-2001 | `tb/`, `tests/isa/tb_isa.v` |
+| Formal properties (SVA) and the riscv-formal wrapper | SystemVerilog (assertions only) | `tests/formal/` (plus the vendored checks in `third_party/riscv-formal`) |
+| Unit benches and reference models | Python (cocotb) | `cocotb/`, `fpga/audio/test/`, `tests/` |
+| Firmware, benchmarks, ML-KEM, FreeRTOS port, boot ROM | C and RISC-V assembly | `tests/`, `rtos/`, `fpga/`, `board/sw/` |
+| Coverage and trace analyser | Rust | `tools/covtrace/` |
+| FPGA build scripts | Tcl (Vivado) | `scripts/`, `board/` |
+
+A SystemVerilog UVM bench is planned as a later verification stage; like the SVA, it will be test code only.
+
 ---
 
 ## Pipeline Overview
@@ -120,7 +137,9 @@ RISCV_RV32IMC_5stage/
 │       ├── keccak.c                  # Keccak-f[1600], SHA3-256/512, SHAKE128/256 in C: 64-bit lanes, or bit-interleaved 32-bit lanes (with Zbkb)
 │       ├── mlkem_kem.c               # FIPS 203 K-PKE and ML-KEM on either polynomial back end
 │       ├── mlkem.py, gen_kem.py      # The ML-KEM model (ACVP- and CCTV-checked) and the KEM test case
-│       └── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
+│       ├── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
+│       ├── run_ct.sh, ct_main.c      # Constant-time study: one Decaps per simulation, valid and tampered ciphertexts (LEAKY=1: the teaching-aid leaky compare)
+│       └── ct_cases.py, ct_report.py, ct_plot.py  # Which cases change the recovered message; cycles table (exit 1 if not equal); the histogram figure
 ├── rtos/                             # FreeRTOS on BRV32P: port (timer tick, DSP state in the context), demo, build and run scripts
 │   ├── port/                         # chip-specific header (DSP state), tick and interrupt handler
 │   ├── demo/                         # tasks, UART-RX queue, FIR on dmac.lp, software timer; start-up, linker script
@@ -148,7 +167,8 @@ RISCV_RV32IMC_5stage/
 │   ├── performance_counters.md       # Zicntr (64-bit cycle/instret and aliases); the Zihpm event counters and the live dashboard
 │   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
-│   └── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
+│   ├── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
+│   └── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
 └── README.md
 ```
 
@@ -264,6 +284,7 @@ scripts/lint.sh                          # Verilator -Wall; waivers and reasons 
 ```bash
 tests/bench/run_bench.sh                 # build, run, check against Spike, report
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
+tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md
 tests/power/run_saif_netlist.sh          # the same from the routed netlist (funcsim, xsim), matching 59% of nets; see doc/lattice_crypto.md, Step 5c
 ```

@@ -30,6 +30,8 @@ def is_counter_read(insn):
     if insn & 0x7f != 0x73 or (insn >> 12) & 7 == 0:
         return False
     csr = insn >> 20
+    if csr == 0x015:        # Zkr seed: entropy differs between the core and Spike
+        return True
     return csr in (0xB00, 0xB02, 0xB80, 0xB82, 0xC00, 0xC01, 0xC02, 0xC80, 0xC81, 0xC82) \
         or 0x320 <= csr <= 0x33F or 0xB03 <= csr <= 0xB1F or 0xB83 <= csr <= 0xB9F or 0xC03 <= csr <= 0xC1F or 0xC83 <= csr <= 0xC9F
 

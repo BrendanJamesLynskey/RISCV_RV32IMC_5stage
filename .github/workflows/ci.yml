@@ -51,6 +51,9 @@ jobs:
       - name: Run ISA tests
         run: SPIKE="$HOME/spike/bin/spike" tests/isa/run_isa.sh
 
+      - name: Entropy source unit bench (normal flow, health tests, a source that dies in BIST and after start-up)
+        run: tests/run_zkr_tests.sh
+
       - name: Branch predictor kinds (static, 1-bit, gshare, tournament)
         run: |
           for k in 0 1 3 4; do
@@ -312,8 +315,8 @@ jobs:
           version: '2026-11-12'
           github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
 
-      - name: SVA proofs (AXI fabric and secure-boot fuse/gate unbounded, D-cache bounded)
-        run: tests/formal/run_sva.sh axi_fabric dcache_flat secboot
+      - name: SVA proofs (AXI fabric, secure-boot fuse/gate and the Zkr entropy source unbounded, D-cache bounded)
+        run: tests/formal/run_sva.sh axi_fabric dcache_flat secboot zkr
 
       - name: riscv-formal fast subset
         run: JOBS=4 TIMEOUT=2400 IMEM_REGISTERED=1 tests/formal/run_subset.sh fast   # the I-cache now reads one cycle ahead (two-stage fetch)

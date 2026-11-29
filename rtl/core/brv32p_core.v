@@ -839,6 +839,12 @@ module brv32p_core #(
     .mret(mret_ex), .fencei(fencei_take), .fetch_wait(fetch_wait), .ev(hpm_ev)
   );
 
+  // Zkr entropy source: the ring-oscillator source with `define BRV32P_ENTROPY_RO, else a simulation noise model
+  wire [31:0] seed_val;
+  wire        seed_rd, seed_health_fail, seed_bist_done;   // the last two are for debug and the proofs
+  zkr_entropy u_entropy (.clk(clk), .rst_n(rst_n), .seed_rd(seed_rd), .seed_val(seed_val),
+                         .health_fail(seed_health_fail), .bist_done_o(seed_bist_done));
+
   csr u_csr (
     .clk           (clk),
     .rst_n         (rst_n),
@@ -857,6 +863,8 @@ module brv32p_core #(
     .ext_irq       (ext_irq),
     .timer_irq     (timer_irq),
     .instr_retired (valid_wb),
+    .seed_val      (seed_val),
+    .seed_rd       (seed_rd),
     .hpm_ev        (hpm_ev),
     .perf_cnt      (perf_cnt),
     .irq_pending   (irq_pending),

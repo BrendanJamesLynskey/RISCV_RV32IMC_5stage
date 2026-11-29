@@ -100,6 +100,7 @@ localparam [1:0] FWD_EX_MEM = 2'b01;
 localparam [1:0] FWD_MEM_WB = 2'b10;
 
 // ── CSR Addresses ────────────────────────────────────────────────────
+localparam [11:0] CSR_SEED     = 12'h015;   // Zkr entropy source
 localparam [11:0] CSR_MSTATUS  = 12'h300;
 localparam [11:0] CSR_MIE      = 12'h304;
 localparam [11:0] CSR_MTVEC    = 12'h305;

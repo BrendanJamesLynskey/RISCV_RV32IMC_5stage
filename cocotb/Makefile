@@ -8,6 +8,9 @@ VERILOG_SOURCES = \
     $(PWD)/../rtl/core/hazard_unit.v \
     $(PWD)/../rtl/core/muldiv.v \
     $(PWD)/../rtl/core/perf_events.v \
+    $(PWD)/../rtl/periph/zkr_entropy.v \
+    $(PWD)/../rtl/periph/zkr_health.v \
+    $(PWD)/../rtl/periph/zkr_noise_model.v \
     $(PWD)/../rtl/core/dsp_unit.v \
     $(PWD)/../rtl/core/agu.v \
     $(PWD)/../rtl/core/loop_unit.v \

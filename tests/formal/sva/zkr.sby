@@ -1,0 +1,25 @@
+[tasks]
+prove
+
+[options]
+mode prove
+depth 30
+
+[engines]
+smtbmc boolector
+
+[script]
+verilog_defaults -add -I@rtl@/pkg -DBRV32P_ENTROPY_FORMAL
+read -formal -sv zkr_props.sv
+read -formal @rtl@/periph/zkr_entropy.v
+read -formal @rtl@/periph/zkr_health.v
+read -formal @rtl@/core/csr.v
+read -formal @rtl@/core/decoder.v
+prep -top zkr_props
+
+[files]
+@sva@/zkr_props.sv
+@rtl@/periph/zkr_entropy.v
+@rtl@/periph/zkr_health.v
+@rtl@/core/csr.v
+@rtl@/core/decoder.v

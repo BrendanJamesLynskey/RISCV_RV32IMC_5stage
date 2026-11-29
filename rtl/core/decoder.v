@@ -183,6 +183,13 @@ module decoder (
           ctrl[`CTRL_CSR_ADDR] = instr[31:20];
           ctrl[`CTRL_REG_WR]   = 1'b1;
           ctrl[`CTRL_WB_SEL]   = WB_CSR;
+          // Zkr: seed must be accessed with a write. CSRRS/CSRRC with rs1 = x0 and CSRRSI/CSRRCI with a
+          // zero immediate are read-only accesses: illegal instruction, and no CSR access happens.
+          if (instr[31:20] == 12'h015 && funct3[1] && instr[19:15] == 5'd0) begin
+            ctrl[`CTRL_ILLEGAL] = 1'b1;
+            ctrl[`CTRL_CSR_EN]  = 1'b0;
+            ctrl[`CTRL_REG_WR]  = 1'b0;
+          end
         end
       end
 

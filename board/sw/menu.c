@@ -17,7 +17,7 @@
 #define GPIO_OUT  (*(volatile uint32_t *)0x20000000u)
 #define GPIO_IN   (*(volatile uint32_t *)0x20000004u)
 #define GPIO_DIR  (*(volatile uint32_t *)0x20000008u)
-#define DASH(i)   (*(volatile uint32_t *)(0x20000300u + 4u * (i)))
+#define DASH(i)   (*(volatile uint32_t *)(0x20000400u + 4u * (i)))
 
 static inline uint32_t rd_cycle(void) { uint32_t v; __asm__ volatile ("csrr %0, mcycle" : "=r"(v)); return v; }
 

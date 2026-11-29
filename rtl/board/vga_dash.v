@@ -7,7 +7,7 @@
 //     the project site's CPI chart), the first segment being the cycles that retired an instruction;
 //   - IPC, the mispredicted share of branches, and I-cache and D-cache stalls per 1000 instructions, as
 //     numbers and bars;
-//   - the program name (16 characters the software writes to 0x2000_0300) and the core clock;
+//   - the program name (16 characters the software writes to 0x2000_0400) and the core clock;
 //   - a history graph of IPC, 128 samples of 8 pixels, the oldest at the left.
 // Text is an 8x16 font shown at 2x (a 16x32 cell, 80 columns by 22 rows; dash_text.v says what is in each
 // cell). Output is a 4-bit-per-colour resistor ladder; the sync pulses are positive, as 720p60 requires.

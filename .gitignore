@@ -12,3 +12,7 @@ tools/spike_xbrvdsp/build/
 clockInfo.txt
 tools/covtrace/target/
 tests/random/build/
+fpga/audio/test/sim_build/
+fpga/audio/test/results.xml
+fpga/audio/test/__pycache__/
+fpga/audio/model/__pycache__/

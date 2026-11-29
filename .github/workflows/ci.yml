@@ -66,6 +66,13 @@ jobs:
           tests/bench/run_cpi_micro.sh
           python3 tests/bench/cpi_breakdown.py tests/bench/build/dsp.pipe --kernels fir_mac,energy_mac,crc32_table
 
+      - name: Secure boot (good image boots; one flipped bit is refused; a rogue ROM is stopped by the gate)
+        run: |
+          fpga/secboot/run_secboot.sh -s 1024 -z 1
+          fpga/secboot/run_secboot.sh -s 1024 -z 1 -t 500:3
+          fpga/secboot/run_secboot.sh -s 1024 -z 0 -t 1023:7
+          fpga/secboot/run_secboot.sh -s 1024 -z 1 -t 500:3 -r
+
       - name: Cache model smoke test (the model must reproduce the RTL's miss counts)
         run: tests/bench/cache_sweep.sh smoke
 
@@ -297,8 +304,8 @@ jobs:
           version: '2026-11-12'
           github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
 
-      - name: SVA proofs (AXI fabric unbounded, D-cache bounded)
-        run: tests/formal/run_sva.sh axi_fabric dcache_flat
+      - name: SVA proofs (AXI fabric and secure-boot fuse/gate unbounded, D-cache bounded)
+        run: tests/formal/run_sva.sh axi_fabric dcache_flat secboot
 
       - name: riscv-formal fast subset
         run: JOBS=4 TIMEOUT=2400 IMEM_REGISTERED=1 tests/formal/run_subset.sh fast   # the I-cache now reads one cycle ahead (two-stage fetch)

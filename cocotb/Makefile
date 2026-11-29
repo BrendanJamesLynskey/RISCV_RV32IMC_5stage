@@ -23,6 +23,7 @@ VERILOG_SOURCES = \
     $(PWD)/../rtl/periph/gpio.v \
     $(PWD)/../rtl/periph/uart.v \
     $(PWD)/../rtl/periph/timer.v \
+    $(PWD)/../rtl/periph/secboot_fuse.v \
     $(PWD)/../rtl/brv32p_soc.v
 
 TOPLEVEL = brv32p_soc

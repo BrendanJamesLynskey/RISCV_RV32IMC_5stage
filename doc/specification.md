@@ -86,6 +86,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-SEC-1 | Secure boot: the image runs only if its digest matches the reference. | A matching image boots; a flipped bit and a rogue ROM do not; the properties of the fuse block and gate are proved. | Met |
 | REQ-SEC-2 | A microphone-to-audio demonstration using the DSP extension. | The hardware blocks and firmware pass in simulation, with cycles per sample for plain and DSP builds. | Partly met |
 | REQ-SEC-3 | A counter dashboard drawn from the performance counters. | The video bench draws the counters correctly, and the board build closes timing. | Met |
+| REQ-SEC-4 | ML-KEM-512 Decaps takes the same number of cycles whether the ciphertext is valid or tampered (implicit rejection). | Over valid and tampered ciphertexts that change the recovered message, the Decaps cycle count has zero spread, for the reference C and the extension build; a deliberately leaky compare shows a spread, so the test can fail. | Met |
 
 ## Verification requirements
 
@@ -135,6 +136,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-SEC-1 | Secure boot run in simulation; SVA proofs | Pass in simulation and proved for the fuse block and gate; nothing on the board | `doc/secure_boot.md` |
 | REQ-SEC-2 | Cocotb bench and an end-to-end run | Pass in simulation; nothing on the board | `doc/audio_demo.md` |
 | REQ-SEC-3 | Video bench; Vivado timing | Bench draws the frame; the full board build meets timing (core WNS +0.572 ns, pixel +1.332 ns, 0.411 W); not yet seen on a monitor | `doc/board_bringup.md` |
+| REQ-SEC-4 | Decaps cycle test in simulation (CI job), one Spike lockstep case | Spread 0 cycles for the reference C (1,717,973) and the extension build (1,395,112); the leaky teaching variant spreads by 7,359; found and fixed a secret-dependent branch in the reference C (169-cycle spread before); cycles only, not power or EM | `doc/constant_time.md` |
 | REQ-VER-1 | Spike lockstep in CI | Runs on every push | `doc/verification/README.md` |
 | REQ-VER-2 | riscv-formal and sby in CI | Run on every pull request; bounded as stated | `doc/verification/01-formal.md` |
 | REQ-VER-3 | Random streams and the Rust coverage tool | Forty seeds match; empty cells listed | `doc/verification/02-random-and-coverage.md` |

@@ -20,6 +20,23 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 | **CSRs** | Machine-mode subset: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`; the 64-bit counters `mcycle`/`minstret` with their high halves and the user aliases `cycle`/`instret` ([doc/performance_counters.md](doc/performance_counters.md)) |
 | **Toolchain** | Icarus Verilog 10.1+ (`-g2005`); CocoTB for Python-based tests |
 
+### Languages
+
+The hardware is **Verilog-2001 only**. SystemVerilog appears **only in verification**, for SystemVerilog
+Assertions (SVA), which plain Verilog cannot express. No SystemVerilog is synthesised.
+
+| What | Language | Where |
+|---|---|---|
+| The design: core, caches, bus, peripherals, board top level | Verilog-2001 | `rtl/` |
+| Simulation testbenches | Verilog-2001 | `tb/`, `tests/isa/tb_isa.v` |
+| Formal properties (SVA) and the riscv-formal wrapper | SystemVerilog (assertions only) | `tests/formal/` (plus the vendored checks in `third_party/riscv-formal`) |
+| Unit benches and reference models | Python (cocotb) | `cocotb/`, `fpga/audio/test/`, `tests/` |
+| Firmware, benchmarks, ML-KEM, FreeRTOS port, boot ROM | C and RISC-V assembly | `tests/`, `rtos/`, `fpga/`, `board/sw/` |
+| Coverage and trace analyser | Rust | `tools/covtrace/` |
+| FPGA build scripts | Tcl (Vivado) | `scripts/`, `board/` |
+
+A SystemVerilog UVM bench is planned as a later verification stage; like the SVA, it will be test code only.
+
 ---
 
 ## Pipeline Overview

@@ -153,6 +153,45 @@ jobs:
             tests/bench/build/kem_*.txt
             tests/bench/build/kem_*.marks
 
+  # Constant-time Decaps (tests/bench/run_ct.sh, doc/constant_time.md): one
+  # Decaps per simulation from a cold core, valid and tampered ciphertexts;
+  # the constant-time builds must take equal cycles, the deliberately leaky
+  # one (KEM_LEAKY_COMPARE, a teaching aid) must not. Icarus, minutes each,
+  # so the cases of a build run in parallel.
+  const-time:
+    name: ML-KEM-512 Decaps cycles, ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "reference C, constant-time", be: ref, leaky: "0", expect: equal, cases: "valid:0:0 p100:100:1 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+          - { name: "Xbrvdsp kernels, constant-time", be: ext, leaky: "0", expect: equal, cases: "valid:0:0 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+          - { name: "leaky compare (teaching aid), must differ", be: ref, leaky: "1", expect: leaky, cases: "valid:0:0 p0:0:1 p400:400:1 p767:767:1" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog
+
+      - name: Check the ciphertext cases (which change the recovered message)
+        run: cd tests/bench && python3 ct_cases.py ${{ matrix.cases }}
+
+      - name: Decaps cycles per case
+        run: JOBS=4 LEAKY=${{ matrix.leaky }} CT_EXPECT=${{ matrix.expect == 'leaky' && 'leaky' || '' }} tests/bench/run_ct.sh ${{ matrix.be }} ${{ matrix.cases }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: const-time-${{ matrix.be }}-${{ matrix.leaky }}
+          path: |
+            tests/bench/build/ct_*.txt
+            tests/bench/build/ct_*.json
+            tests/bench/build/ct_*.marks
+
   soc-testbenches:
     name: SoC testbenches (Verilog and cocotb)
     runs-on: ubuntu-24.04

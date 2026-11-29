@@ -1,0 +1,7 @@
+ct_ext_valid: RESULT PASS 1406640 cycles 802472 retired
+ct_ext_valid lockstep: MATCH 802472 instructions
+ML-KEM-512 Decaps, build ext: cycles per case (cold start)
+case        byte   xor      cycles  vs valid
+valid          0   0x0   1,395,112        +0
+distinct cycle counts: 1; spread 0 cycles
+FIN

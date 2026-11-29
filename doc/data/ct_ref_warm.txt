@@ -1,0 +1,5 @@
+ML-KEM-512 Decaps, build ref_warm: cycles per case (cold start)
+case        byte   xor      cycles  vs valid
+valid          0   0x0   1,720,001        +0
+rnd1       65535   0x1   1,720,001        +0
+distinct cycle counts: 1; spread 0 cycles

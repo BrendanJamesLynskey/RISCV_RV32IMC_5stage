@@ -151,3 +151,17 @@ code,.mono,.stat .n{font-family:var(--mono)}
 pre.log{font:12px/1.5 var(--mono);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow:auto;white-space:pre}
 .bugs{grid-template-columns:minmax(0,1fr)}.bug{min-width:0}.bug code{overflow-wrap:anywhere}.bug dl{grid-template-columns:max-content minmax(0,1fr)}
 @media (max-width:640px){.bug dl{grid-template-columns:minmax(0,1fr)}}
+
+/* specification and verification: the two sections the page leads with */
+nav a.key{font-weight:700;border-bottom:2px solid var(--acc)}
+section.keysec,section#checked{background:var(--bg2)}
+.posthoc{border:2px solid var(--c-warn,#D55E00);border-radius:6px;padding:12px 14px;background:var(--bg)}
+.st{display:inline-block;font:12px/1 var(--mono);padding:4px 7px;border:1px solid var(--line);border-radius:4px;white-space:nowrap;margin:0 6px 0 0}
+.st.met{border-color:var(--c-ok);border-left-width:6px}
+.st.part{border-color:var(--c-a);border-left-width:6px}
+.st.not{border-color:var(--c-warn,#D55E00);border-left-width:6px;font-weight:700}
+.st.pend{border-style:dashed;border-color:var(--mut)}
+.legend{font-size:.9rem;color:var(--mut)}
+table.req{min-width:640px}
+table.req th[scope=row]{white-space:nowrap}
+@media (max-width:600px){table.req{min-width:560px}}

@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#checked">Checks</a><a href="#built">How built</a><a href="#next">Next</a>
+    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -37,6 +37,15 @@
     <div class="stat"><div class="n">{{fact:isa}} tests</div><div class="l">ISA tests compared instruction by instruction with Spike in CI, on every push.</div></div>
   </div>
   <p><span class="badge">IN PROGRESS</span> Board run on a Nexys A7-100T with CoreMark and cycle counts matched to simulation; a faster clock (the two-stage fetch is merged and did not move it; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core. No board number is shown until it is measured.</p>
+</div></section>
+
+<section id="spec" class="keysec"><div class="wrap">
+  <h2>Specification: what the core must do</h2>
+  <p class="posthoc"><b>Written after the build.</b> These requirements were reconstructed once the design existed, to match it as it stands. They are the reference the verification below is read against, not the brief the core started from. Where the design falls short, the status says so: the 100 MHz clock goal is <b>not met</b>. Linux on the RTL and the board run were specified before they were built and are <b>pending</b>. The full text is <a href="{{repo}}/blob/main/doc/specification.md">doc/specification.md</a>, which this section is built from.</p>
+  <p class="lead">{{specsummary}}. Each has an acceptance criterion that can be measured, and a row in the <a href="#traceability">traceability table</a> that says how it is checked and where the evidence is.</p>
+  <p class="legend"><span class="st met">Met</span> backed by a measurement or proof in the repository <span class="st part">Partly met</span> met in part, or only to a bound <span class="st not">Not met</span> the design does not meet it <span class="st pend">Pending</span> specified, not built or not run</p>
+  {{specgroups}}
+  <p class="src">The human work in this project is here and in the verification section: deciding what the core must do, how a result will be judged, and which checks can be trusted. The implementation was done by agents under that direction (<a href="#built">How this was built</a>).</p>
 </div></section>
 
 <section id="pipeline"><div class="wrap">
@@ -166,7 +175,22 @@
 </div></section>
 
 <section id="checked"><div class="wrap">
-  <h2>How it is checked</h2>
+  <h2>Verification: how it was checked, and what it found</h2>
+  <p class="lead">The plan is the specification above: every requirement has at least one check, and the <a href="#traceability">traceability table</a> shows which. The checks are independent of whoever wrote the code: a reference model, proofs and a trace checker that read the RTL's behaviour, not its source. Below: the plan, the methods, the results, and what is not covered.</p>
+  <h3>Plan</h3>
+  <p>Each requirement names its acceptance criterion. A requirement counts as verified only when a log, a proof or a CI job in the repository shows the result; otherwise the table says <i>pending</i> or <i>not covered</i>. A change to the core is kept only when a measurement says it helps, and every <code>fmax-*</code> change must pass the formal subset first.</p>
+  <h3>Methods</h3>
+  <ul>
+    <li><b>Lockstep with Spike:</b> every retired instruction compared, on every push. <b>Pipeline-trace check:</b> every stage, every cycle.</li>
+    <li><b>Directed tests</b> for each extension, trap and interrupt, themselves checked against mutants of the RTL.</li>
+    <li><b>Random streams</b> in lockstep with Spike, and <b>functional coverage</b> from the traces (Rust, <code>tools/covtrace</code>).</li>
+    <li><b>Formal:</b> riscv-formal on the retire stream, and SVA proofs of the bus fabric, the D-cache and the secure-boot gate (sby).</li>
+    <li><b>Unit and SoC benches:</b> the SoC testbench and the cocotb bench, plus the video, audio and dashboard benches.</li>
+    <li><b>Second implementation:</b> one ELF on QEMU and on the RTL.</li>
+    <li><b>Constant-time cycle tests</b> for the Zkt requirement (the check that is merged: AES and syndromes through one call, two inputs).</li>
+    <li><b>Board run:</b> pending. Nothing on this page is a board measurement.</li>
+  </ul>
+  <h3>Layers, and what each does not prove</h3>
   <div class="tw" tabindex="0" role="region" aria-label="Checks table, scrolls sideways"><table>
     <thead><tr><th>Layer</th><th>What it proves</th><th>What it does not</th></tr></thead>
     <tbody>
@@ -208,6 +232,19 @@
   <p>Each bin set is a cross of two small enumerations (for example forwarding source and operand against consumer class). The cells counted are hit at least once, by the directed tests, the ISA suite, 40 random programs, and all together (<code>tools/covtrace</code>, read from the <code>+pipe=</code> traces). The cache row says "no data" because the trace does not carry cache events; that is a hole in the model, not in the tests. A hit cell was not necessarily checked: only lockstep checks.</p>
   <div class="tw covt" tabindex="0" role="region" aria-label="Coverage table, scrolls sideways">{{covtable}}</div>
   <p class="src">Source: <a href="{{repo}}/blob/main/tests/random/logs/coverage_tables.txt">tests/random/logs/coverage_tables.txt</a>. Some empty cells cannot be reached by design; others are the next constraint to write.</p>
+  <h3>Board-side work, simulation and tool results only</h3>
+  <p>The performance counters equal a replay of the pipeline trace {{fact:hpm}} at every marker, on two programs (<a href="{{repo}}/blob/main/doc/performance_counters.md">doc/performance_counters.md</a>). The board build's tool power estimate is {{fact:boardpwr}} against the 2.0 W limit, a Vivado estimate at 40 C and not a measurement. The first full build with the video dashboard did not close timing and the cause is open (<a href="{{repo}}/blob/main/doc/board_bringup.md">doc/board_bringup.md</a>). The audio and secure-boot demonstrations were run in simulation only.</p>
+  <h3>What is not covered</h3>
+  <ul>
+    <li>Anything on the board: counts equal to simulation, power measured, audio heard. <span class="badge">IN PROGRESS</span></li>
+    <li>The GPIO interrupt, nested interrupts, and D-cache eviction under load (<code>REQ-INT-4</code>, <code>REQ-MEM-3</code>).</li>
+    <li>The I-cache has no proof; the D-cache proof tracks one word to a bounded depth; multiply and divide are stand-ins in the formal run; the full-depth formal run was not made.</li>
+    <li>Timing and interrupts that Spike does not model; cache events in the coverage model; Linux on the RTL, which needs an MMU the core does not have.</li>
+    <li>A check shows the design equals its reference. It does not show the reference, or this specification, is the right one.</li>
+  </ul>
+  <h3 id="traceability">Traceability: requirement, check, result, evidence</h3>
+  <p>{{tracesummary}}. A requirement marked <i>Not covered</i> has no check today.</p>
+  {{tracetable}}
   <h3>Software that runs on it</h3>
   <ul>
     <li><b>FreeRTOS</b> V11.3.3 runs on the RTL and on the QEMU model from one ELF: a context switch is {{fact:ctx}} with the DSP state saved ({{fact:dspsave}} over saving without it), the tick period measures {{fact:tick}}, and the demo passes in {{fact:rtospass}} (simulation, Icarus). Source: <a href="{{repo}}/blob/main/doc/rtos.md">doc/rtos.md</a>.</li>
@@ -219,9 +256,11 @@
 
 <section id="built"><div class="wrap">
   <h2>How this was built</h2>
-  <p><b>Designed and decided by the owner:</b> the architecture, the custom instructions, and what to measure and how to call a result a win or a tie.</p>
-  <p><b>Done with AI coding agents, under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>
-  <p><b>Checked independently of who wrote it:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, riscv-formal and bus proofs check the design against the specification, and three real bugs were found that way and are shown above. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
+  <p>The thread through this project: <b>the human work is specification and verification.</b></p>
+  <p><b>Specification, by the owner:</b> deciding the requirements and their acceptance criteria (above), the architecture, the custom instructions, and how a result will be called a win or a tie before it is measured.</p>
+  <p><b>Implementation, by AI coding agents under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>
+  <p><b>Verification and evaluation, chosen and judged by the owner, independent of who wrote the code:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, riscv-formal and bus proofs check the design, and three real bugs were found that way and are shown above. The owner chose the checks, read the results and decided what counted. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
+  <p>The requirements themselves were reconstructed after the build (see <a href="#spec">Specification</a>), so they describe the core as it is; they did not steer the first design.</p>
 </div></section>
 
 <section id="next"><div class="wrap">

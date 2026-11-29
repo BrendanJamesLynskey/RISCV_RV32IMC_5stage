@@ -1,0 +1,143 @@
+# BRV32P specification: requirements, reconstructed after the build
+
+**Read this first.** These requirements were written after the core was built. They were reconstructed to match
+the design as it stands, and are the reference the verification is read against. They were not the starting
+brief, and the page that shows them does not present them as one. Where the design falls short of a requirement
+the status says so (the clock goal is the clearest case). The stages that were still to come when the
+requirements were written, Linux and the board run, were specified before they were built, and are marked
+**Pending**.
+
+Status words: **Met** (a measurement or proof in this repository backs it), **Partly met** (met in part, or
+checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,
+not built or not run).
+
+How each requirement is checked, and the evidence, is in the traceability table at the end. What the checks
+prove and do not prove is in [verification/README.md](verification/README.md).
+
+## ISA and compliance
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-ISA-1 | The core implements RV32IMC. | Every applicable riscv-tests `rv32ui`, `rv32um` and `rv32uc` test passes, and every retired instruction's register write and memory access equals the reference model's. | Met |
+| REQ-ISA-2 | Mixed 16-bit and 32-bit code runs correctly. | The same sources assembled with C pass, including 32-bit instructions that straddle words. | Met |
+| REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`. | Met |
+| REQ-ISA-4 | The retire stream obeys the RISC-V specification for every instruction sequence. | riscv-formal checks on the retire stream pass for all inputs up to a stated depth. | Partly met |
+| REQ-ISA-5 | No virtual memory or lower privilege levels in this release. | Stated as a limit; any program that needs an MMU is out of scope until REQ-SW-4. | Met (as scoped) |
+
+## Micro-architecture and performance
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-UA-1 | A 5-stage in-order pipeline with full forwarding, and stalls for load-use, mul-use and csr-use. | The pipeline reconstructed from the trace matches the RTL's stage registers on every cycle of every ISA and directed test. | Met |
+| REQ-UA-2 | Every cycle beyond one per instruction is attributed to one cause. | The ten cause counts sum to the cycles lost, for each benchmark in the CPI table. | Met |
+| REQ-UA-3 | Branch prediction is selectable and measured. | Each predictor kind reports its mispredict rate on the benchmark branch stream, and a functional model reproduces the totals. | Met |
+| REQ-UA-4 | Two-way, 2 KB instruction and data caches; the data cache is write-through; the peripheral window is uncached. | A write then read through the data cache returns what a flat memory holds; a peripheral access never hits the cache. | Partly met |
+| REQ-UA-5 | A code write is seen by later fetches after FENCE.I. | Directed tests with FENCE.I on cold and on warm cached code pass. | Met |
+
+## Extensions
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-EXT-1 | Xbrvdsp: multiply-accumulate into a 40-bit accumulator, address generators, hardware loops, saturating and packed operations. | Every instruction, rounding, saturation, wrap and readback matches its Spike model and software; a MAC interrupted in EX leaves the accumulator untouched. | Met |
+| REQ-EXT-2 | The scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne and Zknh. | Each kernel matches the software result, and the cycle gain over software is measured. | Met |
+| REQ-EXT-3 | Zkt: the listed instructions take data-independent time. | AES with these instructions takes the same cycles for two different keys and plaintexts through the same call. | Met |
+| REQ-EXT-4 | Finite-field instructions for GF(2^8) and GF(2). | Each matches a software model; the Reed-Solomon syndrome kernel takes the same cycles for different data. | Met |
+| REQ-EXT-5 | Mod-q instructions for ML-KEM. | ML-KEM-512 key generation, encapsulation, decapsulation and a rejected decapsulation match the ACVP-checked model byte for byte, in lockstep with Spike. | Met |
+
+## Memory system and bus
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-MEM-1 | An AXI4-Lite fabric with two masters, two slaves and a priority arbiter. | VALID/READY rules and routing hold for all inputs and all depths. | Met |
+| REQ-MEM-2 | The memory map is as documented: 32 KB SRAM, peripherals at 0x2000_0000, partial decode. | Directed and SoC tests reach GPIO, UART and timer at their addresses. | Met |
+| REQ-MEM-3 | The data cache returns correct data under load, including eviction. | Eviction under load is exercised and checked. | Partly met |
+
+## Interrupts, traps, CSRs and counters
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-INT-1 | Timer and UART-receive interrupts are taken precisely and return. | The timer and RTOS tick tests pass on the RTL and, for the tick, on the model. | Met |
+| REQ-INT-2 | The Machine-mode CSR subset is correct, including a CSR write before `mret`. | The directed CSR tests pass; the case that exposed a bug passes after the fix. | Met |
+| REQ-INT-3 | 64-bit `mcycle` and `minstret` with user aliases, and ten hardware cause counters. | The core's counters equal a software replay of the trace cycle for cycle at every marker. | Met |
+| REQ-INT-4 | The GPIO interrupt and nested interrupts are handled. | A test drives the GPIO interrupt; nesting is a software matter. | Pending |
+
+## FPGA implementation
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-FPGA-1 | The whole SoC implements on the Artix-7 xc7a100t of the Nexys A7-100T. | Out-of-context place and route completes with the resource use reported. | Met |
+| REQ-FPGA-2 | Fmax goal: the 100 MHz constraint is met. | Worst negative slack is zero or better at a 10 ns constraint. | Not met |
+| REQ-FPGA-3 | Board power is at most 2.0 W. | The tool's power report for the board build is under the limit; the board measurement is separate. | Partly met |
+| REQ-FPGA-4 | On the board, the core runs a program and its cycle counts equal simulation. | A board run reports counts equal to the simulated counts. | Pending |
+
+## Software
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-SW-1 | Bare-metal C and assembly build with the standard toolchain and run on the RTL. | The benchmarks and kernels build with riscv64-unknown-elf-gcc and run in simulation. | Met |
+| REQ-SW-2 | FreeRTOS runs on the core. | The demo passes on the RTL, and one ELF gives the same result on the RTL and the model. | Met |
+| REQ-SW-3 | One ELF gives the same result on a second implementation. | QEMU model and RTL agree on the program's result. | Met |
+| REQ-SW-4 | Linux boots on the RTL. | A boot log on the RTL; needs an MMU the core does not have. | Pending |
+
+## Security and demonstration applications
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-SEC-1 | Secure boot: the image runs only if its digest matches the reference. | A matching image boots; a flipped bit and a rogue ROM do not; the properties of the fuse block and gate are proved. | Met |
+| REQ-SEC-2 | A microphone-to-audio demonstration using the DSP extension. | The hardware blocks and firmware pass in simulation, with cycles per sample for plain and DSP builds. | Partly met |
+| REQ-SEC-3 | A counter dashboard drawn from the performance counters. | The video bench draws the counters correctly, and the board build closes timing. | Partly met |
+
+## Verification requirements
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-VER-1 | Every instruction is compared with an independent reference model, on every change. | CI compares ISA tests with Spike instruction by instruction. | Met |
+| REQ-VER-2 | The retire stream and the bus are checked by proof, not only by test. | Formal checks run in CI; their depth is stated. | Partly met |
+| REQ-VER-3 | Random programs and functional coverage, with the empty cells listed. | Forty fixed seeds match Spike; coverage tables list every empty cell. | Met |
+| REQ-VER-4 | Directed tests detect seeded faults. | Each mutant of the RTL with a behaviour removed fails a directed test. | Met |
+| REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass. | Met |
+| REQ-VER-6 | Every number published is read from a document in the repository. | The site build fails if a quoted figure is not in the document it cites. | Met |
+
+## Traceability: requirement, how it is verified, result, evidence
+
+| ID | Verified by | Result | Evidence |
+|---|---|---|---|
+| REQ-ISA-1 | Spike lockstep and riscv-tests | All applicable tests pass and match; three upstream tests are not applicable, with reasons | `tests/isa/run_isa.sh` |
+| REQ-ISA-2 | Tests assembled with C, in lockstep | All pass | `tests/isa/run_isa.sh` |
+| REQ-ISA-3 | Directed misaligned and trap tests, Spike lockstep | Pass | `tests/directed/misaligned.S` |
+| REQ-ISA-4 | riscv-formal, CI subset | 76 of 76 checks pass to depth 12 to 28; the full-depth run was not made; multiply and divide are stand-ins | `doc/verification/01-formal.md` |
+| REQ-ISA-5 | Not a checked property; a stated limit | No virtual memory in the RTL | `README.md` |
+| REQ-UA-1 | Pipeline-trace check | Rebuilt pipeline matches the RTL every cycle on every test; it checks against the RTL's own rules, not a specification | `scripts/pipeview.py` |
+| REQ-UA-2 | CPI breakdown by cause | Causes account for the lost cycles in each benchmark | `doc/cpi_breakdown.md` |
+| REQ-UA-3 | Predictor sweep and a functional model | All five kinds measured; the page re-checks the totals | `doc/branch_prediction.md` |
+| REQ-UA-4 | Cache sweeps, a D-cache proof, directed peripheral test | Sweeps measured; D-cache proved for one word to a bounded depth; the I-cache has no proof | `doc/cache_sweeps.md` |
+| REQ-UA-5 | Directed FENCE.I tests | Pass, cold and warm | `tests/directed/fence_i_warm.S` |
+| REQ-EXT-1 | Directed tests with the Spike model, mutants | Pass | `doc/dsp_extension.md` |
+| REQ-EXT-2 | Directed Zk test, kernels against software | Pass; AES 4.7x, SHA-256 1.83x, CRC 4.2x over software | `doc/crypto_extensions.md` |
+| REQ-EXT-3 | Constant-time cycle check on AES and syndromes | Same cycles for both inputs for the extension kernels; the table-lookup C version differs | `doc/crypto_extensions.md` |
+| REQ-EXT-4 | Directed GF tests, kernels against software | Pass | `doc/finite_fields.md` |
+| REQ-EXT-5 | ML-KEM-512 whole runs against the ACVP-checked model, in lockstep | Both builds match byte for byte | `doc/lattice_crypto.md` |
+| REQ-MEM-1 | SVA proof with sby | Pass, unbounded (`abc pdr`) | `tests/formal/sva/axi_fabric_props.sv` |
+| REQ-MEM-2 | SoC testbench and cocotb | Pass | `cocotb/test_brv32p_soc.py` |
+| REQ-MEM-3 | Not covered: D-cache eviction under load has no test | Not covered | `README.md` |
+| REQ-INT-1 | Directed timer test; FreeRTOS tick on RTL and model | Pass; Spike has no timer, so the timer tests are self-checking, not in lockstep | `tests/directed/timer_irq.S` |
+| REQ-INT-2 | Directed CSR tests; the bug found by this check is shown on the site | Pass after the fix | `tests/directed/csrw_mret.S` |
+| REQ-INT-3 | Counter replay against the trace | Equal cycle for cycle at every marker, in two programs | `tests/bench/hpm_check.py` |
+| REQ-INT-4 | Not covered: the GPIO interrupt is untested | Not covered | `README.md` |
+| REQ-FPGA-1 | Vivado 2025.2 out-of-context run | Maps and routes; 11,889 LUTs of 63,400 | `README.md` |
+| REQ-FPGA-2 | Vivado timing, one run, about 1.5 MHz of placement noise | 63.9 MHz: the goal is not met | `README.md` |
+| REQ-FPGA-3 | Vivado `report_power` at 40 C, still air, board build at 50 MHz | 0.287 W against the 2.0 W limit; a tool estimate, not a measurement | `doc/board_bringup.md` |
+| REQ-FPGA-4 | Board run | Not run yet | `doc/board_bringup.md` |
+| REQ-SW-1 | Benchmarks built and run in simulation | Pass | `tests/bench/run_bench.sh` |
+| REQ-SW-2 | FreeRTOS demo on the RTL and the model | Pass in simulation | `doc/rtos.md` |
+| REQ-SW-3 | One ELF on QEMU and RTL | Same results; cycle counts are not compared | `doc/rtos.md` |
+| REQ-SW-4 | Linux on the RTL | Boots on the model only; not on the RTL | `README.md` |
+| REQ-SEC-1 | Secure boot run in simulation; SVA proofs | Pass in simulation and proved for the fuse block and gate; nothing on the board | `doc/secure_boot.md` |
+| REQ-SEC-2 | Cocotb bench and an end-to-end run | Pass in simulation; nothing on the board | `doc/audio_demo.md` |
+| REQ-SEC-3 | Video bench; Vivado timing | Bench draws the frame; a first full build did not close timing and the cause is open | `doc/board_bringup.md` |
+| REQ-VER-1 | Spike lockstep in CI | Runs on every push | `doc/verification/README.md` |
+| REQ-VER-2 | riscv-formal and sby in CI | Run on every pull request; bounded as stated | `doc/verification/01-formal.md` |
+| REQ-VER-3 | Random streams and the Rust coverage tool | Forty seeds match; empty cells listed | `doc/verification/02-random-and-coverage.md` |
+| REQ-VER-4 | Mutants of the RTL against directed tests | Each mutant fails | `README.md` |
+| REQ-VER-5 | SoC testbench and cocotb bench | 30 of 30 and 14 of 14 pass | `cocotb/test_brv32p_soc.py` |
+| REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |

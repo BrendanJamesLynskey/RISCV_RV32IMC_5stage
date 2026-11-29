@@ -29,6 +29,8 @@ module csr (
   input  wire        timer_irq,
   input  wire        instr_retired,
   output reg  [479:0] perf_cnt,    // minstret and mhpmcounter3..16, low 32 bits each, for the dashboard
+  input  wire [31:0] seed_val,     // Zkr: the entropy source's seed value (zkr_entropy.v)
+  output wire        seed_rd,      // a seed read completes: the source drops the ES16 value it gave
   input  wire [15:1] hpm_ev,       // performance events, one pulse per cycle (perf_events.v)
   output wire        irq_pending,
   output wire [4:0]  irq_code       // cause of the pending interrupt: 11 (external) or 7 (timer)
@@ -49,6 +51,7 @@ module csr (
 
 
   assign mtvec_out = mtvec;
+  assign seed_rd   = csr_en && csr_addr == CSR_SEED;   // writes to seed are ignored (default case below)
 
   // Interrupt pending
   always @(*) begin
@@ -83,6 +86,7 @@ module csr (
       CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];
       CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = minstret[63:32];
       CSR_MHARTID:  csr_rdata = 32'd0;
+      CSR_SEED:     csr_rdata = seed_val;   // Zkr; the decoder traps a read without a write (CSRRS/CSRRC with rs1 = x0)
       CSR_MCOUNTINHIBIT: csr_rdata = mcountinhibit;
       default: begin
         csr_rdata = 32'b0;

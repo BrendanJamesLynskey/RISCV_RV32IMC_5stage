@@ -106,7 +106,11 @@ RISCV_RV32IMC_5stage/
 │   │   ├── uart.v                    # UART TX / RX (8N1)
 │   │   ├── timer.v                   # Timer / counter
 │   │   ├── secboot_fuse.v            # Secure boot: write-once reference digest, candidate, lock, status
-│   │   └── secboot_gate.v            # Secure boot: instruction-fetch gate until STATUS is BOOTED
+│   │   ├── secboot_gate.v            # Secure boot: instruction-fetch gate until STATUS is BOOTED
+│   │   ├── zkr_entropy.v             # Zkr entropy source behind the seed CSR: OPST states, pool, DEAD (see doc/entropy_source.md)
+│   │   ├── zkr_health.v              # Repetition-count and adaptive-proportion health tests
+│   │   ├── zkr_ro_source.v           # Ring-oscillator source for the FPGA (not simulatable)
+│   │   └── zkr_noise_model.v         # Behavioural noise model for simulation only (no entropy)
 │   └── brv32p_soc.v                  # SoC top-level
 ├── tb/
 │   └── tb_brv32p_soc.v               # Self-checking Verilog testbench
@@ -170,7 +174,8 @@ RISCV_RV32IMC_5stage/
 │   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
 │   ├── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
-│   └── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
+│   ├── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
+│   └── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
 └── README.md
 ```
 
@@ -287,6 +292,8 @@ scripts/lint.sh                          # Verilator -Wall; waivers and reasons 
 tests/bench/run_bench.sh                 # build, run, check against Spike, report
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
 tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
+tests/run_zkr_tests.sh                  # entropy source unit bench (flow, health tests, a source that dies); see doc/entropy_source.md
+tests/formal/run_sva.sh zkr             # SVA proofs: DEAD sticky, seed access rules; see doc/entropy_source.md
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md
 tests/power/run_saif_netlist.sh          # the same from the routed netlist (funcsim, xsim), matching 59% of nets; see doc/lattice_crypto.md, Step 5c
 ```
@@ -429,7 +436,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 |---|---|---|
 | riscv-tests `rv32ui`, `rv32um`, `rv32uc` | Every RV32I, M and C instruction, with bypass and hazard cases | all pass |
 | The same `rv32ui`/`rv32um` sources assembled **with C** | Mixed 16/32-bit code: 32-bit instructions straddling words, branches sharing a word | all pass |
-| Directed (`tests/directed`) | The DSP extension (every instruction, rounding, saturation, 40-bit wrap and readback; a MAC interrupted in EX leaves the accumulator untouched; the address generators' strides, extension, readback and precise misaligned traps, and interrupted `lw.a` loops; `sadd`/`ssub` at and across both limits; `radd16`/`rsub16`/`pk16` at the extremes; bit-reversed addressing (8, 4 and 1024 points, and the wrap); hardware loops of 0 to many passes, one-instruction bodies, branches and compressed code in the body, save and restore around an inner loop, and interrupts at the loop end; the packed GF(2⁸) multiply in two fields and a polynomial with bit 7 set, `gf.cfg` straight before its use, and a `gf.cfg` behind a trapping load; arithmetic mod q, every instruction, with ML-KEM's and Falcon's q, `mq.zeta` and `mq.cfg` straight before their use, `mqmul2`'s second MEM cycle with a load miss and a dependent instruction behind it, and `mq.cfg`/`mq.zeta` behind trapping loads); Zbkb, Zbkc, Zbkx, Zknh, Zkne and Zknd, every instruction (AES with every byte select, carry-less products at the edges, permutes with out-of-range indexes) against Python and Spike, with forwarding; a multiply's or a CSR instruction's result used by the next instruction in every role (rs1, rs2, branch, store data, load address, JALR target, MAC operand, the next multiply or CSR instruction); FENCE.I on cached code, and in the cycle an I-cache fill completes; misaligned-access traps; timer interrupts (cause, and nothing lost or run twice); peripheral loads and stores bypass the D-cache (the timer count read twice, back to back, after a store, and in bytes and halves) | all pass |
+| Directed (`tests/directed`) | The DSP extension (every instruction, rounding, saturation, 40-bit wrap and readback; a MAC interrupted in EX leaves the accumulator untouched; the address generators' strides, extension, readback and precise misaligned traps, and interrupted `lw.a` loops; `sadd`/`ssub` at and across both limits; `radd16`/`rsub16`/`pk16` at the extremes; bit-reversed addressing (8, 4 and 1024 points, and the wrap); hardware loops of 0 to many passes, one-instruction bodies, branches and compressed code in the body, save and restore around an inner loop, and interrupts at the loop end; the packed GF(2⁸) multiply in two fields and a polynomial with bit 7 set, `gf.cfg` straight before its use, and a `gf.cfg` behind a trapping load; arithmetic mod q, every instruction, with ML-KEM's and Falcon's q, `mq.zeta` and `mq.cfg` straight before their use, `mqmul2`'s second MEM cycle with a load miss and a dependent instruction behind it, and `mq.cfg`/`mq.zeta` behind trapping loads); Zbkb, Zbkc, Zbkx, Zknh, Zkne and Zknd, every instruction (AES with every byte select, carry-less products at the edges, permutes with out-of-range indexes) against Python and Spike, with forwarding; a multiply's or a CSR instruction's result used by the next instruction in every role (rs1, rs2, branch, store data, load address, JALR target, MAC operand, the next multiply or CSR instruction); FENCE.I on cached code, and in the cycle an I-cache fill completes; misaligned-access traps; the Zkr `seed` CSR (states, consuming a read, a dead source, read-only accesses trapping); timer interrupts (cause, and nothing lost or run twice); peripheral loads and stores bypass the D-cache (the timer count read twice, back to back, after a store, and in bytes and halves) | all pass |
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |

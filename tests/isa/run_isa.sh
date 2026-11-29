@@ -45,13 +45,15 @@ declare -A SRC=( [rv32ui]="$RISCV_TESTS/isa/rv32ui" [rv32um]="$RISCV_TESTS/isa/r
 SUITES=(rv32ui rv32um rv32uc rv32ui-c rv32um-c directed)
 
 # Tests that use the SoC's own peripherals, which Spike does not model
-NO_LOCKSTEP=" directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached "
+NO_LOCKSTEP=" directed/zkr_seed directed/zkr_dead directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached "
 
 # Simulation timeout (cycles) per test; the testbench default is 200000.
 # directed/dsp_irq takes a timer interrupt every ~40 cycles, and its handler
 # plus the trap and MRET bubbles use most of each period, so it needs about
 # 225000 cycles with the static predictor (BP_KIND 0): slow, not livelocked.
-declare -A TIMEOUT=( [directed/dsp_irq]=1000000 )
+declare -A TIMEOUT=( [directed/dsp_irq]=1000000 [directed/zkr_seed]=1000000 [directed/zkr_dead]=2000000 )
+# Extra simulator arguments for one test (the noise model's fault injection: a source that dies)
+declare -A EXTRA=( [directed/zkr_dead]=+zkr_stuck_at=1500 )
 
 # Upstream tests that do not apply to this core, skipped in a full run (name a
 # test explicitly to run it anyway). In each case Spike, configured like the
@@ -102,7 +104,7 @@ for t in "${tests[@]}"; do
   "${CROSS}objdump" -d "$out.elf" > "$out.dis"
   tohost=$("${CROSS}nm" "$out.elf" | awk '$3 == "tohost" { print $1 }')
   pipe_arg=(); [ "$PIPE" = 1 ] && pipe_arg=(+pipe="$out.pipe")
-  result=$(cd "$B" && vvp -n tb_isa.vvp +timeout="${TIMEOUT[$t]:-200000}" +hex="$out.hex" +tohost="$tohost" +trace="$out.trace" "${pipe_arg[@]}" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
+  result=$(cd "$B" && vvp -n tb_isa.vvp +timeout="${TIMEOUT[$t]:-200000}" +hex="$out.hex" +tohost="$tohost" ${EXTRA[$t]:-} +trace="$out.trace" "${pipe_arg[@]}" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
   pipe_note=""
   if [ "$PIPE" = 1 ]; then
     pipe_out=$(python3 "$ROOT/scripts/pipeview.py" check "$out.pipe" "$out.trace" | tail -n 1) || true
@@ -111,9 +113,9 @@ for t in "${tests[@]}"; do
   fi
   ls_note=""
   if [ "$LOCKSTEP" = 1 ] && [[ "$NO_LOCKSTEP" != *" $t "* ]]; then
-    spike_ext=()
+    spike_ext=(); zkr=""; case "$t" in directed/zkr_*) zkr=_zkr ;; esac   # Spike with the Zkr entropy extension
     case "$t" in directed/dsp_*|directed/mul_use|directed/gf|directed/mq) spike_ext=(--extlib="$XBRVDSP_LIB" --extension=xbrvdsp) ;; esac
-    timeout 120 "$SPIKE" --isa="${MARCH[$suite]}_zicntr" "${spike_ext[@]}" -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
+    timeout 120 "$SPIKE" --isa="${MARCH[$suite]}_zicntr$zkr" "${spike_ext[@]}" -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
     ls_out=$(python3 "$HERE/lockstep.py" "$out.trace" "$out.spike" | tail -n 1) || ls_out="FAIL $ls_out"
     ls_note="  [lockstep: $ls_out]"
     case "$ls_out" in MATCH*) ;; *) result="RESULT FAIL lockstep" ;; esac

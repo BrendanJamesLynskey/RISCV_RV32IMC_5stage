@@ -5,7 +5,10 @@
 # Usage: tests/leakage/run_leak.sh <build> <target> <n> <seed>
 #   build   unmasked | masked | broken       (broken = -DKEM_BROKEN_MASK, the deliberately broken decode)
 #   target  1 decode | 2 compare (as built) | 3 compare of shares (masked) | 4 AES first round (Zkne)
+#           5 compare of shares with the shares kept apart by a constant write (experiment, masked)
 #   n       traces;  seed  the input table's seed (use different seeds for independent repeats)
+# PIPE=<file>  also writes the pipeline trace (the simulator's +pipe=, for mapping a t-trace cycle to the instructions)
+# LDBG=<file>  also writes the raw port and MEM-stage values per window cycle (leak_probe.vh, for diagnosing a t-trace point)
 # Output: tests/leakage/build/<build>_t<target>_s<seed>.{trace,classes} and a line "RESULT ..." from the simulator.
 # Needs: Verilator (SIM=verilator; VERILATOR_ROOT as ~/.local/opt/verilator-5048/env.sh sets), riscv64-unknown-elf-gcc.
 # The Verilator build is a heavy job: take a slot first (CLAUDE.md, rule 4).
@@ -18,11 +21,13 @@ MARCH="${MARCH:-rv32imc_zicsr}"
 MARCH_ZK="${MARCH}_zbkb_zbkc_zbkx_zknh_zkne_zknd"
 B="$HERE/build"; mkdir -p "$B" "$BENCH/build"
 build="$1"; target="$2"; n="$3"; seed="$4"
-tag="${build}_t${target}_s${seed}"
+MODE="${MODE:-}"            # MODE=matched: decode classes with the same decoded bit; MODE=null: identical inputs, random labels (gen_leak_inputs.py)
+msfx=""; [ "$MODE" = matched ] && msfx=m; [ "$MODE" = null ] && msfx=n
+tag="${build}_t${target}${msfx}_s${seed}"
 
 python3 "$BENCH/gen_data.py" > "$BENCH/build/bench_data.h"
 python3 "$BENCH/gen_kem.py" > "$BENCH/build/kem_data.h"
-python3 "$HERE/gen_leak_inputs.py" "$target" "$n" "$seed" "$B/leak_data.h" "$B/$tag.classes"
+python3 "$HERE/gen_leak_inputs.py" "$target" "$n" "$seed" "$B/leak_data.h" "$B/$tag.classes" $MODE
 
 defs=(-DLEAK_WINDOWS)
 case "$build" in
@@ -48,6 +53,7 @@ tohost=$("${CROSS}nm" "$elf" | awk '$3 == "tohost" { print $1 }')
 . "$BENCH/sim.sh"
 export SIM=verilator
 export VERILATOR="${VERILATOR:-verilator}"
-if [ ! -x "$B/sim/obj/vtb" ]; then sim_build "$B/sim" 32768 -DLEAK_PROBE -I"$ROOT"; fi
+SIMDIR="$B/sim_$(cat "$HERE/leak_probe.vh" "$ROOT/tests/isa/tb_isa.v" "$ROOT"/rtl/core/*.v | md5sum | cut -c1-8)"   # a changed probe or core rebuilds the model
+if [ ! -x "$SIMDIR/obj/vtb" ]; then sim_build "$SIMDIR" 32768 -DLEAK_PROBE -I"$ROOT"; fi
 cd "$ROOT"
-"$B/sim/obj/vtb" +hex="$B/$tag.hex" +tohost="$tohost" +leak="$B/$tag.trace" +timeout=400000000 | grep '^RESULT'
+"$SIMDIR/obj/vtb" +hex="$B/$tag.hex" +tohost="$tohost" +leak="$B/$tag.trace" ${PIPE:+"+pipe=$PIPE"} ${LDBG:+"+ldbg=$LDBG"} +timeout=400000000 | grep '^RESULT'

@@ -683,6 +683,43 @@
     new Player(ctl, { max: Math.ceil(lanes[0].T / STEP), rate: 8, label: "ML-KEM product race", unit: "step ", render: render, caption: caption });
   }
 
+
+  /* ---------- leakage assessment (TVLA) on a simulated power model: t-trace and max |t| against traces ---------- */
+  function LeakChart(host) {
+    var D = B.leakage, R = D.results, THR = 4.5;
+    var sel = h("select", { "aria-label": "Result to show" });
+    R.forEach(function (r, i) { sel.appendChild(h("option", { value: i, text: r.name + " | " + r.build + " | " + (r.model === "hd" ? "toggle (HD) model" : "weight (HW) model") })); });
+    var ctl = h("div", { "class": "ctl" }); ctl.appendChild(h("label", { "for": "leaksel", text: "Result " })); sel.id = "leaksel"; ctl.appendChild(sel);
+    var fig = h("div", { "class": "fig" }), cap = h("p", { "class": "cap", "aria-live": "polite" });
+    host.appendChild(ctl); host.appendChild(fig); host.appendChild(cap);
+    var svgEl;
+    function draw() {
+      var r = R[+sel.value], W = Math.max(300, fig.clientWidth - 24), H = 360, L = 46, Rm = 14;
+      if (!svgEl) { svgEl = s("svg", { role: "img", "aria-label": "Welch t against cycle, and the largest absolute t against the number of traces. Simulated." }); fig.appendChild(svgEl); }
+      while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+      svgEl.setAttribute("viewBox", "0 0 " + W + " " + H); svgEl.setAttribute("height", H);
+      var tmax = Math.max(10, Math.min(60, Math.ceil(Math.max.apply(null, r.t.map(Math.abs)) / 10) * 10));
+      var T0 = 16, T1 = 190, Y = function (v) { return T0 + (T1 - T0) * (1 - (v + tmax) / (2 * tmax)); }, n = r.t.length;
+      var X = function (i) { return L + (W - L - Rm) * i / Math.max(1, n - 1); };
+      [-THR, THR].forEach(function (v) { s("line", { x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), stroke: "#D55E00", "stroke-dasharray": "5 4" }, svgEl); s("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", "class": "svgm", text: v > 0 ? "+4.5" : "-4.5" }, svgEl); });
+      s("line", { x1: L, x2: W - Rm, y1: Y(0), y2: Y(0), stroke: "var(--line)" }, svgEl); s("text", { x: L - 6, y: Y(0) + 4, "text-anchor": "end", "class": "svgm", text: "0" }, svgEl);
+      s("text", { x: L - 6, y: Y(tmax) + 4, "text-anchor": "end", "class": "svgm", text: tmax }, svgEl); s("text", { x: L - 6, y: Y(-tmax) + 4, "text-anchor": "end", "class": "svgm", text: -tmax }, svgEl);
+      var d = ""; r.t.forEach(function (v, i) { d += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); });
+      s("path", { d: d, fill: "none", stroke: "var(--acc)", "stroke-width": 1.2 }, svgEl);
+      s("text", { x: L, y: T1 + 16, "class": "svgm", text: "Welch t per cycle of the window (" + (n * r.step) + " cycles), clipped at ±60" }, svgEl);
+      var P0 = 238, P1 = 330, mx = Math.max(THR * 2, Math.max.apply(null, r.tn.map(function (q) { return q[1]; }))), nmax = r.tn[r.tn.length - 1][0];
+      var Y2 = function (v) { return P1 - (P1 - P0) * Math.min(v, mx) / mx; }, X2 = function (k) { return L + (W - L - Rm) * k / nmax; };
+      s("line", { x1: L, x2: W - Rm, y1: Y2(THR), y2: Y2(THR), stroke: "#D55E00", "stroke-dasharray": "5 4" }, svgEl); s("text", { x: L - 6, y: Y2(THR) + 4, "text-anchor": "end", "class": "svgm", text: "4.5" }, svgEl);
+      s("text", { x: L - 6, y: P1 + 4, "text-anchor": "end", "class": "svgm", text: "0" }, svgEl); s("text", { x: L - 6, y: P0 + 4, "text-anchor": "end", "class": "svgm", text: Math.round(mx) }, svgEl);
+      var d2 = ""; r.tn.forEach(function (q, i) { d2 += (i ? "L" : "M") + X2(q[0]).toFixed(1) + " " + Y2(q[1]).toFixed(1); });
+      s("path", { d: d2, fill: "none", stroke: "var(--acc)", "stroke-width": 2 }, svgEl);
+      s("text", { x: L, y: P1 + 20, "class": "svgm", text: "largest |t| in the window against traces used (0 to " + nmax + ")" }, svgEl);
+      s("text", { x: W - Rm, y: H - 4, "text-anchor": "end", "class": "svgm", text: "simulated, " + (r.model === "hd" ? "Hamming-distance" : "Hamming-weight") + " model; noise is a placeholder" }, svgEl);
+      cap.innerHTML = "<b>" + esc(r.name) + "</b>, " + esc(r.build) + " build, " + r.n.toLocaleString("en-GB") + " traces, noise sigma " + r.sigma + " (placeholder). Largest |t| " + r.max_abs_t + ": <b>" + (r.verdict === "FAIL" ? "leaks (above 4.5)" : "no leak seen (below 4.5)") + "</b>. Simulated from a model of the RTL, not measured on the board.";
+    }
+    sel.addEventListener("change", draw); onResize(fig, draw); draw();
+  }
+
   /* ---------- boot ---------- */
   var hero = $("#hero-pipe");
   if (hero) new PipeView(hero, B.traces, { id: "hero", auto: true, chain: true, rate: 1.2, label: "Pipeline, from a real trace" });
@@ -695,6 +732,7 @@
   var ax = $("#bug-axi"); if (ax) onVisible(ax, function () { AxiWave(ax); });
   var cp = $("#cpi-fig"); if (cp) onVisible(cp, function () { new CpiStack(cp); });
   var fm = $("#fmax-fig"); if (fm) onVisible(fm, function () { new FmaxChart(fm); });
+  var lk = $("#leak-fig"); if (lk && B.leakage) onVisible(lk, function () { LeakChart(lk); });
   var bp = $("#bp-fig"); if (bp) onVisible(bp, function () { new BpChart(bp); });
   var rc = $("#race-fig"); if (rc) onVisible(rc, function () { new BpRace(rc); });
   var cl = $("#cacheanim"); if (cl) onVisible(cl, function () { CacheAnim(cl); });

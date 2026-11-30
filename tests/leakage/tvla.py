@@ -5,6 +5,7 @@ Gaussian noise, Welch t-test (TVLA, |t| > 4.5), second-order (centred product) t
 Every number and plot is SIMULATED, from a Hamming-distance (toggle count) model of the RTL, not a measurement.
 The noise level is a PLACEHOLDER until the D9-pre / D9c board measurements calibrate it.
 
+MODEL=hd|hw|hdhw selects the power model (default hd).
 usage:
   tvla.py selfcheck                               the attack code's self-checks (planted leak / pure noise)
   tvla.py test <name> <sigma> <n> <build> <target> [seed ...]
@@ -20,30 +21,39 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, "build")
 OUT = os.path.join(HERE, "results")
 THRESH = 4.5
+LAST_DROPPED = 0
 WARMUP = 8                                  # traces dropped at the start of each run (cold caches, predictor)
-COLS = ["pipe_data", "pipe_ctrl", "rf", "bus"]
-WEIGHTS = np.array([1.0, 1.0, 1.0, 1.0], dtype=np.float32)   # placeholder: equal weight per toggle
+COLS = ["pipe_data", "pipe_ctrl", "rf", "bus", "hw_pipe", "hw_rf", "hw_bus"]
+# power models: HD = toggle counts (the brief's model), HW = Hamming weights of the values, HD+HW = both. Equal weight per
+# toggle or per set bit is a PLACEHOLDER (no board calibration yet).
+MODELS = {"hd": np.array([1, 1, 1, 1, 0, 0, 0], dtype=np.float32),
+          "hw": np.array([0, 0, 0, 0, 1, 1, 1], dtype=np.float32),
+          "hdhw": np.ones(7, dtype=np.float32)}
+WEIGHTS = MODELS["hd"]
 LABEL = "simulated, Hamming-distance model"
+LABELS = {"hd": "simulated, Hamming-distance model", "hw": "simulated, Hamming-weight model", "hdhw": "simulated, Hamming-distance + weight model"}
 
 
 def load(path_trace, path_classes):
-    """-> (traces [n, L, 4] uint8, classes [n]); the warm-up traces are dropped; every window must have the same length."""
-    rows, cur = [], None
-    with open(path_trace) as f:
-        for line in f:
-            if line[0] == "T":
-                cur = []
-                rows.append(cur)
-            else:
-                cur.append(line.split())
+    """-> (traces [n, L, 4] uint16, classes [n]); the warm-up traces are dropped; every window must have the same length."""
+    text = open(path_trace).read().replace("T\n", "-1 -1 -1 -1 -1 -1 -1\n")
+    flat = np.fromstring(text, sep=" ", dtype=np.int32).reshape(-1, 7)
+    starts = np.flatnonzero(flat[:, 0] < 0)
     cls = np.array([int(c) for c in open(path_classes).read().strip()], dtype=np.int8)
-    if len(rows) != len(cls):
-        raise SystemExit("%s: %d windows for %d classes" % (path_trace, len(rows), len(cls)))
-    lens = {len(r) for r in rows[WARMUP:]}
-    if len(lens) != 1:
-        raise SystemExit("%s: windows differ in length after warm-up: %s" % (path_trace, sorted(lens)))
-    arr = np.array(rows[WARMUP:], dtype=np.uint8)
-    return arr, cls[WARMUP:]
+    if len(starts) != len(cls):
+        raise SystemExit("%s: %d windows for %d classes" % (path_trace, len(starts), len(cls)))
+    ends = np.append(starts[1:], len(flat))
+    lens = (ends - starts - 1)[WARMUP:]
+    starts, cls = starts[WARMUP:], cls[WARMUP:]
+    # A few windows (about 1 in 64, at a fixed period of the trace index, not related to the class) are 13 cycles longer:
+    # a cache-line refill of the harness's input table lands inside the window. They cannot be aligned by cycle count,
+    # so they are dropped; the number dropped is reported (LAST_DROPPED) and their class mix is checked in the document.
+    L = int(np.bincount(lens).argmax())
+    keep = lens == L
+    global LAST_DROPPED
+    LAST_DROPPED = int((~keep).sum())
+    arr = np.stack([flat[s0 + 1:s0 + 1 + L] for s0 in starts[keep]]).astype(np.uint16)
+    return arr, cls[keep], LAST_DROPPED
 
 
 def welch_t(a, b):
@@ -114,7 +124,7 @@ def t_vs_n(p, cls, steps=24):
 
 # ---------------------------------------------------------------------------- plots
 
-def plot_t(path, t, title, n, sigma, order=1):
+def plot_t(path, t, title, n, sigma, order=1, label=LABEL):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -124,14 +134,14 @@ def plot_t(path, t, title, n, sigma, order=1):
         ax.axhline(s, color="#b03030", lw=0.8, ls="--")
     ax.set_xlabel("cycle in the window")
     ax.set_ylabel("Welch t (clipped at +-60)" if order == 1 else "Welch t")
-    ax.set_title("%s\nN = %d traces, noise sigma = %g (placeholder). %s" % (title, n, sigma, LABEL), fontsize=9)
+    ax.set_title("%s\nN = %d traces, noise sigma = %g (placeholder). %s" % (title, n, sigma, label), fontsize=9)
     ax.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)
 
 
-def plot_heat(path, t, lo, title, n, sigma):
+def plot_heat(path, t, lo, title, n, sigma, label=LABEL):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -141,7 +151,7 @@ def plot_heat(path, t, lo, title, n, sigma):
     fig.colorbar(im, ax=ax, label="|t|")
     ax.set_xlabel("cycle j")
     ax.set_ylabel("cycle i")
-    ax.set_title("%s\nN = %d, sigma = %g (placeholder). %s" % (title, n, sigma, LABEL), fontsize=8)
+    ax.set_title("%s\nN = %d, sigma = %g (placeholder). %s" % (title, n, sigma, label), fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)
@@ -208,31 +218,33 @@ def selfcheck(verbose=True):
 def load_runs(build, target, seeds):
     parts = [load(os.path.join(BUILD, "%s_t%s_s%s.trace" % (build, target, s)),
                   os.path.join(BUILD, "%s_t%s_s%s.classes" % (build, target, s))) for s in seeds]
+    global LAST_DROPPED
+    LAST_DROPPED = sum(p[2] for p in parts)
     L = {p[0].shape[1] for p in parts}
     if len(L) != 1:
         raise SystemExit("runs differ in window length: %s" % sorted(L))
     return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
 
 
-def cmd_test(name, sigma, n, build, target, seeds, noise_seed=1):
+def cmd_test(name, sigma, n, build, target, seeds, model="hd", noise_seed=1):
     os.makedirs(OUT, exist_ok=True)
     tr, cls = load_runs(build, target, seeds)
     n = min(n, len(tr))
     tr, cls = tr[:n], cls[:n]
     rng = np.random.default_rng(noise_seed)
-    p = make_power(tr, sigma, rng)
+    p = make_power(tr, sigma, rng, MODELS[model])
     t, conf = first_order(p, cls)
     i = int(np.abs(t).argmax())
-    res = {"name": name, "build": build, "target": int(target), "n": int(n), "n_fixed": int((cls == 0).sum()),
+    res = {"name": name, "build": build, "target": int("".join(ch for ch in str(target) if ch.isdigit())), "n": int(n), "n_fixed": int((cls == 0).sum()),
            "n_random": int((cls == 1).sum()), "window_cycles": int(p.shape[1]), "sigma": sigma,
            "max_abs_t": float(np.abs(t[np.isfinite(t)]).max()), "at_cycle": i,
            "points_over_4_5": int((np.abs(t) > THRESH).sum()), "confirmed_in_both_halves": conf,
            "verdict": "FAIL (leaks)" if (np.abs(t) > THRESH).any() and conf > 0 else "pass (no leak seen)",
-           "t_vs_n": t_vs_n(p, cls), "label": LABEL}
+           "t_vs_n": t_vs_n(p, cls), "dropped_misaligned": LAST_DROPPED, "model": model, "label": LABELS[model]}
     # which component leaks: the t-test of each toggle-count column alone, noise added at the same sigma
     comp = {}
     for k, cname in enumerate(COLS):
-        w = np.zeros(4, dtype=np.float32); w[k] = 1
+        w = np.zeros(7, dtype=np.float32); w[k] = 1
         pk = make_power(tr, sigma, np.random.default_rng(noise_seed + 10 + k), w)
         tk = welch_t(pk[cls == 0], pk[cls == 1])
         comp[cname] = float(np.abs(tk).max())
@@ -240,28 +252,28 @@ def cmd_test(name, sigma, n, build, target, seeds, noise_seed=1):
     res["mean_power_per_cycle"] = float(p.mean())
     res["signal_std_across_traces_per_cycle"] = float(p.std(0).mean())
     json.dump(res, open(os.path.join(OUT, name + ".json"), "w"), indent=1)
-    plot_t(os.path.join(OUT, name + ".png"), t, name.replace("_", " "), n, sigma)
+    plot_t(os.path.join(OUT, name + ".png"), t, name.replace("_", " "), n, sigma, label=LABELS[model])
     np.save(os.path.join(OUT, name + "_t.npy"), t.astype(np.float32))
     print(json.dumps({k: v for k, v in res.items() if k != "t_vs_n"}))
     return res
 
 
-def cmd_order2(name, sigma, n, build, target, seeds, win=None, noise_seed=2):
+def cmd_order2(name, sigma, n, build, target, seeds, win=None, model="hd", noise_seed=2):
     os.makedirs(OUT, exist_ok=True)
     tr, cls = load_runs(build, target, seeds)
     n = min(n, len(tr))
     tr, cls = tr[:n], cls[:n]
-    p = make_power(tr, sigma, np.random.default_rng(noise_seed))
+    p = make_power(tr, sigma, np.random.default_rng(noise_seed), MODELS[model])
     lo, hi = (0, p.shape[1]) if win is None else win
     t1 = welch_t(p[cls == 0], p[cls == 1])
     t2 = second_order(p, cls, lo, hi)
     i, j = np.unravel_index(np.abs(t2).argmax(), t2.shape)
-    res = {"name": name, "build": build, "target": int(target), "n": int(n), "sigma": sigma, "window": [lo, hi],
+    res = {"name": name, "build": build, "target": int("".join(ch for ch in str(target) if ch.isdigit())), "n": int(n), "sigma": sigma, "window": [lo, hi],
            "first_order_max_abs_t": float(np.abs(t1).max()), "second_order_max_abs_t": float(np.abs(t2).max()),
            "second_order_at": [int(i) + lo, int(j) + lo], "second_order_pairs_over_4_5": int((np.abs(t2) > THRESH).sum()),
-           "label": LABEL}
+           "model": model, "label": LABELS[model]}
     json.dump(res, open(os.path.join(OUT, name + ".json"), "w"), indent=1)
-    plot_heat(os.path.join(OUT, name + ".png"), t2, lo, name.replace("_", " "), n, sigma)
+    plot_heat(os.path.join(OUT, name + ".png"), t2, lo, name.replace("_", " "), n, sigma, LABELS[model])
     print(json.dumps(res))
     return res
 
@@ -274,7 +286,8 @@ if __name__ == "__main__":
         json.dump(r, open(os.path.join(OUT, "selfcheck.json"), "w"), indent=1)
         sys.exit(0 if r["pass"] else 1)
     elif a[0] == "test":
-        cmd_test(a[1], float(a[2]), int(a[3]), a[4], a[5], a[6:])
+        mdl = os.environ.get("MODEL", "hd")
+        cmd_test(a[1], float(a[2]), int(a[3]), a[4], a[5], a[6:], mdl)
     elif a[0] == "order2":
         w = None
-        cmd_order2(a[1], float(a[2]), int(a[3]), a[4], a[5], [a[6]], (int(a[7]), int(a[8])) if len(a) > 8 else None)
+        cmd_order2(a[1], float(a[2]), int(a[3]), a[4], a[5], [a[6]], (int(a[7]), int(a[8])) if len(a) > 8 else None, os.environ.get("MODEL", "hd"))

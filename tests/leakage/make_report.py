@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""make_report.py — run every t-test of doc/leakage_assessment.md on the simulated traces in tests/leakage/build
+(made by run_leak.sh, seed SEED) and write doc/leakage/: one PNG and JSON per result, summary.json, results.md (the
+table the document quotes) and site/data/leakage.json (the t-traces the site section draws).
+
+All of it is SIMULATED (a power model of the RTL's register toggles and weights plus placeholder Gaussian noise).
+
+usage: make_report.py [seed]       (default 20)"""
+import json, os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tvla
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+DOC = os.path.join(ROOT, "doc", "leakage")
+SITE = os.path.join(ROOT, "site", "data", "leakage.json")
+SEED = sys.argv[1] if len(sys.argv) > 1 else "20"
+SIGMA = 5.0            # PLACEHOLDER noise (standard deviation, in toggle/weight units per cycle); calibrate on the board
+SIGMAS = [0, 2, 5, 10, 20, 50, 100]
+
+# (name, label, build, trace target tag, N requested)
+RESULTS = [
+    ("decode_unmasked", "Message decode, unmasked", "unmasked", "1", 4000),
+    ("decode_masked", "Message decode, masked", "masked", "1", 6000),
+    ("decode_broken", "Message decode, broken mask", "broken", "1", 4000),
+    ("decodem_unmasked", "Decode, unmasked, bit-matched classes", "unmasked", "1m", 4000),
+    ("decodem_masked", "Decode, masked, bit-matched classes", "masked", "1m", 6000),
+    ("decodem_broken", "Decode, broken mask, bit-matched classes", "broken", "1m", 4000),
+    ("compare_unmasked", "Re-encryption compare, unmasked", "unmasked", "2", 1000),
+    ("compare_masked", "Re-encryption compare, masked (c' arrives unshared)", "masked", "2", 500),
+    ("compare_shares", "Compare of shares (c' arrives shared)", "masked", "3", 2000),
+    ("compare_isolated", "Compare of shares, shares kept apart (experiment)", "masked", "5", 2000),
+    ("aes_unmasked", "AES-128 first round, Zkne, unmasked", "unmasked", "4", 6000),
+]
+MODELS = ["hd", "hw", "hdhw"]
+
+
+def main():
+    os.makedirs(DOC, exist_ok=True)
+    summary, site = [], {"sigma": SIGMA, "label_note": "simulated; noise placeholder", "results": []}
+    for name, label, build, tgt, n in RESULTS:
+        tr, cls = tvla.load_runs(build, tgt, [SEED])
+        dropped = tvla.LAST_DROPPED
+        n = min(n, len(tr))
+        tr, cls = tr[:n], cls[:n]
+        per_model = {}
+        for model in MODELS:
+            p = tvla.make_power(tr, SIGMA, np.random.default_rng(1), tvla.MODELS[model])
+            t, conf = tvla.first_order(p, cls)
+            fo = {"max_abs_t": float(np.abs(t).max()), "at_cycle": int(np.abs(t).argmax()),
+                  "points_over_4_5": int((np.abs(t) > tvla.THRESH).sum()), "confirmed_in_both_halves": conf}
+            fo["verdict"] = "FAIL" if fo["points_over_4_5"] > 0 and conf > 0 else "pass"
+            fo["t_vs_n"] = tvla.t_vs_n(p, cls)
+            # the same data at other noise levels (HD model: the noise placeholder decides what N is needed)
+            fo["sigma_sweep"] = {}
+            for s in SIGMAS:
+                ps = tvla.make_power(tr, s, np.random.default_rng(3), tvla.MODELS[model])
+                ts = tvla.welch_t(ps[cls == 0], ps[cls == 1])
+                fo["sigma_sweep"][str(s)] = round(float(np.abs(ts).max()), 2)
+            comp = {}
+            for k, c in enumerate(tvla.COLS):
+                w = np.zeros(7, dtype=np.float32); w[k] = 1
+                pk = tvla.make_power(tr, SIGMA, np.random.default_rng(10 + k), w)
+                comp[c] = round(float(np.abs(tvla.welch_t(pk[cls == 0], pk[cls == 1])).max()), 1)
+            fo["max_abs_t_by_column"] = comp
+            per_model[model] = fo
+            tvla.plot_t(os.path.join(DOC, "%s_%s.png" % (name, model)), t, "%s (%s)" % (label, build), n, SIGMA, label=tvla.LABELS[model])
+            if model in ("hd", "hw"):
+                step = 1 if t.size <= 700 else 3
+                site["results"].append({"id": "%s_%s" % (name, model), "name": label, "build": build, "model": model,
+                                        "n": int(n), "sigma": SIGMA, "window": int(t.size), "step": step,
+                                        "t": [round(float(x), 1) for x in np.clip(t, -60, 60)[::step]],
+                                        "max_abs_t": round(fo["max_abs_t"], 1), "verdict": fo["verdict"],
+                                        "tn": [[k, round(v, 1)] for k, v in fo["t_vs_n"]]})
+        rec = {"name": name, "label": label, "build": build, "trace_target": tgt, "n": int(n), "n_fixed": int((cls == 0).sum()),
+               "n_random": int((cls == 1).sum()), "window_cycles": int(tr.shape[1]), "sigma": SIGMA, "seed": SEED,
+               "dropped_misaligned": dropped, "models": per_model}
+        summary.append(rec)
+        json.dump(rec, open(os.path.join(DOC, name + ".json"), "w"), indent=1)
+        print(name, n, {m: (round(per_model[m]["max_abs_t"], 1), per_model[m]["verdict"]) for m in MODELS}, flush=True)
+    json.dump(summary, open(os.path.join(DOC, "summary.json"), "w"), indent=1)
+    # second order on the masked decode, small N: the HW (value) model, where first order passes if the shares are not combined
+    # in a value, and the HD model; the window is the first coefficient's decode
+    so = []
+    tr, cls = tvla.load_runs("masked", "1", [SEED])
+    n2, lo, hi = 2000, 0, 1500
+    tr, cls = tr[:n2], cls[:n2]
+    for model in ("hw", "hd"):
+        p = tvla.make_power(tr, SIGMA, np.random.default_rng(2), tvla.MODELS[model])
+        t1 = tvla.welch_t(p[cls == 0], p[cls == 1])
+        t2 = tvla.second_order(p, cls, lo, hi)
+        i, j = np.unravel_index(np.abs(t2).argmax(), t2.shape)
+        rec = {"name": "order2_decode_masked_" + model, "build": "masked", "model": model, "n": n2, "window": [lo, hi], "sigma": SIGMA,
+               "first_order_max_abs_t_in_window": round(float(np.abs(t1[lo:hi]).max()), 2),
+               "second_order_max_abs_t": round(float(np.abs(t2).max()), 2), "second_order_at": [int(i) + lo, int(j) + lo],
+               "pairs_tested": int(t2.shape[0] * (t2.shape[0] - 1) // 2), "pairs_over_4_5": int((np.abs(t2) > tvla.THRESH).sum()),
+               "label": tvla.LABELS[model]}
+        so.append(rec)
+        tvla.plot_heat(os.path.join(DOC, rec["name"] + ".png"), t2, lo, "Masked decode, second order (centred product)", n2, SIGMA, tvla.LABELS[model])
+        print(rec["name"], rec["first_order_max_abs_t_in_window"], rec["second_order_max_abs_t"], flush=True)
+    json.dump(so, open(os.path.join(DOC, "second_order.json"), "w"), indent=1)
+    json.dump(tvla.selfcheck(verbose=False), open(os.path.join(DOC, "selfcheck.json"), "w"), indent=1)
+    with open(os.path.join(DOC, "results.md"), "w") as f:
+        f.write("| Result | Build | N (fixed / random) | cycles | HD model max abs t | HW model max abs t | HD+HW model max abs t |\n|---|---|---|---|---|---|---|\n")
+        for r in summary:
+            m = r["models"]
+            cell = lambda k: "%.1f (%s)" % (m[k]["max_abs_t"], m[k]["verdict"])
+            f.write("| %s | %s | %d (%d / %d) | %d | %s | %s | %s |\n" % (r["label"], r["build"], r["n"], r["n_fixed"], r["n_random"],
+                                                                          r["window_cycles"], cell("hd"), cell("hw"), cell("hdhw")))
+    os.makedirs(os.path.dirname(SITE), exist_ok=True)
+    json.dump(site, open(SITE, "w"), separators=(",", ":"))
+    print("wrote", DOC)
+
+
+if __name__ == "__main__":
+    main()

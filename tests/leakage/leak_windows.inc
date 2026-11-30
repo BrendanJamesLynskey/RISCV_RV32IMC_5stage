@@ -130,6 +130,65 @@ void leak_compare_shared_window(void)
     sh_t hi = { acc.a >> sh, acc.b >> sh };
     acc = sec_and(acc, hi, prng_next(&leak_rng));
   }
-  leak_sink[0] = (acc.a ^ acc.b) & 1;
+  leak_sink[0] = acc.a;                              /* the two shares of the result are stored, not recombined: the */
+  leak_sink[1] = acc.b;                              /* recombination is compare_masked's designed UNMASK POINT */
+}
+#endif
+
+#ifdef KEM_MASKED
+/* ---- EXPERIMENT (not part of the masked Decaps): the same compare with the two shares of every value kept
+   apart in time. The finding of the assessment is that this pipeline writes the two shares of a value in
+   consecutive cycles (EX/MEM/WB registers, register-file write wire), so the toggle count between them is their
+   XOR, the unmasked value. ISO() writes a constant 0 through the pipeline between the two shares, so no stage
+   register sees share a followed by share b. Whether that is enough is what target 5 measures; it is a
+   software stand-in for a share-isolating instruction, and it costs the extra instructions counted in the
+   document. The loop is the shared compare of leak_compare_shared_window with ISO() between share writes. */
+#define ISO() do { uint32_t z_; __asm__ volatile ("li %0, 0" : "=r" (z_)); } while (0)
+
+static sh_t sec_and_iso(sh_t x, sh_t y, uint32_t r)
+{
+  uint32_t t = r ^ (x.a & y.b);
+  HOLD(t);
+  t ^= x.b & y.a;
+  HOLD(t);
+  uint32_t za = (x.a & y.a) ^ t;
+  HOLD(za);
+  ISO();
+  uint32_t rr = r;
+  HOLD(rr);
+  uint32_t zb = (x.b & y.b) ^ rr;
+  HOLD(zb);
+  ISO();
+  sh_t z = { za, zb };
+  return z;
+}
+
+__attribute__((noinline))
+void leak_compare_isolated_window(void)
+{
+  sh_t acc = { 0xFFFFFFFFu, 0 };
+  for (unsigned i = 0; i < LEAK_CMPW; i++) {
+    uint32_t ea = ~(leak_c2a[i] ^ ld32(leak_c + 4 * i));
+    HOLD(ea);
+    ISO();
+    uint32_t eb = leak_c2b[i];
+    HOLD(eb);
+    ISO();
+    sh_t e = { ea, eb };
+    acc = sec_and_iso(acc, e, prng_next(&leak_rng));
+  }
+  for (unsigned sh = 16; sh >= 1; sh >>= 1) {
+    uint32_t ha = acc.a >> sh;
+    HOLD(ha);
+    ISO();
+    uint32_t hb = acc.b >> sh;
+    HOLD(hb);
+    ISO();
+    sh_t hi = { ha, hb };
+    acc = sec_and_iso(acc, hi, prng_next(&leak_rng));
+  }
+  leak_sink[0] = acc.a;
+  ISO();
+  leak_sink[1] = acc.b;
 }
 #endif

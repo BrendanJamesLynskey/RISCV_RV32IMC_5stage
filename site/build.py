@@ -96,10 +96,16 @@ FACTS = {
     "kill": ("104 of 108", "doc/verification/03-cocotb-pyuvm.md", "104 of 108 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
-    "kemmasked": ("2,222,981 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
-    "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
+    "kemmasked": ("2,222,757 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |"),
+    "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |"),
     "maskcost": ("29.4%", "doc/masked_mlkem.md", "+29.4% (1.29x)"),
     "maskwords": ("8,837", "doc/masked_mlkem.md", "**8,837**"),
+    "tvlaun": ("82.7", "doc/leakage_assessment.md", "| 93 | 82.7 (FAIL) |"),
+    "tvlabr": ("25.7", "doc/leakage_assessment.md", "| 163 | 25.7 (FAIL) |"),
+    "tvlamk": ("18.8", "doc/leakage_assessment.md", "| 2999 | 18.8 (FAIL) |"),
+    "tvlash": ("199.3", "doc/leakage_assessment.md", "| 1803 | 199.3 (FAIL) |"),
+    "tvlama": ("3.9", "doc/leakage_assessment.md", "| 3799 | 3.9 (pass) |"),
+    "tvlasa": ("3.5", "doc/leakage_assessment.md", "| 3527 | 3.5 (pass) |"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]
@@ -372,7 +378,7 @@ def commit():
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
-            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "repo": REPO_URL}
+            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "leakage": json.load(open(os.path.join(SITE, "data", "leakage.json"))), "repo": REPO_URL}
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)

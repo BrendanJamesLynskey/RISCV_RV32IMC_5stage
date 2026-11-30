@@ -1,0 +1,20 @@
+{
+ "planted_first_order_max_t": 8.178560852918809,
+ "planted_first_order_at": 77,
+ "noise_only_exceedances_in_40000_points": 0,
+ "second_order_planted_first_order_max_t": 2.819683205077227,
+ "second_order_planted_second_order_max_t": 25.7106876373291,
+ "second_order_planted_at": [
+  50,
+  120
+ ],
+ "second_order_noise_max_t": 3.8616483211517334,
+ "pass": true,
+ "checks": {
+  "planted first-order leak found, only there": true,
+  "pure noise gives no detection": true,
+  "planted second-order leak: not seen at first order, found at second order at the planted pair": true,
+  "second order on pure noise: no detection": true,
+  "flat window: no division by zero": true
+ }
+}

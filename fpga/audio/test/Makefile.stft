@@ -1,0 +1,36 @@
+# cocotb benches of the STFT demo's blocks (Icarus):
+#   make -f Makefile.stft T=cmap     the colour map          (rtl/board/stft_cmap.v)
+#   make -f Makefile.stft T=wf       the column buffer, text RAM and USB stream (rtl/board/stft_wf.v)
+#   make -f Makefile.stft T=tone     the on-chip tone source (fpga/audio/rtl/tone_src.v, bit-exact against tone_model.py)
+#   make -f Makefile.stft T=audio    the ring, clip counter and click marker (rtl/board/stft_audio.v)
+# fpga/audio/test/run_stft_cocotb.sh runs all four.
+T ?= cmap
+TOPLEVEL_LANG = verilog
+ROOT := $(abspath $(PWD)/../../..)
+ifeq ($(T),cmap)
+  VERILOG_SOURCES = $(ROOT)/rtl/board/stft_cmap.v
+  TOPLEVEL = stft_cmap
+  COCOTB_TEST_MODULES = test_stft_cmap
+endif
+ifeq ($(T),wf)
+  VERILOG_SOURCES = $(ROOT)/rtl/board/stft_wf.v
+  TOPLEVEL = stft_wf
+  COCOTB_TEST_MODULES = test_stft_wf
+  COMPILE_ARGS += -Pstft_wf.STREAM_DIV=7
+endif
+ifeq ($(T),tone)
+  VERILOG_SOURCES = $(ROOT)/fpga/audio/rtl/tone_src.v $(ROOT)/fpga/audio/rtl/tone_rom.v
+  TOPLEVEL = tone_src
+  COCOTB_TEST_MODULES = test_tone_src
+endif
+ifeq ($(T),audio)
+  VERILOG_SOURCES = $(ROOT)/rtl/board/stft_audio.v $(wildcard $(ROOT)/fpga/audio/rtl/*.v)
+  TOPLEVEL = stft_audio
+  COCOTB_TEST_MODULES = test_stft_audio
+  COMPILE_ARGS += -Pstft_audio.WAKE=400
+endif
+COMPILE_ARGS += -g2005
+SIM ?= icarus
+SIM_BUILD = sim_build_stft_$(T)
+export PYTHONPATH := $(PWD)/../model:$(ROOT)/board:$(PWD):$(PYTHONPATH)
+include $(shell cocotb-config --makefiles)/Makefile.sim

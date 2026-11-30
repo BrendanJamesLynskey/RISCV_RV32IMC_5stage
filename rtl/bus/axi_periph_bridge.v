@@ -25,7 +25,11 @@ module axi_periph_bridge (
   output reg  [7:0]  sec_addr, output reg sec_rd, output reg sec_wr,
   output reg  [31:0] sec_wdata, input wire [31:0] sec_rdata,
   // Dashboard text registers (write only; reads return 0): 0x2000_0400
-  output reg  [7:0]  dash_addr, output reg dash_wr, output reg [31:0] dash_wdata
+  output reg  [7:0]  dash_addr, output reg dash_wr, output reg [31:0] dash_wdata,
+  // Extension slots 5, 6 and 7 (0x2000_0500, 0600, 0700): one generic bus, x_slot says which. Unused (x_rdata
+  // left unconnected) in the builds that have no extra peripherals. Reads are combinational, as the others.
+  output reg  [2:0]  x_slot, output reg [7:0] x_addr, output reg x_rd, output reg x_wr,
+  output reg  [31:0] x_wdata, input wire [31:0] x_rdata
 );
 
   function [2:0] psel;
@@ -37,6 +41,9 @@ module axi_periph_bridge (
         4'h2: psel = 3'd2;
         4'h3: psel = 3'd3;
         4'h4: psel = 3'd4;
+        4'h5: psel = 3'd5;
+        4'h6: psel = 3'd6;
+        4'h7: psel = 3'd7;
         default: psel = 3'd0;
       endcase
     end
@@ -55,7 +62,7 @@ module axi_periph_bridge (
     else case (rfsm)
       RI: if (arvalid) begin rar <= araddr; rfsm <= RA; end
       RA: begin
-        case (psel(rar)) 3'd0: rdr<=gpio_rdata; 3'd1: rdr<=uart_rdata; 3'd2: rdr<=timer_rdata; 3'd3: rdr<=sec_rdata; default: rdr<=0; endcase
+        case (psel(rar)) 3'd0: rdr<=gpio_rdata; 3'd1: rdr<=uart_rdata; 3'd2: rdr<=timer_rdata; 3'd3: rdr<=sec_rdata; 3'd5, 3'd6, 3'd7: rdr<=x_rdata; default: rdr<=0; endcase
         rfsm <= RR;
       end
       RR: if (rready) rfsm <= RI;
@@ -86,14 +93,15 @@ module axi_periph_bridge (
     gpio_rd=0; uart_rd=0; timer_rd=0; sec_rd=0;
     gpio_wr=0; uart_wr=0; timer_wr=0; sec_wr=0; dash_wr=0; dash_addr=8'd0; dash_wdata=wdr;
     gpio_wdata=wdr; uart_wdata=wdr; timer_wdata=wdr; sec_wdata=wdr;
+    x_rd=0; x_wr=0; x_wdata=wdr; x_slot=3'd0; x_addr=rar[7:0];
 
     gpio_addr=rar[7:0]; uart_addr=rar[7:0]; timer_addr=rar[7:0]; sec_addr=rar[7:0];
 
-    if (rfsm==RA) case(psel(rar)) 3'd0:gpio_rd=1; 3'd1:uart_rd=1; 3'd2:timer_rd=1; 3'd3:sec_rd=1; default:; endcase
+    if (rfsm==RA) case(psel(rar)) 3'd0:gpio_rd=1; 3'd1:uart_rd=1; 3'd2:timer_rd=1; 3'd3:sec_rd=1; 3'd5, 3'd6, 3'd7: begin x_rd=1; x_slot=psel(rar); end default:; endcase
 
     if (wfsm==WA) begin
       gpio_addr=war[7:0]; uart_addr=war[7:0]; timer_addr=war[7:0]; sec_addr=war[7:0]; dash_addr=war[7:0];
-      case(psel(war)) 3'd0:gpio_wr=1; 3'd1:uart_wr=1; 3'd2:timer_wr=1; 3'd3:sec_wr=1; 3'd4:dash_wr=1; default:; endcase
+      case(psel(war)) 3'd0:gpio_wr=1; 3'd1:uart_wr=1; 3'd2:timer_wr=1; 3'd3:sec_wr=1; 3'd4:dash_wr=1; 3'd5, 3'd6, 3'd7: begin x_wr=1; x_slot=psel(war); x_addr=war[7:0]; end default:; endcase
     end
   end
 

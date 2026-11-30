@@ -151,6 +151,9 @@ RISCV_RV32IMC_5stage/
 │   └── tb/                           # UART monitor and RX feeder for the testbench
 ├── fpga/kem/                         # ML-KEM-512 key exchange over the UART: board program, host.py, UART-driving testbench (see doc/kem_demo.md)
 ├── fpga/vsensor/                     # On-die delay-line supply sensor, ring-oscillator cross-check, load-step bench, capture buffer, UART readout, host script (see doc/vsensor.md)
+├── board/stft_viewer.py, stft_frame_check.py, stft_frames.py, audio_bench.py   # STFT demo: live USB viewer, frame checker for the capture chain, stream decoder, UMC22 audio test bench (see doc/stft_demo.md)
+├── board/sw/stft.c, stft_kernel.h, cqt.h   # STFT demo firmware (plain and Xbrvdsp kernels, CQT)
+├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
@@ -174,6 +177,7 @@ RISCV_RV32IMC_5stage/
 │   ├── kem_demo.md                   # ML-KEM-512 key exchange between the board and a laptop over the UART: the protocol, why it is framed, the cycles (simulation), the run on the board
 │   ├── vsensor.md                    # On-die supply sensor and load-step bench (phase 1: built and simulated, no board): design, timing exceptions, power per load level, what is not measured
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)
+│   ├── stft_demo.md                  # Real-time STFT and constant-Q spectrogram of the PDM microphone: requirements, 512-point FFT plain vs Xbrvdsp, 720p VGA waterfall, USB viewer, on-chip test tone, checks, board procedure
 │   ├── performance_counters.md       # Zicntr (64-bit cycle/instret and aliases); the Zihpm event counters and the live dashboard
 │   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon

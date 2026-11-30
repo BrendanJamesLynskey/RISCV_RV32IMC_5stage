@@ -18,3 +18,8 @@ fpga/audio/test/__pycache__/
 fpga/audio/model/__pycache__/
 tests/leakage/build/
 build_mut/
+fpga/audio/fw/build_stft*/
+fpga/audio/test/build_e2e/
+fpga/audio/test/sim_build_stft_*/
+fpga/audio/test/results.xml
+fpga/audio/test/__pycache__/

@@ -31,7 +31,13 @@ module brv32p_soc #(
   // The core's performance counters, for the board's hardware dashboard
   output wire [479:0] perf_cnt,
   // Secure-boot status from the fuse block: 0 running, 1 booted, 2 refused (red LED)
-  output wire [1:0]  boot_status
+  output wire [1:0]  boot_status,
+  // Extension peripheral bus (bridge slots 5-7, 0x2000_0500..0x2000_07FF), for the board's own blocks (STFT demo)
+  output wire [2:0]  x_slot,
+  output wire [7:0]  x_addr,
+  output wire        x_rd, x_wr,
+  output wire [31:0] x_wdata,
+  input  wire [31:0] x_rdata
 );
 
   // ── Core <-> Cache signals ─────────────────────────────────────────────
@@ -219,6 +225,7 @@ module brv32p_soc #(
     .timer_addr(timer_addr), .timer_rd(timer_rd), .timer_wr(timer_wr),
     .timer_wdata(timer_wdata_b), .timer_rdata(timer_rdata_b),
     .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
+    .x_slot(x_slot), .x_addr(x_addr), .x_rd(x_rd), .x_wr(x_wr), .x_wdata(x_wdata), .x_rdata(x_rdata),
     .sec_addr(sec_addr), .sec_rd(sec_rd), .sec_wr(sec_wr),
     .sec_wdata(sec_wdata_b), .sec_rdata(sec_rdata_b)
   );

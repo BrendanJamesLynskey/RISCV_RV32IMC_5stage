@@ -30,6 +30,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     page.on("console", (m) => { if (m.type() === "error") bad(tag + " console: " + m.text()); });
     page.on("pageerror", (e) => bad(tag + " page error: " + e.message));
     await page.goto(base, { waitUntil: "load" });
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo({ top: 0, behavior: "instant" }); });
     await wait(500);
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);

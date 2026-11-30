@@ -726,7 +726,9 @@
     if (!t) return;
     openAncestors(t);
     // the drawer's figures draw when it opens; scroll once the layout has settled
-    requestAnimationFrame(function () { requestAnimationFrame(function () { t.scrollIntoView(); }); });
+    var go = function () { t.scrollIntoView({ behavior: "instant", block: "start" }); };
+    requestAnimationFrame(function () { requestAnimationFrame(go); });
+    setTimeout(go, 600); // figures above the target draw as they come into range and shift the layout
   }
   window.addEventListener("hashchange", goHash);
   document.addEventListener("click", function (e) {

@@ -15,6 +15,7 @@ from the repo.
 | `check.js` | puppeteer: axe (serious and critical), no horizontal scroll, no console errors, every animation plays, steps and resets, reduced motion does not autoplay, optional `--links` HEAD check |
 | `branch_stream.py`, `bp_model.py`, `data/bp_stream.json` | the predictor race: the first 1,500 conditional branches in `directed-dsp_agu`'s commit log, and a functional model of the five `BP_KIND` predictors whose totals the page re-checks |
 | `cache_stream.py`, `data/cache_stream.json` | the cache-line animation: a 400-fetch window of the DSP benchmark's instruction-fetch log (`+cachelog=`), with each access classified by `tests/bench/cache_model.py` for 1, 2 and 4 ways |
+| `data/leakage.json` | the t-traces and largest-|t|-against-N curves of the simulated leakage assessment (written by `tests/leakage/make_report.py`; the chart in the Security section draws them) |
 | `coverage.py`, `data/coverage.json` | forwarding source x operand x other stall cause, counted over every ISA-suite `+pipe=` trace |
 | `bugs.py`, `bugs/`, `data/bug_*.json` | "Bugs the verification found": the same program on the core before and after each fix (the pre-fix RTL is taken from git history into a scratch tree), and the AXI write seen by a plain slave. Run by hand; the JSON is committed |
 | `data/linux_boot_excerpt.txt` | nine lines of the QEMU model's Linux boot log (the build host name is removed) |

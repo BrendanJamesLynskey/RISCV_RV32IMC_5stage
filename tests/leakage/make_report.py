@@ -43,6 +43,8 @@ def main():
     os.makedirs(DOC, exist_ok=True)
     summary, site = [], {"sigma": SIGMA, "label_note": "simulated; noise placeholder", "results": []}
     for name, label, build, tgt, n, *sd in RESULTS:
+        if not os.path.exists(os.path.join(tvla.BUILD, "%s_t%s_s%s.trace" % (build, tgt, sd[0] if sd else SEED))):
+            print("skipped (no trace):", name); continue
         tr, cls = tvla.load_runs(build, tgt, [sd[0] if sd else SEED])
         dropped = tvla.LAST_DROPPED
         n = min(n, len(tr))

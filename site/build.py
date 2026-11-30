@@ -95,6 +95,11 @@ FACTS = {
     "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
     "maskcost": ("29.4%", "doc/masked_mlkem.md", "+29.4% (1.29x)"),
     "maskwords": ("8,837", "doc/masked_mlkem.md", "**8,837**"),
+    "tvlaun": ("75.3", "doc/leakage_assessment.md", "| 93 | 75.3 (FAIL) |"),
+    "tvlabr": ("32.8", "doc/leakage_assessment.md", "| 115 | 32.8 (FAIL) |"),
+    "tvlamk": ("26.6", "doc/leakage_assessment.md", "| 3065 | 26.6 (FAIL) |"),
+    "tvlash": ("196.6", "doc/leakage_assessment.md", "| 1806 | 196.6 (FAIL) |"),
+    "tvlais": ("4.9", "doc/leakage_assessment.md", "| 3814 | 4.9 (pass) |"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]

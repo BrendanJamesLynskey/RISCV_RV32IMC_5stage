@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr).
+"""Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr, and A on request).
 
-Usage: gen_random.py <seed> [blocks] > test.S
+Usage: gen_random.py <seed> [blocks] [amo] > test.S
 
 A small generator of our own (riscv-dv's pygen does not target a core with a
 bare trap environment like this one, and needs a Python 3 stack that is not
@@ -15,6 +15,9 @@ each of one category, chosen with weights:
   rvc      explicit compressed instructions, branches into and out of 16-bit code
   csr      csrrw/csrrs/csrrc (and the immediate forms) on mscratch
   trap     ecall, ebreak, a misaligned load, an illegal word: the handler skips the instruction
+  amo      (only with the third argument "amo"; the seeds without it are unchanged) LR/SC pairs,
+           failing SCs, every AMO operation with the register forms, AMOs next to loads, stores and
+           dependent instructions, misaligned A accesses; needs rv32imac on both sides
 
 Every program ends by writing 1 to tohost (RVTEST_PASS). Control flow is
 forward-only apart from loops with a dedicated counter, so every program stops.
@@ -37,7 +40,10 @@ BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks):
+    def __init__(self, seed, blocks, amo=False):
+        self.amo = amo
+        if amo:
+            self.CATS = self.CATS + [("amo", 4)]
         self.r = random.Random(seed)
         self.blocks = blocks
         self.n = 0
@@ -52,6 +58,13 @@ class Gen:
 
     def reg(self):
         return f"x{self.r.choice(POOL)}"
+
+    def regx(self, *excl):
+        """A pool register that is not one of excl"""
+        while True:
+            x = self.reg()
+            if x not in excl:
+                return x
 
     def creg(self):
         return f"x{self.r.choice(CPOOL)}"
@@ -211,6 +224,71 @@ class Gen:
         self.e(".option pop")
         self.e(f"add {self.reg()}, {self.reg()}, {self.reg()}")
 
+    AMO_OPS = ["amoswap.w", "amoadd.w", "amoxor.w", "amoand.w", "amoor.w", "amomin.w", "amomax.w", "amominu.w", "amomaxu.w"]
+    AQRL = ["", "", "", ".aq", ".rl", ".aqrl"]
+
+    def aword(self):
+        return self.r.randrange(0, BUF_WORDS * 4, 4)
+
+    def b_amo(self):
+        """A-extension traffic. An LR is always closed by an SC in the same block, and nothing that
+        can trap sits between them, so the reservation is clear at the end of every block (the core
+        clears it on a trap and Spike does not; the generator avoids depending on that)."""
+        for _ in range(self.r.randint(2, 5)):
+            k = self.r.random()
+            p = self.reg()
+            self.e(f"addi {p}, x8, {self.aword()}")
+            if k < 0.45:                                       # an AMO, register forms and neighbours
+                op = self.r.choice(self.AMO_OPS) + self.r.choice(self.AQRL)
+                rd = self.r.choice([self.reg(), self.reg(), "x0", p])
+                rs2 = self.r.choice([self.reg(), rd if rd != "x0" else self.reg(), p])
+                f = self.r.random()
+                if f < 0.25:
+                    self.e(f"sw {self.reg()}, {self.aword()}(x8)")          # store, maybe to the same word, just before
+                elif f < 0.4:
+                    self.e(f"lw {self.regx(p)}, {self.aword()}(x8)")        # a load whose result a later instruction may use
+                self.e(f"{op} {rd}, {rs2}, ({p})")
+                g = self.r.random()
+                if rd == p:
+                    pass                                                    # p now holds the old data, not an address
+                elif g < 0.35:
+                    self.e(f"add {self.reg()}, {rd}, {self.reg()}")         # dependent use right after
+                elif g < 0.5:
+                    self.e(f"lw {self.reg()}, 0({p})")                      # load of the word just written
+                elif g < 0.6:
+                    self.e(f"sw {rd}, {self.aword()}(x8)")                  # result as store data
+                elif g < 0.7:
+                    self.e("c.nop")                                         # a 16-bit instruction: the next 32-bit one straddles
+            elif k < 0.8:                                      # an LR/SC pair, with ALU work between or none
+                q = p
+                if self.r.random() < 0.3:                       # SC to another word: fails
+                    q = self.regx(p)
+                    self.e(f"addi {q}, x8, {self.aword()}")
+                keep = (p, q)                                   # the pointers must survive until the SC
+                rd, rs, rr = self.regx(*keep), self.regx(*keep), self.reg()
+                self.e(f"lr.w{self.r.choice(self.AQRL)} {rd}, ({p})")
+                if self.r.random() < 0.7:
+                    self.e(f"{self.r.choice(['add', 'xor', 'sub', 'or'])} {rs}, {rd}, {self.reg()}")
+                if self.r.random() < 0.25:
+                    self.e(f"{self.r.choice(self.AMO_OPS)} {self.regx(*keep)}, {self.reg()}, ({p})")   # an AMO in between
+                self.e(f"sc.w{self.r.choice(self.AQRL)} {rr}, {rs}, ({q})")
+                if self.r.random() < 0.5:
+                    self.e(f"add {self.reg()}, {rr}, {self.reg()}")         # use of the SC result
+            elif k < 0.9:                                      # an SC with no reservation (every LR is closed): fails
+                self.e(f"sc.w {self.reg()}, {self.reg()}, ({p})")
+            else:                                              # a misaligned A access: traps, the handler skips it
+                self.e(".option push")
+                self.e(".option norvc")
+                self.e(f"addi {p}, x8, {self.aword() + self.r.choice([1, 2, 3])}")
+                form = self.r.random()
+                if form < 0.3:
+                    self.e(f"lr.w {self.reg()}, ({p})")
+                elif form < 0.5:
+                    self.e(f"sc.w {self.reg()}, {self.reg()}, ({p})")
+                else:
+                    self.e(f"{self.r.choice(self.AMO_OPS)} {self.reg()}, {self.reg()}, ({p})")
+                self.e(".option pop")
+
     CATS = [("arith", 4), ("chain", 3), ("mem", 4), ("branch", 3), ("rvc", 3), ("csr", 1), ("trap", 1)]
 
     def program(self):
@@ -250,4 +328,4 @@ class Gen:
 if __name__ == "__main__":
     seed = int(sys.argv[1])
     blocks = int(sys.argv[2]) if len(sys.argv) > 2 else 60
-    sys.stdout.write(Gen(seed, blocks).program())
+    sys.stdout.write(Gen(seed, blocks, len(sys.argv) > 3 and sys.argv[3] == "amo").program())

@@ -79,6 +79,7 @@ SRAM = 32; caches as before. Section 9 gives the figures from Vivado.
 | SW9 | view: 0 STFT, 1 CQT |
 | SW10 | echo the CIC output to the audio jack (capped PWM, -12 dBFS at most) |
 | SW11 | a click marker to the audio jack: 32 samples of ~4.9 kHz after a sample over the threshold (default 8192) |
+| SW13 | video-path check: eight colour bars instead of the picture (the stream and the readouts go on) |
 
 LEDs: a level bar of the peak. The four right-hand 7-segment digits: the peak frequency in Hz (decimal).
 
@@ -208,11 +209,11 @@ CQT against the float reference (bins within 40 dB of the peak): worst level err
 on single tones; peak frequency within 1.7 % (1 kHz and 3 kHz tones: the parabola on a 6 % wide bin).
 
 **Vivado, one bitstream** (`scripts/vivado_board.tcl ... STFT=1`; Vivado 2025.2, xc7a100t, route_design, still-air power
-settings; `build/stft/`): setup WNS **+0.485 ns**, hold WNS **+0.036 ns**, no failing endpoints (50 MHz core clock, 74.25 MHz
-pixel clock, the clock groups of the board build unchanged); **14,076 LUTs (22 %)**; **51 of 135 block-RAM tiles (38 %)**
+settings; `build/stft/`): setup WNS **+1.160 ns**, hold WNS **+0.040 ns**, no failing endpoints (50 MHz core clock, 74.25 MHz
+pixel clock, the clock groups of the board build unchanged); **14,087 LUTs (22 %)**; **51 of 135 block-RAM tiles (38 %)**
 (48 RAMB36: the 32 of the SRAM and 16 of the waterfall, plus 6 RAMB18: ring, text, caches); 17 DSP48; total on-chip power
-0.446 W, junction 46 C at 40 C ambient in still air. R11 and R12 are met. *This bitstream was built before the simulations
-below finished; if the firmware changed afterwards, the section says so.*
+0.447 W, junction 46 C at 40 C ambient in still air. R11 and R12 are met. This is the second bitstream (30 Nov, 20:29), built after the simulations below passed, from the firmware they tested
+(plus the SW13 test pattern, which the whole-chain run covers); the first, built before any simulation, is superseded.
 
 ### Simulation results (30 Nov 2026, Verilator 5.020 for the core and the whole chain, Icarus 12 for the block benches)
 

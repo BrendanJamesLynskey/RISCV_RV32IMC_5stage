@@ -167,3 +167,21 @@ table.req th[scope=row]{white-space:nowrap}
 @media (max-width:600px){table.req{min-width:560px}}
 
 .nchart{width:100%;max-width:640px;height:auto;display:block;margin:8px 0}.nlegend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}.nl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+
+/* drawers: details.dr and the older details blocks share one marker; no glow, one border colour */
+summary{list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 2px}
+details[open]>summary::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){summary::before{transition:none}}
+summary:hover::before{border-color:var(--fg)}
+summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details.dr{background:var(--bg2)}
+details.dr>.tw{margin-top:0}
+details.dr details{background:var(--bg)}
+.dr-n{font-weight:400;font-size:14px;color:var(--mut)}
+.dr .bug{border-top:0;padding-top:0}
+.dr-ctl{display:flex;gap:8px;margin:14px 0 0}
+.dr-ctl button{font-size:14px}
+@media print{.dr-ctl{display:none}}

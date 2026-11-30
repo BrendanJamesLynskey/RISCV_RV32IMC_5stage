@@ -328,10 +328,16 @@ def spec_html():
         counts[r[3]] = counts.get(r[3], 0) + 1
     out = []
     for head, rows in groups:
-        h = [f"<h3>{html_escape(head)}</h3><div class=\"tw\" tabindex=\"0\" role=\"region\" aria-label=\"{html_escape(head)} requirements, scrolls sideways\"><table class=\"req\"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>"]
+        gc = {}
+        for r in rows:
+            k = "met" if cls[r[3]] == "met" else cls[r[3]]
+            gc[k] = gc.get(k, 0) + 1
+        gsum = ", ".join(f"{gc[k]} {lab}" for k, lab in (("met", "met"), ("part", "partly met"), ("not", "not met"), ("pend", "pending")) if k in gc)
+        gid = "spec-" + re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")
+        h = [f'<details class="dr" id="{gid}"><summary>{html_escape(head)} <span class="dr-n">{len(rows)} requirements: {gsum}</span></summary><div class="tw" tabindex="0" role="region" aria-label="{html_escape(head)} requirements, scrolls sideways"><table class="req"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>']
         for r in rows:
             h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]}</th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
-        h.append("</tbody></table></div>")
+        h.append("</tbody></table></div></details>")
         out.append("".join(h))
     tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th></tr></thead><tbody>']
     ev = {"covered": 0, "pending": 0, "notcov": 0}

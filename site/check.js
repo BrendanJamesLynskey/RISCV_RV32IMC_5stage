@@ -64,6 +64,81 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.screenshot({ path: `${SHOTS}/${tag}-top.png` });
     await page.close();
   }
+  /* drawers: closed screenshots, then every drawer open: each figure sized and filled, no sideways scroll,
+     deep links open their drawers */
+  for (const [w, hgt] of [[390, 844], [1280, 900]]) {
+    const tag = `drawers-${w}`;
+    const page = await browser.newPage(); await page.setViewport({ width: w, height: hgt });
+    await page.setRequestInterception(true);
+    page.on("request", (rq) => rq.url().startsWith(base) || rq.url().startsWith("data:") ? rq.continue() : (bad(tag + " external request blocked: " + rq.url()), rq.abort()));
+    page.on("console", (m) => { if (m.type() === "error") bad(tag + " console: " + m.text()); });
+    page.on("pageerror", (e) => bad(tag + " page error: " + e.message));
+    await page.goto(base, { waitUntil: "load" }); await wait(400);
+    const nd = await page.$$eval("details.dr", (d) => d.length);
+    if (nd < 30) bad(`${tag} expected at least 30 drawers, found ${nd}`);
+    const openAtLoad = await page.$$eval("details.dr[open]", (d) => d.map((x) => x.id));
+    console.log(`  ${tag}: ${nd} drawers, open at load: ${openAtLoad.join(", ")}`);
+    for (const id of ["checked", "spec"]) {
+      const c = await page.$$eval(`#${id} .dr-ctl button`, (b) => b.map((x) => x.textContent));
+      if (c.join("|") !== "Expand all|Collapse all") bad(`${tag} #${id} expand/collapse control: ${c}`);
+    }
+    await page.screenshot({ path: `${SHOTS}/${tag}-closed-full.png`, fullPage: true });
+    // Expand all / Collapse all buttons
+    await page.click("#checked .dr-ctl button");
+    if ((await page.$$eval("#checked details.dr", (d) => d.filter((x) => !x.open).length)) !== 0) bad(tag + " Expand all left a drawer closed");
+    await page.click("#checked .dr-ctl button:nth-child(2)");
+    if ((await page.$$eval("#checked details.dr", (d) => d.filter((x) => x.open).length)) !== 0) bad(tag + " Collapse all left a drawer open");
+    // everything open, then walk the page so the lazy figures draw
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 150)); } });
+    await wait(600);
+    const figs = ["#hero-pipe", "#viewer", "#bug-csrw", "#bug-lp", "#bug-axi", "#cpi-fig", "#bp-fig", "#race-fig", "#cache-fig", "#cacheanim", "#fmax-fig", "#mlkem-race", "#cov", "#ladder", ".nchart", ".covt table", "table.req"];
+    for (const sel of figs) {
+      const r = await page.$eval(sel, (e) => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, kids: e.childElementCount, inner: e.querySelectorAll("svg,table,canvas").length + (e.matches("svg,table") ? 1 : 0) }; }).catch(() => null);
+      if (!r) { bad(`${tag} drawers open: missing ${sel}`); continue; }
+      if (r.w < 20 || r.h < 20) bad(`${tag} ${sel} size ${r.w}x${r.h}`);
+      if (r.kids === 0) bad(`${tag} ${sel} is empty`);
+      if (sel !== "#ladder" && !r.inner) bad(`${tag} ${sel} has no svg or table`);
+    }
+    const svgs = await page.$$eval("main svg", (a) => a.filter((s) => { const b = s.getBoundingClientRect(); return b.width < 5 || b.height < 5; }).map((s) => (s.closest("[id]") || {}).id || s.getAttribute("aria-label")));
+    if (svgs.length) bad(`${tag} zero-size svg in: ${svgs.join(", ")}`);
+    // a chart must fit its frame (drawn at the width it has now, not the width it had when hidden)
+    const wide = await page.$$eval(".fig svg", (a) => a.filter((s) => { const f = s.closest(".fig").getBoundingClientRect(), b = s.getBoundingClientRect(); return b.width > f.width + 2; }).length);
+    if (wide) bad(`${tag} ${wide} chart(s) wider than their frame`);
+    const sw = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    if (sw[0] > sw[1] + 1) bad(`${tag} all drawers open: horizontal scroll ${sw[0]} > ${sw[1]}`);
+    for (const sec of await page.$$("main section")) {
+      const id = await sec.evaluate((e) => e.id || "hero");
+      await sec.screenshot({ path: `${SHOTS}/${tag}-open-${id}.png` });
+    }
+    await page.close();
+  }
+  {
+    // deep links: a closed drawer opens, and the target is on screen
+    const reqId = fs.readFileSync(path.join(SITE, "index.html"), "utf8").match(/<tr id="(REQ-[^"]+)"/)[1];
+    for (const [w, hgt] of [[390, 844], [1280, 900]]) for (const hash of ["traceability", reqId, "bug-3", "checked-nightly-results"]) {
+      const page = await browser.newPage(); await page.setViewport({ width: w, height: hgt });
+      page.on("pageerror", (e) => bad(`deep link ${hash}: ` + e.message));
+      await page.goto(base + "#" + hash, { waitUntil: "load" }); await wait(900);
+      const r = await page.evaluate((id) => { const t = document.getElementById(id); let closed = 0; for (let n = t; n; n = n.parentElement) if (n.tagName === "DETAILS" && !n.open) closed++; const b = t.getBoundingClientRect(); return { closed, top: b.top, h: b.height, vh: innerHeight }; }, hash);
+      if (r.closed) bad(`deep link #${hash} (${w}px): ${r.closed} ancestor drawer(s) still closed`);
+      else if (r.h === 0 || r.top > r.vh || r.top < -r.vh * 0.2) bad(`deep link #${hash} (${w}px): target not on screen (top ${Math.round(r.top)})`);
+      await page.close();
+    }
+    // in-page link, hashchange, and print
+    const page = await browser.newPage(); await page.setViewport({ width: 1280, height: 900 });
+    await page.goto(base, { waitUntil: "load" }); await wait(300);
+    await page.click('#spec a[href="#traceability"]'); await wait(900);
+    if (!(await page.$eval("#traceability", (e) => e.open))) bad("in-page link to #traceability did not open its drawer");
+    await page.evaluate(() => { document.querySelector("#traceability").open = false; location.hash = "#" + document.querySelector("tr[id^=REQ]").id; }); await wait(600);
+    if (!(await page.evaluate(() => document.querySelector("tr[id^=REQ]").closest("details").open))) bad("hashchange to a requirement did not open its drawer");
+    await page.evaluate(() => { document.querySelectorAll("details").forEach((d) => { d.open = false; }); window.dispatchEvent(new Event("beforeprint")); });
+    const closedInPrint = await page.$$eval("details", (d) => d.filter((x) => !x.open).length);
+    if (closedInPrint) bad(`beforeprint left ${closedInPrint} drawers closed`);
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    if ((await page.$$eval("details", (d) => d.filter((x) => x.open).length)) !== 0) bad("afterprint did not restore the closed drawers");
+    await page.close();
+  }
   {
     const page = await browser.newPage(); await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await page.goto(base, { waitUntil: "load" }); await wait(600);

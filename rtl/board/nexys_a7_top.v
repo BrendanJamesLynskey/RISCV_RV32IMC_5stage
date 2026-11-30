@@ -27,7 +27,10 @@ module nexys_a7_top #(
   parameter [255:0] FUSE_HASH    = 256'd0,     // the application's SHA-256 (fpga/secboot/build_board.sh writes it)
   parameter [31:0]  ROM_BASE     = 32'h8000_0000,
   parameter [31:0]  ROM_LIMIT    = 32'h8000_4000,
-  parameter [31:0]  RESET_PC     = 32'h0000_0000   // 32'h8000_0000 for the secure-boot build: the ROM's base
+  parameter [31:0]  RESET_PC     = 32'h0000_0000,  // 32'h8000_0000 for the secure-boot build: the ROM's base
+  // Soak build (doc/board_soak.md), off by default: the board builds that do not set these are unchanged.
+  parameter         SOAK_BREAK_RESET = 1'b0,   // 1: a serial BREAK (UART_TXD_IN low for 2^20 clocks, 21 ms) resets the SoC
+  parameter         DASH_EN      = 1'b1        // 0: no dashboard (the simulations of the soak: the picture is what makes them slow)
 )(
   input  wire        CLK100MHZ,
   input  wire        CPU_RESETN,
@@ -73,6 +76,20 @@ module nexys_a7_top #(
     for (i = 0; i < 5; i = i + 1) btn_cnt[i] = 4'd0;
   end
 
+  // ── Soak build: the host resets the SoC with a serial BREAK (the board has no other reset line a program can reach) ──
+  // UART_TXD_IN (the FPGA's RX) idle is high; a BREAK holds it low far longer than any frame (a byte is 10 bits: 87 us
+  // at 115200). The SoC stays in reset until the line is high again. The clock and the buttons are not touched.
+  reg [20:0] brk_cnt;
+  reg        brk_q1, brk_q2;
+  wire       brk = SOAK_BREAK_RESET && brk_cnt[20];
+  always @(posedge clk) begin
+    brk_q1 <= UART_TXD_IN; brk_q2 <= brk_q1;
+    if (brk_q2) brk_cnt <= 21'd0;
+    else if (!brk_cnt[20]) brk_cnt <= brk_cnt + 21'd1;
+  end
+  initial begin brk_cnt = 21'd0; brk_q1 = 1'b1; brk_q2 = 1'b1; end
+  wire soc_rst_n = rst_n & ~brk;
+
   // ── The SoC ─────────────────────────────────────────────────────────
   wire [31:0] gpio_out;
   wire [1:0]  boot_status;
@@ -91,7 +108,7 @@ module nexys_a7_top #(
     .ROM_LIMIT    (ROM_LIMIT)
   ) u_soc (
     .clk      (clk),
-    .rst_n    (rst_n),
+    .rst_n    (soc_rst_n),
     .gpio_in  ({11'b0, btn_d, SW}),
     .gpio_out (gpio_out),
     .uart_rx  (UART_TXD_IN),
@@ -116,17 +133,23 @@ module nexys_a7_top #(
   wire [131:0] seg_flat;
   wire [9:0]   ipc_pm, mp_pm, ic_pm, dc_pm;
   wire         upd;
-  dash_core #(.LOG2(DASH_LOG2)) u_dash (
-    .clk(clk), .rst_n(rst_n), .perf_cnt(perf_cnt), .seg_flat(seg_flat),
-    .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .upd(upd)
-  );
-  wire pclk, prst_n;
-  pix_clk #(.USE_MMCM(USE_MMCM)) u_pclk (.clk_in(CLK100MHZ), .pclk(pclk), .rst_n(prst_n));
-  vga_dash #(.CLK_MHZ(50)) u_vga (
-    .pclk(pclk), .rst_n(prst_n), .upd(upd), .seg_flat(seg_flat),
-    .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .name(name),
-    .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B)
-  );
+  generate if (DASH_EN) begin : g_dash
+    dash_core #(.LOG2(DASH_LOG2)) u_dash (
+      .clk(clk), .rst_n(rst_n), .perf_cnt(perf_cnt), .seg_flat(seg_flat),
+      .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .upd(upd)
+    );
+    wire pclk, prst_n;
+    pix_clk #(.USE_MMCM(USE_MMCM)) u_pclk (.clk_in(CLK100MHZ), .pclk(pclk), .rst_n(prst_n));
+    vga_dash #(.CLK_MHZ(50)) u_vga (
+      .pclk(pclk), .rst_n(prst_n), .upd(upd), .seg_flat(seg_flat),
+      .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .name(name),
+      .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B)
+    );
+  end else begin : g_nodash
+    assign seg_flat = 132'd0; assign ipc_pm = 10'd0; assign mp_pm = 10'd0; assign ic_pm = 10'd0; assign dc_pm = 10'd0;
+    assign upd = 1'b0;
+    assign {VGA_HS, VGA_VS, VGA_R, VGA_G, VGA_B} = 14'd0;
+  end endgenerate
 
   assign LED = gpio_out[15:0];
 

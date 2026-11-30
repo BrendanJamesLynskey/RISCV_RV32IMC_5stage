@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date             : Mon Nov 30 01:08:35 2026
+| Date             : Mon Nov 30 01:30:43 2026
 | Host             : bren-ubuntu24-04 running 64-bit Ubuntu 24.04.4 LTS
 | Command          : report_power -file power_vectorless.rpt
 | Design           : vsensor_board
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.393        |
+| Total On-Chip Power (W)  | 0.382        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.275        |
+| Dynamic (W)              | 0.264        |
 | Device Static (W)        | 0.118        |
 | Effective TJA (C/W)      | 13.1         |
-| Max Ambient (C)          | 79.8         |
-| Junction Temperature (C) | 45.2         |
+| Max Ambient (C)          | 80.0         |
+| Junction Temperature (C) | 45.0         |
 | Confidence Level         | Low          |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -53,19 +53,19 @@ Table of Contents
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
 | Clocks         |     0.039 |        6 |       --- |             --- |
-| Slice Logic    |     0.067 |    15875 |       --- |             --- |
-|   LUT as Logic |     0.060 |     7486 |     63400 |           11.81 |
-|   Register     |     0.005 |     7098 |    126800 |            5.60 |
-|   CARRY4       |     0.002 |      505 |     15850 |            3.19 |
-|   F7/F8 Muxes  |    <0.001 |       87 |     63400 |            0.14 |
+| Slice Logic    |     0.061 |    16047 |       --- |             --- |
+|   LUT as Logic |     0.054 |     7475 |     63400 |           11.79 |
+|   Register     |     0.005 |     7251 |    126800 |            5.72 |
+|   CARRY4       |     0.002 |      511 |     15850 |            3.22 |
+|   F7/F8 Muxes  |    <0.001 |      100 |     63400 |            0.16 |
 |   Others       |     0.000 |       36 |       --- |             --- |
-| Signals        |     0.048 |    10455 |       --- |             --- |
+| Signals        |     0.045 |    10511 |       --- |             --- |
 | Block RAM      |     0.007 |      3.5 |       135 |            2.59 |
 | MMCM           |     0.106 |        1 |         6 |           16.67 |
-| I/O            |     0.007 |       24 |       210 |           11.43 |
+| I/O            |     0.004 |       24 |       210 |           11.43 |
 | XADC           |     0.002 |        1 |       --- |             --- |
 | Static Power   |     0.118 |          |           |                 |
-| Total          |     0.393 |          |           |                 |
+| Total          |     0.382 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -75,9 +75,9 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.193 |       0.161 |      0.032 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.185 |       0.153 |      0.032 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.079 |       0.059 |      0.020 |       NA    | Unspecified | NA         |
-| Vcco33    |       3.300 |     0.006 |       0.002 |      0.004 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.005 |       0.001 |      0.004 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -147,18 +147,18 @@ Table of Contents
 +----------------+-----------+
 | Name           | Power (W) |
 +----------------+-----------+
-| vsensor_board  |     0.275 |
-|   u_top        |     0.269 |
+| vsensor_board  |     0.264 |
+|   u_top        |     0.260 |
 |     u_cap      |     0.008 |
 |     u_clk      |     0.107 |
 |     u_ctrl     |     0.007 |
-|     u_load     |     0.081 |
+|     u_load     |     0.071 |
 |     u_s0       |     0.016 |
 |       g_h.u_dl |     0.005 |
 |     u_s1       |     0.016 |
 |       g_h.u_dl |     0.006 |
-|     u_s2       |     0.014 |
-|       g_h.u_dl |     0.004 |
+|     u_s2       |     0.015 |
+|       g_h.u_dl |     0.005 |
 |     u_seq      |     0.002 |
 |     u_str      |     0.011 |
 |     u_xadc     |     0.003 |

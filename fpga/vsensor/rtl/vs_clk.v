@@ -3,14 +3,14 @@
 //
 // One MMCM, VCO = 100 MHz x 10 = 1000 MHz:
 //   CLKOUT0 = 100 MHz  -> clk0, the launch clock and every control register
-//   CLKOUT1 = 100 MHz, +90 degrees (2.5 ns) static, dynamic fine phase shift
+//   CLKOUT1 = 100 MHz, +112.5 degrees (3.125 ns) static, dynamic fine phase shift
 //             enabled -> clk_cap, samples the delay line's taps
 // Fine phase shift moves clk_cap by one VCO/56 step (17.86 ps) per PS_INC/PS_DEC
 // pulse; ps_pos counts the steps taken since reset (the host limits itself to
 // +-56, one VCO period, so the clk_cap -> clk0 crossing keeps its margin).
 // The reset the design sees is released only after LOCKED, on a clk0 edge (the
 // pattern of board_clk.v).
-// MODEL = 1 (simulation): clk0 = clk_in, clk_cap = clk0 delayed by 2.5 ns plus
+// MODEL = 1 (simulation): clk0 = clk_in, clk_cap = clk0 delayed by 3.125 ns plus
 // ps_pos x 17.86 ps; locked comes after 64 cycles.
 // ============================================================================
 `timescale 1ns/1ps
@@ -41,7 +41,7 @@ module vs_clk #(
       reg cap_r = 1'b0;
       real dly;
       always @(clk_in) begin
-        dly = 2.5 + $itor(ps_pos) * 0.01786;
+        dly = 3.125 + $itor(ps_pos) * 0.01786;
         cap_r <= #(dly) clk_in;
       end
       assign cap_i = cap_r;
@@ -57,7 +57,7 @@ module vs_clk #(
         .CLKFBOUT_MULT_F  (10.0),
         .CLKOUT0_DIVIDE_F (10.0),
         .CLKOUT1_DIVIDE   (10),
-        .CLKOUT1_PHASE    (90.0),
+        .CLKOUT1_PHASE    (112.5),
         .CLKOUT1_USE_FINE_PS ("TRUE")
       ) u_mmcm (
         .CLKIN1(clk_in), .CLKIN2(1'b0), .CLKINSEL(1'b1),

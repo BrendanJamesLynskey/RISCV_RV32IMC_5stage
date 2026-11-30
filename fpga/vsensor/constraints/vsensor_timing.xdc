@@ -2,12 +2,12 @@
 ## in doc/vsensor.md with the reason; nothing here hides a path that is meant to meet timing.
 ##
 ## The clocks: the 100 MHz input (sys_clk_pin, in vsensor_pins.xdc) and the MMCM's two 100 MHz outputs
-## (clk0, and clk_cap at +90 degrees plus a dynamic fine shift). clk0 -> clk_cap -> clk0 crossings of the
-## ordinary logic are timed as ordinary related-clock paths (2.5 ns and 7.5 ns windows); they are NOT excepted.
+## (clk0, and clk_cap at +112.5 degrees plus a dynamic fine shift). clk0 -> clk_cap -> clk0 crossings of the
+## ordinary logic are timed as ordinary related-clock paths (3.125 ns and 6.875 ns windows); they are NOT excepted.
 
 ## E1. The delay line. launch flip-flop (clk0) -> CARRY4 chain -> tap flip-flops (clk_cap). The line is the
 ## measurement: the transition is meant to be somewhere inside the chain when clk_cap samples, so a path that "fails"
-## the 2.5 ns clock relation is the intended behaviour. The paths are cut from the clock relation and bounded instead:
+## the 3.125 ns clock relation is the intended behaviour. The paths are cut from the clock relation and bounded instead:
 ## the datapath (chain and routing) must stay under 8 ns, so a placement or routing blow-up still shows as a violation.
 set vs_launch [get_cells -hier -filter {NAME =~ *u_dl/launch_reg}]
 set vs_taps   [get_cells -hier -filter {NAME =~ *u_dl/tap_q_reg[*] || NAME =~ *u_dl/lq_reg}]

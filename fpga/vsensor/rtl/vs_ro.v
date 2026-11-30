@@ -50,7 +50,7 @@ module vs_ro #(
 
   reg [31:0] wcnt = 32'd0;
   reg [31:0] ecnt = 32'd0;
-  wire win_end = (wcnt == ((32'd1 << win_log2) - 32'd1));
+  wire win_end = (wcnt >= ((32'd1 << win_log2) - 32'd1));
   always @(posedge clk) begin
     if (!rst_n) begin wcnt <= 32'd0; ecnt <= 32'd0; ro_count <= 32'd0; end
     else begin

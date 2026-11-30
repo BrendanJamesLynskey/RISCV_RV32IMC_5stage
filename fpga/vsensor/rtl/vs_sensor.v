@@ -6,7 +6,7 @@
 //   is new, so a transition that did not reach the first tap (p = 0) and one
 //   that ran off the end (p = N) are told apart from "all taps equal" noise.
 //   Output `count` is registered on clk_cap; the consumer samples it on clk0
-//   (the MMCM puts clk_cap 90 degrees after clk0: 7.5 ns of margin, see the
+//   (the MMCM puts clk_cap 112.5 degrees after clk0: 6.9 ns of margin, see the
 //   timing notes). `sat` = 1 when p = 0 or p = N (out of range: move the phase).
 // MODEL = 1 uses vs_delay_model.v (simulation); 0 the CARRY4 line.
 // ============================================================================

@@ -12,7 +12,8 @@
 //        (logical words; 0 = oldest)              words, little endian, count clamped to the capture)
 //                                            0x84 STREAM 50-byte window summary (vs_stream.v)
 //                                            0xFF NAK    reason u8: 1 bad CRC, 2 unknown type, 3 bad length
-// A command that arrives while a frame is being sent is dropped (the host is meant to wait for the reply).
+// A command that arrives while a frame is being sent waits for it to end (stream frames are held back meanwhile);
+// the host sends one command at a time and waits for its reply.
 //
 // Capture word (32 bits, one per sample): [7:0] near count, [15:8] other-region count, [23:16] far count,
 //   [24] STEP level (the load wave) at the sample, [25] trigger sample, [26] any sensor out of range,
@@ -187,12 +188,12 @@ module vs_ctrl #(
   integer wi;
   always @(posedge clk) begin
     p_arm <= 1'b0; p_soft <= 1'b0; p_lstart <= 1'b0; p_lstop <= 1'b0; p_psinc <= 1'b0; p_psdec <= 1'b0; p_clear <= 1'b0;
-    u_valid <= 1'b0; rq <= 1'b0; cmd_go <= 1'b0;
+    u_valid <= 1'b0; rq <= 1'b0;
     if (!rst_n) begin
       cap_dec <= 5'd0; pre <= 16'd64; post <= 16'd960; trig_src <= 2'd0; stream_en <= 1'b0; stream_win <= 5'd17;
       load_hi <= 8'd0; load_lo <= 8'd0; load_period <= 32'd1000; load_duty <= 32'd500; load_nper <= 32'd0;
       sweep_mode <= 2'd0; sweep_step <= 32'd1; sweep_count <= 32'd0; ro_en <= 1'b1; ro_win <= 5'd16;
-      rs <= R_SYNC; ts <= T_IDLE; st_pend <= 1'b0; st_lost <= 32'd0; sat_sticky <= 1'b0; st_lost_sticky <= 1'b0;
+      rs <= R_SYNC; ts <= T_IDLE; cmd_go <= 1'b0; st_pend <= 1'b0; st_lost <= 32'd0; sat_sticky <= 1'b0; st_lost_sticky <= 1'b0;
       r_to <= 24'd0; r_addr <= 8'd0; t_kind <= 3'd0; t_idx <= 16'd0; r_idx <= 16'd0; r_len <= 16'd0; r_type <= 8'd0;
       r_crc <= 16'hFFFF; r_rxcrc <= 16'd0; t_crc <= 16'hFFFF; t_len <= 16'd0; t_type <= 8'd0; t_addr <= 8'd0; t_data <= 32'd0;
       t_nak <= 8'd0; b_start <= 16'd0; b_cnt <= 16'd0; st_buf <= 400'd0;
@@ -232,7 +233,8 @@ module vs_ctrl #(
       end
 
       // ---- command execution (one cycle after the last CRC byte; wire r_rxcrc is complete) ----
-      if (cmd_go && ts == T_IDLE) begin
+      if (cmd_go && ts == T_IDLE && !rq) begin
+        cmd_go <= 1'b0;
         if (r_rxcrc != r_crc) begin rq <= 1'b1; rq_kind <= 3'd4; rq_type <= 8'hFF; rq_len <= 16'd1; t_nak <= 8'd1; end
         else case (r_type)
           8'h00: if (r_len == 16'd0) begin rq <= 1'b1; rq_kind <= 3'd1; rq_type <= 8'h80; rq_len <= 16'd8; end

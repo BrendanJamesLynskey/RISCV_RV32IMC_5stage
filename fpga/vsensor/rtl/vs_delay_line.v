@@ -6,7 +6,7 @@
 // equals the carry input, so a transition on `launch` ripples up the chain at
 // the carry delay per tap (tens of picoseconds, falling as VCCINT rises). One
 // flip-flop per tap samples CO on clk_cap, a fixed phase after clk_launch (the
-// MMCM's CLKOUT1, phase 90 degrees by default plus the fine phase shift). The
+// MMCM's CLKOUT1, phase 112.5 degrees by default plus the fine phase shift). The
 // taps behind the transition hold the new value, those ahead of it the old one:
 // a thermometer code whose length is the distance travelled in the sampling
 // time. The first PRE CARRY4s are not tapped; they only delay the launch.

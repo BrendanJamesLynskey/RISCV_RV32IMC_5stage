@@ -33,7 +33,7 @@ module vs_stream (
   reg [7:0]  mn0, mn1, mn2, mx0, mx1, mx2;
   reg [2:0]  satacc;
   wire [4:0] wl = (win_log2 > 5'd20) ? 5'd20 : win_log2;
-  wire last = (wcnt == ((32'd1 << wl) - 32'd1));
+  wire last = (wcnt >= ((32'd1 << wl) - 32'd1));
   wire [15:0] s0 = c0 * c0;
   wire [15:0] s1 = c1 * c1;
   wire [15:0] s2 = c2 * c2;

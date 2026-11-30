@@ -345,7 +345,7 @@ module tb_vsensor;
     mean_a = sm / 256;
     check(mean_a >= 63 && mean_a <= 65, "stream mean near = 64 at 1000 mV");
     check(rbuf[4] == 8, "stream window log2 = 8");
-    check({rbuf[9], rbuf[8]} == m_vccint, "stream carries the XADC VCCINT code");
+    check({rbuf[7], rbuf[6]} == m_vccint, "stream carries the XADC VCCINT code");
     sq = {rbuf[22], rbuf[21], rbuf[20], rbuf[19], rbuf[18]};
     wr_reg(8'h07, 32'd0);                 // stream off before the next step
     // drain any frame in flight

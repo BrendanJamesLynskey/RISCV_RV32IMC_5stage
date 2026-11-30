@@ -57,8 +57,8 @@ module vsensor_top #(
   (* DONT_TOUCH = "TRUE" *) vs_sensor #(.N(N), .PRE(PRE), .MODEL(MODEL)) u_s2 (   // far
     .clk_launch(clk), .clk_cap(clk_cap), .model_pos(m_pos2), .model_bubble(m_bubble), .count(cnt2), .sat(sat2));
 
-  // clk_cap -> clk0: one register stage, then one for the pipeline. The data change 2.5 ns after the clk0 edge
-  // and are read 7.5 ns later (timed as an ordinary path: the two clocks are one MMCM's 0 and 90 degrees).
+  // clk_cap -> clk0: one register stage, then one for the pipeline. The data change 3.125 ns after the clk0 edge
+  // and are read 6.875 ns later (timed as an ordinary path: the two clocks are one MMCM's 0 and 112.5 degrees).
   reg [7:0] c0, c1, c2; reg [2:0] sat_q;
   reg [7:0] d0, d1, d2; reg [2:0] sat_d;
   always @(posedge clk) begin

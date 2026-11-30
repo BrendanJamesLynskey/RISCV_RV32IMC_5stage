@@ -214,19 +214,53 @@ pixel clock, the clock groups of the board build unchanged); **14,076 LUTs (22 %
 0.446 W, junction 46 C at 40 C ambient in still air. R11 and R12 are met. *This bitstream was built before the simulations
 below finished; if the firmware changed afterwards, the section says so.*
 
-### Not yet run (as of the first push)
+### Simulation results (30 Nov 2026, Verilator 5.020 for the core and the whole chain, Icarus 12 for the block benches)
 
-The simulator checks of section 6 (core against the model, mutants, block benches, the whole chain, and with them the cycles per
-frame and CPU load) were written and compile, but **have not been run**: the shared machine's load average stayed at 8 to 10
-(other jobs' disk waits) for the whole session, and the rule is Icarus only below 6. They are queued by
-`fpga/audio/fw/run_stft.sh`, `fpga/audio/test/run_stft_cocotb.sh` and `fpga/audio/test/run_stft_e2e.sh`; the first of these prints the
-cycles per frame and the CPU load for both builds, and its numbers replace the estimate here.
+| Check | Result |
+|---|---|
+| Core against the integer model (`run_stft.sh`), both builds, 6 STFT inputs (tones, two tones, chirp, clipped and quiet with a gain) and 2 CQT inputs of 5 frames | **PASS**: every display byte, every peak, bit for bit; 16.0 million cycles |
+| Spike lockstep, the same program (Spike with the Xbrvdsp library) | **MATCH 11,182,409 instructions** (the test build reads no cycle counter: Spike's `mcycle` differs, so `-DSTFT_NO_CYCLES`; the cycles come from marks) |
+| Mutants: bit reversal off, window missing, no halving (Q15 overflow), gain without saturation | all four **FAIL** the core test (cases 1, 1, 1 and 9 of the first failure) |
+| Block benches (`run_stft_cocotb.sh`) | colour map 3/3, column buffer and stream 4/4 (600 commits wrap the RAM; the pointer is Gray; the frame arrives intact at 1 Mbaud with a commit in the middle, a second request while busy counted as a drop), tone source 3/3 bit-exact, audio front end 3/3 (tone through the CIC and the ring bit-exact, clip counter, click marker) |
+| Whole chain, `run_stft_e2e.sh`: A, mic path, 1 kHz sigma-delta, plain build | 13/13 stream frames **equal the model's bytes**, peak 1000 Hz (+-1), picture check PASS |
+| B, on-chip tone 3 kHz, Xbrvdsp build | 14/14 frames bit-exact, peak 3000 to 3002 Hz, picture check PASS |
+| C, CQT view, on-chip tone 500 Hz, Xbrvdsp build | 14/14 CQT frames bit-exact, peak 494 to 509 Hz (bins are 6 % wide), picture check PASS |
+| Video timing (`tb/tb_vga_timing.v`) | the picture's sync equals the dashboard's (`vga_dash.v`): line 1650 clocks, 40 wide; picture 1,237,500 clocks, 8,250 wide; the same clock for clock, one clock later |
 
-*Estimate, not a measurement:* from the per-butterfly cycles in `doc/dsp_extension.md` (54.9 plain, 27.5 with packed halves) and
-2,304 butterflies per 512-point FFT: the FFT alone is about 126,000 cycles plain (77 % of the 163,840-cycle hop) and about 63,000
-Xbrvdsp (39 %); window, magnitudes, ring reads and display add roughly 15,000 to 25,000 more. So the plain build is expected to
-reach 85 to 95 % and the Xbrvdsp build 45 to 55 % of the hop: R5 (Xbrvdsp <= 60 %) is expected, and the plain build is expected to just
-keep up, not to fail. Treat all of this as unverified until the run prints the real figures.
+**Cycles per frame and CPU load** (marks around the frame in the core test; the board agrees: 168,306 cycles measured with the plain
+build on the board, 102 %):
 
-**Until the simulations pass, the bitstream is unverified in simulation.** Hardware blocks in it (display RAMs, stream, tone source,
-audio front end) have not been simulated either.
+| | Plain RV32IMC | Xbrvdsp | Speed-up |
+|---|---|---|---|
+| gain | 6,446 | 6,435 | 1.00x |
+| window + bit-reversed copy | 17,690 | 11,138 | 1.59x |
+| 512-point FFT | 132,595 | 92,608 | 1.43x |
+| magnitudes, levels, peak | 10,866 | 10,600 | 1.03x |
+| **frame** | **167,780** | **120,894** | **1.39x** |
+| share of the 163,840-cycle hop | **102.4 %** | **73.8 %** | |
+| CQT frame (655,360-cycle hop) | 811,430 (123.8 %) | 567,329 (86.6 %) | 1.43x |
+
+**R5 is not met.** It asked for the Xbrvdsp build at 60 % or less; it is at 73.8 %. The plain build **cannot keep up** (102.4 %: it drops
+frames, the ring being resynchronised, and the DROPPED count rises on the screen), which is the point the demo wanted to make, but
+the speed-up (1.39x) is far below the 2x of the 64-point benchmark in `doc/dsp_extension.md`. The FFT runs at 40 cycles per butterfly,
+not 27.5: the 512-point arrays (2 KB of data and 2 KB of twiddles) no longer fit the 2 KB data cache that the 64-point benchmark
+enjoys. What would close it (not done): a real-input FFT (a 256-point complex FFT and a post-processing step halves the FFT's
+cycles in both builds); one interleaved twiddle table; skipping the gain pass when it is x1. The CQT view needs 86.6 % of its
+hop even in the Xbrvdsp build, so it fits but with little to spare; the plain build at 123.8 % cannot show a CQT without dropping frames.
+
+**First board run (main session, 30 Nov, first bitstream):** firmware ran; the USB stream worked at 1 Mbaud (213 KB in 5 s); plain
+build and mic: 168,306 cycles per frame, CPU 102 %, peak 190 Hz from room noise, clip 0. The VGA picture did not lock the capture
+dongle; the cause was not found in simulation (below).
+
+### The VGA problem
+
+The dashboard (`vga_dash.v`) locks the capture dongle on the same chain and this picture did not. The simulation shows the sync
+generator is not the cause: `tb/tb_vga_timing.v` runs both on the same 74.25 MHz clock and finds line and picture periods, pulse
+widths and polarity identical (the STFT picture one clock later, by its extra pipeline stage); the Vivado clock report has the
+pixel clock at 74.25 MHz from the same MMCM; the pixel domain meets timing; and the whole picture, dumped from the board's top-level
+simulation, is correct (frame, text, ticks, colour bar, peak line and marker found where they should be). What differs from the
+dashboard is the content: the dashboard fills the whole active area with at least 12'h111, and this picture had pure black over the
+waterfall (a quiet room is black). Two changes were made and are in the second bitstream: the colour map's black is raised to
+12'h111 (one step in each channel, imperceptible); and **SW13 shows eight colour bars** (the video-path check: if the dongle
+locks on the bars and not on the picture, the signal detector cares about content; if it locks on neither, the cause is in the
+video path of this bitstream and the next step is a scope on VGA_HS). The cause is **not established**.

@@ -33,7 +33,7 @@ module stft_hw #(
 
   wire [8:0]  wptr_gray;
   wire [6:0]  pk_bin;
-  wire        view_cqt;
+  wire        view_cqt, testpat;
   wire [15:0] wf_raddr;
   wire [7:0]  wf_rdata;
   wire [8:0]  txt_raddr;
@@ -41,12 +41,12 @@ module stft_hw #(
   stft_wf #(.STREAM_DIV(STREAM_DIV)) u_wf (
     .clk(clk), .rst_n(rst_n),
     .s7_addr(x_addr), .s7_wr(x_wr && x_slot == 3'd7), .s7_wdata(x_wdata), .s7_rdata(r7),
-    .stream_tx(stream_tx), .wptr_gray(wptr_gray), .pk_bin(pk_bin), .view_cqt(view_cqt),
+    .stream_tx(stream_tx), .wptr_gray(wptr_gray), .pk_bin(pk_bin), .view_cqt(view_cqt), .testpat(testpat),
     .pclk(pclk), .wf_raddr(wf_raddr), .wf_rdata(wf_rdata), .txt_raddr(txt_raddr), .txt_rdata(txt_rdata));
 
   stft_vga u_vga (
     .pclk(pclk), .rst_n(prst_n), .wf_raddr(wf_raddr), .wf_rdata(wf_rdata), .txt_raddr(txt_raddr), .txt_rdata(txt_rdata),
-    .wptr_gray(wptr_gray), .pk_bin(pk_bin), .view_cqt(view_cqt), .hs(hs), .vs(vs), .r(r), .g(g), .b(b));
+    .wptr_gray(wptr_gray), .pk_bin(pk_bin), .view_cqt(view_cqt), .testpat(testpat), .hs(hs), .vs(vs), .r(r), .g(g), .b(b));
 
   always @(*) case (x_slot)
     3'd5: x_rdata = r5;

@@ -108,7 +108,7 @@ def main():
 
     # the waterfall: per-bin brightness over the newest columns (the right edge of the plot)
     plot = img[Y0 + oy:Y1 + oy, X0 + ox:X1 + ox]
-    binlum = plot.mean(axis=2).reshape(128, 4, 512).mean(axis=1)[::-1]      # [bin 0 at index 0][column]
+    binlum = plot.mean(axis=2).reshape(128, 4, 512, 2).mean(axis=(1, 3))[::-1]      # [bin 0 at index 0][column]
     new = binlum[:, -a.newest // 2:] if a.newest // 2 < 512 else binlum
     prof = new.mean(axis=1)
     pk = int(np.argmax(prof[2:])) + 2 if not a.cqt else int(np.argmax(prof[:120]))
@@ -151,7 +151,7 @@ def finish(a, res):
     if "measured" in res: print("measured:", res["measured"])
     print("FRAME CHECK", "PASS" if ok else "FAIL")
     if a.json:
-        json.dump(res, open(a.json, "w"), indent=2)
+        json.dump(res, open(a.json, "w"), indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     return 0 if ok else 1
 
 

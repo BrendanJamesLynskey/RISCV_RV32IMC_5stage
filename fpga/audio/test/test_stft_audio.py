@@ -65,7 +65,8 @@ async def tone_through_ring(dut):
     await ClockCycles(dut.clk, 400 + 1280 * 40 + 100)
     pairs = await r6(dut, 2)
     assert pairs >= 18, pairs
-    model = cic_model.cic_decimate(tone_model.tone_bits(ftw, 64 * 60, 0))
+    # the CIC takes the source's bit from before the strobe's update: one bit late (the reset value, 1, first)
+    model = cic_model.cic_decimate([1] + tone_model.tone_bits(ftw, 64 * 60, 0))
     await w6(dut, 0, 0)
     got = []
     for i in range(16):

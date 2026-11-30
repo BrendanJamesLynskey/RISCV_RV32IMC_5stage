@@ -24,7 +24,11 @@
 #define PHMARK(n) ((void)0)
 #endif
 
+#ifdef STFT_NO_CYCLES    /* the lockstep test: Spike's mcycle is not the core's, and a cycle count held in a saved register would differ */
+static inline uint32_t rd_cycle_k(void) { return 0; }
+#else
 static inline uint32_t rd_cycle_k(void) { uint32_t v; __asm__ volatile ("csrr %0, mcycle" : "=r"(v)); return v; }
+#endif
 
 /* ---- Xbrvdsp intrinsics (as tests/bench/dsp.c) ---- */
 #define AR_SET(n, p)  __asm__ volatile (".insn r CUSTOM_1, 0, 0, x" #n ", %0, x0" :: "r" (p) : "memory")

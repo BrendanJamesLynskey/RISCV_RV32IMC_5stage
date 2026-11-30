@@ -4,7 +4,7 @@ Header: seq, flags, hz (u16), cycles (u24), load %, clip (u16), nbins, peak bin.
 import struct
 
 SYNC = b"\xA5\x5A"
-FLAG_NAMES = ["xbrvdsp", "cqt", "tone", "chirp", "echo", "dropped", "marker"]
+FLAG_NAMES = ["xbrvdsp", "cqt", "tone", "chirp", "echo", "dropped", "marker", "testpattern"]
 
 
 def parse_header(h):

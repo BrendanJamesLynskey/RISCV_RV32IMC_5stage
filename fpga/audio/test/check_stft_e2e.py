@@ -31,7 +31,8 @@ if a.bits:
 else:
     ftw = tone_model.ftw_for(a.tone_hz)
     nbit = 64 * (512 * (len(fr) + 2) + 600)
-    samples = cic_model.cic_decimate(tone_model.tone_bits(ftw, nbit, a.amp_sh))
+    # the CIC takes the source's bit from before the strobe's update: one bit late (the reset value, 1, first)
+    samples = cic_model.cic_decimate([1] + tone_model.tone_bits(ftw, nbit, a.amp_sh))
 print(f"{len(samples)} model samples")
 
 if a.cqt:

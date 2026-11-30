@@ -25,7 +25,8 @@ module stft_wf #(
   output reg         stream_tx,
   output reg  [8:0]  wptr_gray,
   output wire [6:0]  pk_bin,
-  output wire        view_cqt,            // flags bit 1 of the header: the CQT view (note ticks instead of kilohertz ticks)
+  output wire        view_cqt,
+  output wire        testpat,             // flags bit 7: eight colour bars instead of the picture (a video-path check)            // flags bit 1 of the header: the CQT view (note ticks instead of kilohertz ticks)
   // pixel side
   input  wire        pclk,
   input  wire [15:0] wf_raddr, output reg [7:0] wf_rdata,
@@ -56,6 +57,7 @@ module stft_wf #(
   end
   assign pk_bin = h2[30:24];
   assign view_cqt = h0[9];
+  assign testpat = h0[15];
   always @(posedge pclk) txt_rdata <= txt[txt_raddr];
 
   // ---- the waterfall RAM, two ports: A (core: write by the copy, read by the streamer), B (pixel: read) ----

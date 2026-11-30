@@ -21,6 +21,7 @@ module stft_vga (
   input  wire [8:0]  wptr_gray,
   input  wire [6:0]  pk_bin,
   input  wire        view_cqt,
+  input  wire        testpat,             // eight colour bars (white, yellow, cyan, green, magenta, red, blue, black) instead of the picture
   output reg         hs, vs,
   output reg  [3:0]  r, g, b
 );
@@ -39,13 +40,13 @@ module stft_vga (
   // ---- the write pointer (from the core clock, Gray code) and the peak bin, latched once per picture ----
   (* ASYNC_REG = "TRUE" *) reg [8:0] wg0, wg1;
   (* ASYNC_REG = "TRUE" *) reg [6:0] pk0, pk1;
-  (* ASYNC_REG = "TRUE" *) reg cq0, cq1;
+  (* ASYNC_REG = "TRUE" *) reg cq0, cq1, tp0, tp1;
   reg cql;
   reg [8:0] wl;
   reg [6:0] pkl;
   wire [8:0] wbin = {wg1[8], wg1[8] ^ wg1[7], wg1[8] ^ wg1[7] ^ wg1[6], ^wg1[8:5], ^wg1[8:4], ^wg1[8:3], ^wg1[8:2], ^wg1[8:1], ^wg1[8:0]};
   always @(posedge pclk) begin
-    wg0 <= wptr_gray; wg1 <= wg0; pk0 <= pk_bin; pk1 <= pk0; cq0 <= view_cqt; cq1 <= cq0;
+    wg0 <= wptr_gray; wg1 <= wg0; pk0 <= pk_bin; pk1 <= pk0; cq0 <= view_cqt; cq1 <= cq0; tp0 <= testpat; tp1 <= tp0;
     if (hc == 11'd0 && vc == 10'd0) begin wl <= wbin; pkl <= pk1; cql <= cq1; end
   end
 
@@ -70,8 +71,11 @@ module stft_vga (
   wire [9:0] ycb = vc1 - 10'd96;
   wire [7:0] cbv = ~ycb[8:1];
   wire [7:0] lvl = in_wf1 ? wf_rdata : in_cb ? cbv : 8'd0;
-  wire [11:0] cm;
-  stft_cmap u_cmap (.v(lvl), .rgb(cm));
+  wire [11:0] cm, cm_raw;
+  stft_cmap u_cmap (.v(lvl), .rgb(cm_raw));
+  // the dashboard's picture is never darker than 12'h111 inside the active area; keep the black of the colour map one step
+  // above zero so the capture chain's signal detector sees the same kind of picture (a floor of 1 in each channel)
+  assign cm = {(cm_raw[11:8] == 4'd0) ? 4'd1 : cm_raw[11:8], (cm_raw[7:4] == 4'd0) ? 4'd1 : cm_raw[7:4], (cm_raw[3:0] == 4'd0) ? 4'd1 : cm_raw[3:0]};
   // the peak marker: 14 x 4 pixels at the peak bin's row
   wire [9:0] pk_top = 10'd96 + {1'b0, ~pkl, 2'b00};
   wire in_mark = (hc1 >= 11'd1156) && (hc1 < 11'd1170) && (vc1 >= pk_top) && (vc1 < pk_top + 10'd4);
@@ -93,12 +97,18 @@ module stft_vga (
                   (((vc1 == 10'd95) || (vc1 == 10'd608)) && (hc1 >= 11'd127) && (hc1 <= 11'd1152));
   wire [31:0] tw = txt_rdata;
   wire [7:0]  ch1 = !tvalid1 ? 8'h20 : lane1[1] ? (lane1[0] ? tw[31:24] : tw[23:16]) : (lane1[0] ? tw[15:8] : tw[7:0]);
+  reg [11:0] bars;
+  always @(*) begin
+    if (hc1 < 11'd160) bars = 12'hFFF; else if (hc1 < 11'd320) bars = 12'hFF0; else if (hc1 < 11'd480) bars = 12'h0FF;
+    else if (hc1 < 11'd640) bars = 12'h0F0; else if (hc1 < 11'd800) bars = 12'hF0F; else if (hc1 < 11'd960) bars = 12'hF00;
+    else if (hc1 < 11'd1120) bars = 12'h00F; else bars = 12'h000;
+  end
   reg [11:0] base2;
   reg [7:0]  ch2;
   reg [3:0]  grow2;  reg [2:0] gcol2;
   reg act2, hs2, vs2;
   always @(posedge pclk) begin
-    base2 <= (in_wf1 || in_cb) ? cm : in_mark ? 12'hEEE : (in_tick || in_frame) ? 12'h999 : 12'h111;
+    base2 <= tp1 ? bars : (in_wf1 || in_cb) ? cm : in_mark ? 12'hEEE : (in_tick || in_frame) ? 12'h999 : 12'h111;
     ch2 <= ch1; grow2 <= vc1[4:1]; gcol2 <= hc1[3:1];
     act2 <= act1; hs2 <= hs1; vs2 <= vs1;
   end
@@ -110,7 +120,7 @@ module stft_vga (
   always @(posedge pclk) begin
     hs <= hs2; vs <= vs2;
     if (!act2)    {r, g, b} <= 12'h000;
-    else if (txt) {r, g, b} <= 12'hEEE;
+    else if (txt && !tp1) {r, g, b} <= 12'hEEE;
     else          {r, g, b} <= base2;
   end
 endmodule

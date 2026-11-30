@@ -55,9 +55,20 @@ async def wait_idle(dut):
     for _ in range(200000):
         s = await status(dut)
         if not s["copying"] and not s["streaming"]:
+            await ClockCycles(dut.clk, 3)       # the Gray pointer register follows the pointer by one clock
             return
         await RisingEdge(dut.clk)
     raise AssertionError("still busy")
+
+
+async def wait_copy_done(dut):
+    """The frame buffer must not be written, nor a commit issued, while a copy is running (128 clocks): the firmware
+    commits once per 3 ms; the bench waits."""
+    for _ in range(1000):
+        if not (await status(dut))["copying"]:
+            return
+        await RisingEdge(dut.clk)
+    raise AssertionError("copy never finished")
 
 
 async def read_px(dut, col, b):
@@ -146,9 +157,11 @@ async def usb_stream_frame(dut):
     await wr(dut, 34, 0x32_00C0DE)      # load 50 %, cycles 0x00C0DE
     await wr(dut, 35, 0x0D_80_0007)     # peak bin 13, nbins 128, clip 7
     await commit(dut, 7, stream=True)
+    await wait_copy_done(dut)
     await ClockCycles(dut.clk, 300)
     assert (await status(dut))["streaming"] == 1
     await commit(dut, 8)                # not streamed: must not change the frame in flight
+    await wait_copy_done(dut)
     await commit(dut, 9, stream=True)   # busy: dropped
     await ClockCycles(dut.clk, 143 * 10 * BIT + 2000)
     s = await status(dut)

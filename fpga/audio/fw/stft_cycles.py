@@ -5,7 +5,7 @@ import sys
 ev = [tuple(map(int, l.split())) for l in open(sys.argv[1]) if l.strip()]
 frames, cur = [], None
 for m, c in ev:
-    if m == 20: cur = {}
+    if m == 20: cur = {20: c}
     elif m in (10, 11, 12, 13, 14) and cur is not None: cur[m] = c
     elif m == 25 and cur is not None:
         cur[25] = c; frames.append(cur); cur = None

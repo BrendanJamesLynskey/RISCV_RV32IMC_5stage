@@ -93,7 +93,7 @@ def main():
     if a.replay:
         data = replay_bytes(a.replay, a.sim_text)
         for hdr, lv in SF.frames(data): spec.push(hdr, lv)
-        spec.times = list(range(len(spec.times)))
+        spec.times = [i / 305.176 for i in range(len(spec.times))]      # a replay: the stream's own frame rate
     fig, ax = plt.subplots(figsize=(12, 6))
     im = ax.imshow(spec.img, origin="lower", aspect="auto", cmap="inferno", vmin=0, vmax=255, interpolation="nearest")
     title = ax.set_title(spec.text(), fontsize=9)

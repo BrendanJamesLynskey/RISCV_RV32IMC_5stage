@@ -13,6 +13,7 @@
  *   SW5:3 fixed tone: 250 500 1000 2000 3000 4000 6000 8000 Hz
  *   SW8:6 input gain: shift left by 0..7 (x1 .. x128) before the FFT
  *   SW9   view: 0 STFT (512-point FFT, linear frequency)   1 CQT (12 bins per octave, A2 to G#7, note names)
+ *   SW13  video-path check: eight colour bars instead of the picture (the stream and the readouts go on)
  *   SW10  echo the input to the audio jack (the capped PWM)     SW11  a click marker to the audio jack instead
  */
 #include <stdint.h>
@@ -118,7 +119,7 @@ int main(void)
   for (;;) {
     uint32_t sw = GPIO_IN & 0x3FFFu;            /* SW13..0: SW14 and SW15 are not ours */
     int dsp = sw & 1, tone = (sw >> 1) & 1, chirp = (sw >> 2) & 1, fsel = (sw >> 3) & 7;
-    int gsh = (sw >> 6) & 7, view = (sw >> 9) & 1, echo = (sw >> 10) & 1, marker = (sw >> 11) & 1;
+    int gsh = (sw >> 6) & 7, view = (sw >> 9) & 1, echo = (sw >> 10) & 1, marker = (sw >> 11) & 1, testpat = (sw >> 13) & 1;
     if (sw != last_sw) {
       last_sw = sw;
       A_TONE = (uint32_t)tone | ((uint32_t)echo << 4) | ((uint32_t)marker << 5);
@@ -198,7 +199,7 @@ int main(void)
     cyc_frame = rd_cycle_k() - t0;
     acc_work += cyc_frame; acc_lat += cyc_frame + late;
     uint32_t flags = (uint32_t)dsp | ((uint32_t)view << 1) | ((uint32_t)tone << 2) | ((uint32_t)chirp << 3) |
-                     ((uint32_t)echo << 4) | ((uint32_t)drop_flag << 5) | ((uint32_t)marker << 6);
+                     ((uint32_t)echo << 4) | ((uint32_t)drop_flag << 5) | ((uint32_t)marker << 6) | ((uint32_t)testpat << 7);
     D_H0 = (hz << 16) | (flags << 8) | (seq & 0xFFu);
     D_H1 = (load_pct << 24) | (cyc_frame & 0xFFFFFFu);
     D_H2 = (pkbin << 24) | (nbins << 16) | (clip_total > 0xFFFFu ? 0xFFFFu : clip_total);

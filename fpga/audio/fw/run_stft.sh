@@ -16,9 +16,9 @@ mkdir -p "$B"
 python3 "$ROOT/board/gen_stft_tables.py" > "$B/stft_tables.h"
 python3 "$ROOT/board/gen_cqt_tables.py" > "$B/cqt_tables.h"
 python3 "$HERE/gen_stft_test_data.py" > "$B/stft_test_data.h"
-"${CROSS}gcc" -O2 -falign-loops=4 -DSTFT_MARKS ${MUT:+-DMUT_$MUT} -march="$MARCH" -mabi=ilp32 -mcmodel=medany -ffreestanding \
+"${CROSS}gcc" -O2 -falign-loops=4 -DSTFT_MARKS -DSTFT_NO_CYCLES ${MUT:+-DMUT_$MUT} -march="$MARCH" -mabi=ilp32 -mcmodel=medany -ffreestanding \
   -I "$B" -I "$ROOT/board/sw" -I "$ROOT/tests/bench" -static -nostdlib -nostartfiles -T "$ROOT/tests/bench/link.ld" \
-  "$ROOT/tests/bench/crt.S" "$HERE/stft_test.c" -o "$B/stft_test.elf"
+  "$HERE/crt_zero.S" "$HERE/stft_test.c" -o "$B/stft_test.elf"
 "${CROSS}objcopy" -O binary "$B/stft_test.elf" "$B/stft_test.bin"
 python3 "$ROOT/tests/isa/elf2hex.py" "$B/stft_test.bin" "$B/stft_test.hex"
 "${CROSS}objdump" -d "$B/stft_test.elf" > "$B/stft_test.dis"

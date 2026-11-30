@@ -65,6 +65,24 @@ module tb_uvm_top;
   assign irqi.irq_take       = dut.u_core.trap_enter && !dut.u_core.exc_mem;
   assign irqi.irq_code       = dut.u_core.irq_code;
 
+  // AXI4-Lite rules on the memory port (slave 0 of the interconnect), the same ones V1 proves for the fabric:
+  // a VALID stays up until its READY, a response comes only for a request that was accepted
+  wire s0_aw = dut.s0_awvalid, s0_awr = dut.s0_awready, s0_w = dut.s0_wvalid, s0_wr = dut.s0_wready;
+  wire s0_ar = dut.s0_arvalid, s0_arr = dut.s0_arready, s0_rv = dut.s0_rvalid, s0_bv = dut.s0_bvalid;
+  int axi_checks = 0;
+  property p_hold(v, r); @(posedge clk) disable iff (!rst_n) (v && !r) |=> v; endproperty
+  a_ar_hold: assert property (p_hold(s0_ar, s0_arr)) else `uvm_error("AXI_AR_HOLD", "ARVALID dropped before ARREADY")
+  a_aw_hold: assert property (p_hold(s0_aw, s0_awr)) else `uvm_error("AXI_AW_HOLD", "AWVALID dropped before AWREADY")
+  a_w_hold:  assert property (p_hold(s0_w, s0_wr))   else `uvm_error("AXI_W_HOLD", "WVALID dropped before WREADY")
+  int rd_out = 0, wr_out = 0;      // accepted reads and writes whose response has not been taken yet
+  always @(posedge clk) if (rst_n) begin
+    axi_checks <= axi_checks + 1;
+    rd_out <= rd_out + ((s0_ar && s0_arr) ? 1 : 0) - ((s0_rv && dut.s0_rready) ? 1 : 0);
+    wr_out <= wr_out + ((s0_aw && s0_awr && s0_w && s0_wr) ? 1 : 0) - ((s0_bv && dut.s0_bready) ? 1 : 0);
+    if (s0_rv && rd_out == 0) `uvm_error("AXI_R_NOREQ", "RVALID with no read outstanding")
+    if (s0_bv && wr_out == 0) `uvm_error("AXI_B_NOREQ", "BVALID with no write outstanding")
+  end
+
   initial begin
     uvm_config_db#(virtual rvfi_if)::set(null, "*", "rvfi_vif", rvfi);
     uvm_config_db#(virtual irq_if )::set(null, "*", "irq_vif",  irqi);

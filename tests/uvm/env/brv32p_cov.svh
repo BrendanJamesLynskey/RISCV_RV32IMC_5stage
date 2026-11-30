@@ -23,10 +23,10 @@ class brv32p_cov extends uvm_component;
   bit      s_nested, s_after_mret, s_other, s_half, s_bursty, s_resume_valid;
   int      s_prof;
 
-  // classes that read no register: no data hazard is possible
+  // classes that read no register: no data hazard is possible (a trapping load or store does read its base)
   static function bit hz_valid(iclass_e c, hazard_e h);
     if (h == HZ_NONE) return 1;
-    if (c inside {IC_JAL, IC_MRET, IC_TRAP, IC_FENCE}) return 0;
+    if (c inside {IC_JAL, IC_MRET, IC_FENCE}) return 0;      // a trapping load or store still reads its operands
     return 1;
   endfunction
   // classes the interrupt cross leaves out: an interrupt cannot follow a trap or sit before the pass sequence's fence
@@ -38,7 +38,7 @@ class brv32p_cov extends uvm_component;
     cp_cls: coverpoint s_cls;
     cp_hz:  coverpoint s_hz;
     x_cls_hz: cross cp_cls, cp_hz {
-      ignore_bins no_src = binsof(cp_cls) intersect {IC_JAL, IC_MRET, IC_TRAP, IC_FENCE} && !binsof(cp_hz) intersect {HZ_NONE};
+      ignore_bins no_src = binsof(cp_cls) intersect {IC_JAL, IC_MRET, IC_FENCE} && !binsof(cp_hz) intersect {HZ_NONE};
     }
   endgroup
 

@@ -224,6 +224,10 @@ module tb_isa;
     end
   end
 
+`ifdef LEAK_PROBE
+`include "tests/leakage/leak_probe.vh"
+`endif
+
   integer pipe_cycle;
   initial pipe_cycle = 0;
   always @(negedge clk) if (rst_n && pipe_fd != 0) begin
@@ -287,6 +291,9 @@ module tb_isa;
         if (trace_fd != 0) $fclose(trace_fd);
         if (pipe_fd != 0) $fclose(pipe_fd);
         if (marks_fd != 0) $fclose(marks_fd);
+`ifdef LEAK_PROBE
+        leak_close;
+`endif
         if (clog_fd != 0) begin
           $fwrite(clog_fd, "E %0d %0d %0d %0d %0d %0d %0d %0d\n", cycles, retired, ic_acc, dc_acc, ic_miss, dc_miss, ic_busy, dc_busy);
           $fclose(clog_fd);

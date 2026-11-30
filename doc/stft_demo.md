@@ -214,3 +214,19 @@ pixel clock, the clock groups of the board build unchanged); **14,076 LUTs (22 %
 0.446 W, junction 46 C at 40 C ambient in still air. R11 and R12 are met. *This bitstream was built before the simulations
 below finished; if the firmware changed afterwards, the section says so.*
 
+### Not yet run (as of the first push)
+
+The simulator checks of section 6 (core against the model, mutants, block benches, the whole chain, and with them the cycles per
+frame and CPU load) were written and compile, but **have not been run**: the shared machine's load average stayed at 8 to 10
+(other jobs' disk waits) for the whole session, and the rule is Icarus only below 6. They are queued by
+`fpga/audio/fw/run_stft.sh`, `fpga/audio/test/run_stft_cocotb.sh` and `fpga/audio/test/run_stft_e2e.sh`; the first of these prints the
+cycles per frame and the CPU load for both builds, and its numbers replace the estimate here.
+
+*Estimate, not a measurement:* from the per-butterfly cycles in `doc/dsp_extension.md` (54.9 plain, 27.5 with packed halves) and
+2,304 butterflies per 512-point FFT: the FFT alone is about 126,000 cycles plain (77 % of the 163,840-cycle hop) and about 63,000
+Xbrvdsp (39 %); window, magnitudes, ring reads and display add roughly 15,000 to 25,000 more. So the plain build is expected to
+reach 85 to 95 % and the Xbrvdsp build 45 to 55 % of the hop: R5 (Xbrvdsp <= 60 %) is expected, and the plain build is expected to just
+keep up, not to fail. Treat all of this as unverified until the run prints the real figures.
+
+**Until the simulations pass, the bitstream is unverified in simulation.** Hardware blocks in it (display RAMs, stream, tone source,
+audio front end) have not been simulated either.

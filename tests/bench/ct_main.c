@@ -54,6 +54,10 @@ static uint32_t ct_t0;
 #endif
 
 void kem_decaps(uint8_t *key, const uint8_t *dk, const uint8_t *c);
+#ifdef KEM_MASKED                       /* mlkem_masked.inc: the masked Decaps (doc/masked_mlkem.md) */
+int kem_dk_share_g(const uint8_t *dk);
+int kem_decaps_masked_g(uint8_t *key, const uint8_t *c);
+#endif
 
 static uint8_t ct[KEM_CT_BYTES], key[32];
 
@@ -92,9 +96,18 @@ int main(void)
     }
     ct[pos & ~sel32] ^= (uint8_t)(xr & ~sel32);                         /* the flip (nothing for a garbage one) */
   }
+#ifdef KEM_MASKED
+  if (kem_dk_share_g(kem_dk_expect))      /* provisioning: once per key, outside the timed Decaps */
+    return 4;
+  ct_cycles_begin();
+  if (kem_decaps_masked_g(key, ct))
+    return 4;
+  ct_cycles_end();
+#else
   ct_cycles_begin();
   kem_decaps(key, kem_dk_expect, ct);
   ct_cycles_end();
+#endif
   if (xr == 0)
     return same(key, kem_key_expect, 32) ? 0 : 1;
   if (same(key, kem_key_expect, 32))

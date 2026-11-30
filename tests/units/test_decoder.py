@@ -47,7 +47,7 @@ async def base_formats(dut):
     cov.declare("imm_sign", ["neg", "pos"])
     cov.declare("zk", ["reg", "imm"])
     cov.declare("ext_rule", [r[0] for r in ext.RULES])
-    cov.declare("ext_illegal", ["custom0", "custom1", "reserved_opcode"])
+    cov.declare("ext_illegal", ["custom0", "custom1", "reserved_opcode", "near_miss"])
     rnd = random.Random(31)
     vecs = []
     for i, op in enumerate(BASE_OPS):
@@ -85,6 +85,19 @@ async def base_formats(dut):
             assert not f["illegal"], f"{rule[0]}: {x:#010x} rejected as illegal"
             assert f["reg_wr"] == int(rule[3]), f"{rule[0]}: {x:#010x} reg_wr {f['reg_wr']}, table says {int(rule[3])}"
             cov.hit("ext_rule", rule[0])
+    # ... and a near miss of each rule (one fixed field broken) is illegal unless another rule accepts it
+    for rule in ext.RULES:
+        for field, lo, width in (("rd", 7, 5), ("rs1", 15, 5), ("rs2", 20, 5), ("f3", 12, 3), ("f7", 25, 7)):
+            if field not in rule[2] and not (field == "f7" and "f7lo6" in rule[2]):
+                continue
+            for _ in range(12):
+                x = ext.sample(rule, rnd)
+                x ^= (rnd.randrange(1, 1 << width)) << lo
+                c, *_ = await dec(dut, x)
+                legal = ext.classify(x)
+                assert bool(ref.ctrl_fields(c)["illegal"]) == (legal is None), \
+                    f"near miss of {rule[0]} ({field} changed): {x:#010x}, tables say {legal}, illegal={ref.ctrl_fields(c)['illegal']}"
+                cov.hit("ext_illegal", "near_miss")
     # ... and every other word in the two custom opcodes is illegal
     for opc, nm in ((ext.C0, "custom0"), (ext.C1, "custom1")):
         for x in draw(word(opc), 2500, seed=77) + [(rnd.getrandbits(25) << 7) | opc for _ in range(1500)]:

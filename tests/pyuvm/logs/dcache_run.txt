@@ -1,0 +1,2 @@
+DCACHE sets=4: 11/11 tests passed
+DCACHE sets=64: 11/11 tests passed

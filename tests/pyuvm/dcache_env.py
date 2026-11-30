@@ -286,6 +286,8 @@ class AxiMonitor(uvm_monitor):
                     int(P(nm).value)
                 except ValueError:
                     self.errors.append(f"s{self.port}: {nm} is X/Z @{t}")
+            if self.port == 0 and sig(self.dut.dc_mem_rd_o) and sig(self.dut.dc_mem_wr_o):
+                self.errors.append(f"the cache asked for a read while a write was buffered @{t}: stores and loads must stay in order (dcache.v: 'one word, after any buffered store')")
             if awv != wv:
                 self.errors.append(f"s{self.port}: AWVALID ({awv}) and WVALID ({wv}) differ @{t}: the fabric offers both beats together")
             if arv and awv:

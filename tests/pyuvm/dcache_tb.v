@@ -16,6 +16,8 @@ module dcache_tb #(parameter SETS = 4) (
   output wire [31:0] rdata,
   output wire        ready,
   input  wire        hold,
+  output wire        dc_mem_rd_o,    // the cache's own memory-side requests, for the ordering check
+  output wire        dc_mem_wr_o,
 
   // Slave 0: main memory
   output wire [31:0] s0_araddr, output wire s0_arvalid, input wire s0_arready,
@@ -41,6 +43,9 @@ module dcache_tb #(parameter SETS = 4) (
     .mem_addr(dc_mem_addr), .mem_rd(dc_mem_rd), .mem_wr(dc_mem_wr), .mem_wdata(dc_mem_wdata),
     .mem_wstrb(dc_mem_wstrb), .mem_rdata(dc_mem_rdata), .mem_valid(dc_mem_valid), .mem_wr_done(dc_mem_wr_done)
   );
+
+  assign dc_mem_rd_o = dc_mem_rd;
+  assign dc_mem_wr_o = dc_mem_wr;
 
   axi_interconnect u_axi (
     .clk(clk), .rst_n(rst_n),

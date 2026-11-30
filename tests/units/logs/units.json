@@ -1,0 +1,38 @@
+[
+ {
+  "unit": "alu",
+  "tests": 2,
+  "failed": 0,
+  "seconds": 3.8
+ },
+ {
+  "unit": "muldiv",
+  "tests": 3,
+  "failed": 0,
+  "seconds": 2.2
+ },
+ {
+  "unit": "decoder",
+  "tests": 2,
+  "failed": 0,
+  "seconds": 17.7
+ },
+ {
+  "unit": "rvc",
+  "tests": 2,
+  "failed": 0,
+  "seconds": 5.5
+ },
+ {
+  "unit": "hazard",
+  "tests": 2,
+  "failed": 0,
+  "seconds": 19.6
+ },
+ {
+  "unit": "csr",
+  "tests": 1,
+  "failed": 0,
+  "seconds": 10.6
+ }
+]

@@ -11,8 +11,14 @@ if a log or a CI job backs it.
 | SVA-style proofs on the fabric and D-cache (V1) | the AXI fabric obeys AXI4-Lite VALID/READY rules (unbounded); the D-cache returns the data a flat memory holds, one tracked word, to a bounded depth | other words at once, the I-cache | [01-formal.md](01-formal.md), `tests/formal/logs/` |
 
 | Random streams in lockstep with Spike (V2) | 40 fixed-seed programs of mixed hazards, compressed code, CSR traffic and traps match Spike instruction by instruction | instruction mixes the generator does not draw; interrupts (no IRQ agent yet); cache events | [02-random-and-coverage.md](02-random-and-coverage.md), CI job `random`, `tests/random/logs/` |
-| Functional coverage from pipeline traces (V2) | which hazard, stall, branch, trap and operand-corner cells the tests reach, per source (directed, ISA, random), with the empty cells listed | that a hit cell was checked (only lockstep checks); cache cells (no data) | [02-random-and-coverage.md](02-random-and-coverage.md), `tools/covtrace` |
+| Functional coverage from pipeline traces (V2) | which hazard, stall, branch, trap and operand-corner cells the tests reach, per source (directed, ISA, random), with the empty cells listed | that a hit cell was checked (only lockstep checks) | [02-random-and-coverage.md](02-random-and-coverage.md), `tools/covtrace` |
 
-Stages V3 (cocotb/pyuvm unit benches) and V4 (UVM) add rows as they land.
+| Unit benches (V3) | each of the ALU, divider, decoder (base ISA, scalar crypto and the documented extension encodings), RV32C expander (all 49,152 encodings), hazard unit and CSR file equals its Python model on every vector, and every declared coverage bin is hit | the multiplier (inline in the core, not a unit); anything the models share with the RTL by being written from the same understanding | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), CI job `benches`, `tests/units/logs/` |
+| pyuvm D-cache environment (V3) | the D-cache behind the real AXI fabric returns what a flat memory holds under random, eviction-storm and peripheral-bypass traffic, with slow memory and the core holding MEM; it fills and evicts as the LRU policy says; no store is lost; the peripheral window sees exactly the core's accesses | the I-cache; more than one core; a cache with a different `WAYS` or line size | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), CI job `benches`, `tests/pyuvm/logs/` |
+| Mutation check (V3) | the benches fail on MUTATION_SHORT of 108 seeded faults in seven blocks; each survivor is explained | faults nobody seeded; that a killed mutant was killed for the right reason | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), nightly workflow, `tests/units/logs/mutation.md` |
+| Cache events in the trace (V3) | which cache hit, miss, eviction and uncached cells the tests reach | whether a hit cell was checked | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), `tools/covtrace` |
+
+The test plan, with each feature's tests, coverage points and the staged sign-off table, is [testplan.md](testplan.md).
+Stage V4 (UVM) adds rows as it lands.
 
 Gate for the Fmax work: every `fmax-*` pull request must pass `tests/formal/run_subset.sh` before it is merged.

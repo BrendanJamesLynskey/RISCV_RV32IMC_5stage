@@ -165,3 +165,5 @@ section.keysec,section#checked{background:var(--bg2)}
 table.req{min-width:640px}
 table.req th[scope=row]{white-space:nowrap}
 @media (max-width:600px){table.req{min-width:560px}}
+
+.nchart{width:100%;max-width:640px;height:auto;display:block;margin:8px 0}.nlegend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}.nl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}

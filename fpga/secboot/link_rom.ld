@@ -7,6 +7,7 @@ SECTIONS
   .text.init : { *(.text.init) }
   .text      : { *(.text .text.*) }
   .rodata    : { *(.rodata .rodata.* .srodata .srodata.*) }
+  .crt_bss   : { *(.crt_bss) }
   . = ALIGN(0x40);
   .tohost    : { *(.tohost) }
   .data      : { *(.data .data.* .sdata .sdata.*) }

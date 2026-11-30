@@ -3,13 +3,13 @@ UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package
 ----------------------------------------------------------------
 UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(18648) @ 0: reporter [NO_DPI_TSTNAME] UVM_NO_DPI defined--getting UVM_TESTNAME directly, without DPI
 UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(20867) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled
-UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(131) @ 0: uvm_test_top.env.sb [SB] reference: 1391 Spike records from /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.ref; tohost=80002000 mtvec=800011b0 init=[80000048,80000080) ctx=80002050
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(131) @ 0: uvm_test_top.env.sb [SB] reference: 1301 Spike records from /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.ref; tohost=80002000 mtvec=80001058 init=[80000048,80000080) ctx=80002050
 UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_seqs.svh(80) @ 0: reporter@@vs [VSEQ] plan: kind=PLAN_BOTH nested=1/1 periods=29 x 260..283 ext=33 react=0 gap<=394 wait_profile=3
-UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_agents.svh(210) @ 1000: uvm_test_top.env.prog.drv [PROG] loaded /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.hex; irq 1 mie=880 nested=1 periods=29
-UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(19968) @ 494305000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
-UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_cov.svh(127) @ 494305000: uvm_test_top.env.cov [COV] mirrored bins hit 74 of 123; covergroups: instr 89.1% irq 64.3% irq_resume 38.1% mem 25.0%
-UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(357) @ 494305000: uvm_test_top.env.sb [SB_SUMMARY] program=1400 compared_with_spike=1391 init=15 handler=2988 traps=9 timer_irqs=30 ext_irqs=20 nested=13 max_depth=2 loads=339 stores=309 scoreboard_errors=0 finished=1
-UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(13673) @ 494305000: reporter [UVM/REPORT/SERVER] 
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_agents.svh(211) @ 1000: uvm_test_top.env.prog.drv [PROG] loaded /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.hex; irq 1 mie=880 nested=1 periods=29
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(19968) @ 460375000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_cov.svh(127) @ 460375000: uvm_test_top.env.cov [COV] mirrored bins hit 76 of 126; covergroups: instr 89.4% irq 76.8% irq_resume 38.1% mem 25.0%
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(357) @ 460375000: uvm_test_top.env.sb [SB_SUMMARY] program=1314 compared_with_spike=1301 init=15 handler=3020 traps=13 timer_irqs=30 ext_irqs=22 nested=15 max_depth=2 loads=314 stores=306 scoreboard_errors=0 finished=1
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(13673) @ 460375000: reporter [UVM/REPORT/SERVER] 
 --- UVM Report Summary ---
 ** Report counts by severity
 UVM_INFO :   10

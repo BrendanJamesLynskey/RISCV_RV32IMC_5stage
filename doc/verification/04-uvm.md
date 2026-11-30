@@ -121,3 +121,20 @@ interrupt point. What Spike cannot check is the handler's own instructions (they
 checked against the architectural expectations above. If a DPI shim into a Spike library were available the handler would
 also run in Spike, with the same interrupt arrival.
 
+## 4. Coverage
+
+`brv32p_cov` samples from the scoreboard's annotated retirements and its interrupt observations. Three groups, each a
+SystemVerilog covergroup mirrored by plain counters (the Basic xsim licence refuses `xcrg`, the tool that merges coverage
+databases, so `cov_merge.py` merges the counters instead; the covergroups give the per-run percentage):
+
+| Group | Bins |
+|---|---|
+| `cg_instr` | instruction class (14: alu, shift, mul, div, load, store, branch taken, branch not taken, jal, jalr, csr, mret, trap, fence) x hazard (none, RAW at distance 1, RAW at distance 2, load-use, mul/div-use, CSR-use); classes that read no register have no hazard bins |
+| `cg_irq`, `cg_irq_res` | interrupt cause (timer, external) x the instruction retired just before it, and x the instruction that retired first after the handler returned; and five situations: taken inside another handler (nested), taken right after an `mret`, taken with the other source also asserted, return address not word aligned, taken within 40 instructions of the previous return |
+| `cg_mem` | the memory wait-state profile of the run (none, short, asymmetric, long) |
+
+Bins that cannot be reached are excluded and say why in `brv32p_cov.svh`: an interrupt cannot follow a trapping instruction (the
+handler runs with interrupts off), a program `mret` cannot be the resumed instruction (it runs with interrupts off), and the
+pass sequence's `fence` runs with interrupts masked. The merged table and the list of empty bins are
+`tests/uvm/logs/coverage_report.md`.
+

@@ -307,9 +307,10 @@
       <li><b>FreeRTOS</b> V11.3.3 runs on the RTL and on the QEMU model from one ELF: a context switch is {{fact:ctx}} with the DSP state saved ({{fact:dspsave}} over saving without it), the tick period measures {{fact:tick}}, and the demo passes in {{fact:rtospass}} (simulation, Icarus). Source: <a href="{{repo}}/blob/main/doc/rtos.md">doc/rtos.md</a>.</li>
       <li><b>Linux</b> boots to a shell on a Linux-capable variant of the <a href="https://github.com/BrendanJamesLynskey/QEMU_BRV32P">QEMU model</a> (stage 1). The RTL does not run it yet: it has no MMU, and the model's <code>mmu</code> line below is the model's, not the RTL's. <span class="badge">IN PROGRESS</span> RTL stages. Excerpt of the boot log (QEMU 11.1.3, Linux 7.1.13, OpenSBI 1.8), kept in <code>site/data/linux_boot_excerpt.txt</code>; details in the model's <code>docs/linux.md</code>:
   <pre class="log" tabindex="0">{{linuxlog}}</pre></li>
+      <li><b>Atomics</b> (the first step towards Linux on the RTL): LR/SC and the nine AMO word operations, single hart. An AMO is a read and a write in the MEM stage with the pipeline held, so no interrupt or other master falls between them; one word reservation, cleared by SC, traps and MRET. Checked against Spike on the riscv-tests atomic suite, six directed tests, a random-stream block and riscv-formal specs written for the purpose (<a href="{{repo}}/blob/main/doc/a_extension.md">doc/a_extension.md</a>). Fmax not yet measured with the change.</li>
     </ul>
   </details>
-  <p><span class="badge">IN PROGRESS</span> A board run whose cycle counts must equal simulation, and Linux on the RTL. Neither has results yet, so neither is claimed here.</p>
+  <p><span class="badge">IN PROGRESS</span> Linux on the RTL: the A extension is in; the MMU (Sv32), Supervisor mode and OpenSBI come next. Board results are in the hero above.</p>
 </div></section>
 
 <section id="built"><div class="wrap">

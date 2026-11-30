@@ -84,3 +84,11 @@ set_property -dict { PACKAGE_PIN B12   IOSTANDARD LVCMOS33 } [get_ports { VGA_VS
 ## The switches, buttons, LEDs, display and UART are slow and asynchronous to the core clock
 set_false_path -from [get_ports {SW[*] BTN* CPU_RESETN UART_TXD_IN}]
 set_false_path -to   [get_ports {LED[*] C? DP AN[*] UART_RXD_OUT VGA_*}]
+
+# RGB LEDs LD16 and LD17: secure-boot status (red = refused, green = booted); from Digilent's master XDC
+set_property -dict { PACKAGE_PIN N15   IOSTANDARD LVCMOS33 } [get_ports { LED16_R }]; #Sch=led16_r
+set_property -dict { PACKAGE_PIN M16   IOSTANDARD LVCMOS33 } [get_ports { LED16_G }]; #Sch=led16_g
+set_property -dict { PACKAGE_PIN R12   IOSTANDARD LVCMOS33 } [get_ports { LED16_B }]; #Sch=led16_b
+set_property -dict { PACKAGE_PIN N16   IOSTANDARD LVCMOS33 } [get_ports { LED17_R }]; #Sch=led17_r
+set_property -dict { PACKAGE_PIN R11   IOSTANDARD LVCMOS33 } [get_ports { LED17_G }]; #Sch=led17_g
+set_property -dict { PACKAGE_PIN G14   IOSTANDARD LVCMOS33 } [get_ports { LED17_B }]; #Sch=led17_b

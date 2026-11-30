@@ -151,7 +151,7 @@ RISCV_RV32IMC_5stage/
 │   └── tb/                           # UART monitor and RX feeder for the testbench
 ├── fpga/kem/                         # ML-KEM-512 key exchange over the UART: board program, host.py, UART-driving testbench (see doc/kem_demo.md)
 ├── fpga/vsensor/                     # On-die delay-line supply sensor, ring-oscillator cross-check, load-step bench, capture buffer, UART readout, host script (see doc/vsensor.md)
-├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh (see doc/secure_boot.md)
+├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── scripts/
@@ -180,7 +180,8 @@ RISCV_RV32IMC_5stage/
 │   ├── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
 │   ├── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
 │   ├── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
-│   └── masked_mlkem.md               # First-order masked ML-KEM Decaps: shares, arithmetic-to-boolean decode, masks from `seed`, cost, what is not masked, a deliberately broken mask
+│   ├── masked_mlkem.md               # First-order masked ML-KEM Decaps: shares, arithmetic-to-boolean decode, masks from `seed`, why pipelines break masking and the share-separation fix, cost, what is not masked, a deliberately broken mask
+│   └── leakage_assessment.md         # Leakage assessment (TVLA) on a simulated power model of the RTL: unmasked, masked (before and after share separation) and broken-mask builds, the transition leak found and fixed, second order, model limits (simulated only)
 └── README.md
 ```
 
@@ -298,6 +299,8 @@ tests/bench/run_bench.sh                 # build, run, check against Spike, repo
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
 tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
 tests/bench/run_kem.sh                   # (MASKED=1: the masked Decaps, host test over ACVP vectors with HOST=1; see doc/masked_mlkem.md)
+tests/leakage/run_leak.sh <build> <target> <n> <seed>   # leakage windows under Verilator, per-cycle toggle trace (needs a heavy slot); SEP=<n> sets MASK_SEP; tests/leakage/tvla.py, make_report.py; see doc/leakage_assessment.md
+tests/leakage/run_decode_check.sh                 # the masked decode (assembly routine) checked on the core for every x in [0, q); tests/leakage/run_vectors_core.sh: masked Decaps over test vectors on the core
 tests/run_zkr_tests.sh                  # entropy source unit bench (flow, health tests, a source that dies); see doc/entropy_source.md
 tests/formal/run_sva.sh zkr             # SVA proofs: DEAD sticky, seed access rules; see doc/entropy_source.md
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md

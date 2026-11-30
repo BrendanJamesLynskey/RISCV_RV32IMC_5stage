@@ -109,8 +109,112 @@ typedef struct { uint32_t a, b; } sh_t;            /* the value is a ^ b */
 /* keeps the compiler from reassociating the xors: the order below is the masking */
 #define HOLD(x) __asm__ volatile ("" : "+r" (x))
 
-/* ISW AND with one fresh random word r: z = x & y. The partial products are added to r first, so
-   no intermediate is a function of the unmasked inputs. */
+/* SHARE SEPARATION (doc/masked_mlkem.md, "why pipelines break masking, and the fix"; doc/leakage_assessment.md).
+   This core is an in-order five-stage pipeline with forwarding. A value written by one instruction is still in a
+   stage register, on the write-back path or on a forwarding path for the next few cycles, and a register that goes
+   from share a to share b toggles by a ^ b, the unmasked value. Three habits of the pipeline matter:
+     1. consecutive instructions put their operands and results through the same stage registers, so two shares
+        (or two intermediates that XOR to something secret) handled in consecutive instructions meet there;
+     2. an operand that is forwarded is first read from the register file, where it still holds the OLD value
+        of the register: a stale intermediate meets the real operands in the operand register;
+     3. a register-file write toggles by (old value ^ new value): a share written over the other share, or over an
+        intermediate, toggles by their XOR.
+   So the share operations below are written as short blocks of assembly, which the compiler cannot reorder or
+   re-allocate, with three rules: a destination (or temporary) is cleared with a constant write BEFORE it receives
+   a value; MASK_SEP constant writes (li x, 0) sit between the handling of two different shares or intermediates;
+   and a block ends with a flush of the same length. The constant writes also clear the stage registers they pass
+   through. MASK_SEP=0 is the unseparated code (plain C, the version measured in the leakage assessment as "before");
+   -DMASK_SEP=0 -DMASK_ASM keeps the assembly (cleared destinations are gone with the constant writes, the fixed registers and the
+   rest stay) with no constant write at all: an experiment, to show what the writes themselves contribute;
+   the default is the smallest count the model shows to be enough (doc/leakage_assessment.md). On the host there is
+   no pipeline: the plain C is used. */
+#ifndef MASK_SEP
+#define MASK_SEP 1
+#endif
+#define SEP_XSTR(x) #x
+#define SEP_STR(x) SEP_XSTR(x)
+
+#if (MASK_SEP > 0 || defined(MASK_ASM)) && defined(__riscv)
+#define SEPR(reg) ".rept " SEP_STR(MASK_SEP) "\n\tli " reg ", 0\n\t.endr\n\t"
+#define SEP() do { uint32_t z_; __asm__ volatile (SEPR("%0") : "=r" (z_) :: "memory"); } while (0)
+/* one share operation: CA writes %[za] from the inputs, CB writes %[zb]; each destination is cleared first, the
+   two are a SEPR apart, and the block ends with a flush through t0 */
+#define SH_ASM(CA, CB, ...) ({ uint32_t za_, zb_; \
+    __asm__ volatile (SEPR("%[za]") CA SEPR("%[zb]") CB SEPR("t0") \
+                      : [za] "=&r" (za_), [zb] "=&r" (zb_) : __VA_ARGS__ : "t0"); \
+    sh_t z_ = { za_, zb_ }; z_; })
+
+static inline __attribute__((always_inline)) sh_t sec_and(sh_t x, sh_t y, uint32_t r)
+{
+  uint32_t za, zb;
+  __asm__ volatile (
+    SEPR("t0")
+    "and t0, %[xa], %[yb]\n\t"
+    "xor t0, t0, %[r]\n\t"
+    SEPR("t1")
+    "and t1, %[xb], %[ya]\n\t"
+    "xor t0, t0, t1\n\t"
+    SEPR("%[za]")
+    "and %[za], %[xa], %[ya]\n\t"
+    "xor %[za], %[za], t0\n\t"
+    SEPR("%[zb]")
+    "and %[zb], %[xb], %[yb]\n\t"
+    "xor %[zb], %[zb], %[r]\n\t"
+    SEPR("t1")
+    SEPR("t0")
+    : [za] "=&r" (za), [zb] "=&r" (zb)
+    : [xa] "r" (x.a), [xb] "r" (x.b), [ya] "r" (y.a), [yb] "r" (y.b), [r] "r" (r)
+    : "t0", "t1");
+  sh_t z = { za, zb };
+  return z;
+}
+/* acc = acc AND y, with the result written back into the same two registers (a loop-carried accumulator: the
+   compiler then has no reason to copy the two shares, one after the other, at the end of the loop) */
+static inline __attribute__((always_inline)) void sec_and_ip(sh_t *x, sh_t y, uint32_t r)
+{
+  uint32_t xa = x->a, xb = x->b;
+  __asm__ volatile (
+    SEPR("t0")
+    "and t0, %[xa], %[yb]\n\t"
+    "xor t0, t0, %[r]\n\t"
+    SEPR("t1")
+    "and t1, %[xb], %[ya]\n\t"
+    "xor t0, t0, t1\n\t"
+    SEPR("t2")
+    "and t2, %[xa], %[ya]\n\t"
+    "xor t2, t2, t0\n\t"
+    SEPR("t1")
+    "and t1, %[xb], %[yb]\n\t"
+    "xor t1, t1, %[r]\n\t"
+    SEPR("%[xa]")
+    "mv %[xa], t2\n\t"
+    SEPR("%[xb]")
+    "mv %[xb], t1\n\t"
+    SEPR("t2")
+    SEPR("t1")
+    SEPR("t0")
+    : [xa] "+&r" (xa), [xb] "+&r" (xb)
+    : [ya] "r" (y.a), [yb] "r" (y.b), [r] "r" (r)
+    : "t0", "t1", "t2");
+  x->a = xa;
+  x->b = xb;
+}
+static inline __attribute__((always_inline)) sh_t sh_shl(sh_t x, unsigned d)
+{
+  return SH_ASM("sll %[za], %[xa], %[d]\n\t", "sll %[zb], %[xb], %[d]\n\t", [xa] "r" (x.a), [xb] "r" (x.b), [d] "r" (d));
+}
+static inline __attribute__((always_inline)) sh_t sh_shr(sh_t x, unsigned d)
+{
+  return SH_ASM("srl %[za], %[xa], %[d]\n\t", "srl %[zb], %[xb], %[d]\n\t", [xa] "r" (x.a), [xb] "r" (x.b), [d] "r" (d));
+}
+static inline __attribute__((always_inline)) sh_t sh_xor(sh_t x, sh_t y)
+{
+  return SH_ASM("xor %[za], %[xa], %[ya]\n\t", "xor %[zb], %[xb], %[yb]\n\t",
+                [xa] "r" (x.a), [xb] "r" (x.b), [ya] "r" (y.a), [yb] "r" (y.b));
+}
+#else
+#define SEP() ((void)0)
+/* HOLD keeps the compiler from reassociating: the order of the xors is the masking */
 static sh_t sec_and(sh_t x, sh_t y, uint32_t r)
 {
   uint32_t t = r ^ (x.a & y.b);
@@ -120,10 +224,15 @@ static sh_t sec_and(sh_t x, sh_t y, uint32_t r)
   sh_t z = { (x.a & y.a) ^ t, (x.b & y.b) ^ r };
   return z;
 }
+static inline void sec_and_ip(sh_t *x, sh_t y, uint32_t r) { *x = sec_and(*x, y, r); }
+static inline sh_t sh_shl(sh_t x, unsigned d) { sh_t z = { x.a << d, x.b << d }; return z; }
+static inline sh_t sh_shr(sh_t x, unsigned d) { sh_t z = { x.a >> d, x.b >> d }; return z; }
+static inline sh_t sh_xor(sh_t x, sh_t y) { sh_t z = { x.a ^ y.a, x.b ^ y.b }; return z; }
+#endif
 
 /* Kogge-Stone prefix over bits 0..13: on return bit i of g is the carry out of bits 0..i (no carry in).
    p is consumed. Four levels (1, 2, 4, 8); the last needs no new p. 7 secure ANDs. */
-static sh_t carry_prefix(sh_t g, sh_t p, prng_t *rng)
+static sh_t __attribute__((unused)) carry_prefix(sh_t g, sh_t p, prng_t *rng)
 {
   for (unsigned d = 1; d <= 8; d <<= 1) {
     sh_t gs = { g.a << d, g.b << d };
@@ -157,7 +266,7 @@ static sh_t __attribute__((unused)) ge_const(sh_t s, uint32_t c, prng_t *rng)
    [s < 1664] ^ [s < q] ^ [s < q + 1664]. s is formed in boolean shares by a masked adder (Kogge-Stone,
    8 secure ANDs), each comparison is one more masked carry chain (7), 31 random words in all with the
    two used to turn a' and b into boolean shares. */
-static sh_t decode_bit(uint32_t a, uint32_t b, prng_t *rng)
+static sh_t __attribute__((unused)) decode_bit(uint32_t a, uint32_t b, prng_t *rng)
 {
 #ifdef KEM_BROKEN_MASK
   /* DELIBERATELY BROKEN, NEVER THE DEFAULT (teaching aid for the leakage assessment, doc/masked_mlkem.md):
@@ -184,18 +293,357 @@ static sh_t decode_bit(uint32_t a, uint32_t b, prng_t *rng)
 #endif
 }
 
-/* all 256 message bits, packed least significant first, as two byte arrays whose xor is the message */
+/* all 256 message bits, packed least significant first, as two byte arrays whose xor is the message. With
+   MASK_SEP > 0 on the core the whole of decode_bit and the accumulation of its two output bits is decode_bit_acc,
+   a routine in assembly (below): the shares are never in two registers the compiler could copy one after the other. */
+#if (MASK_SEP > 0 || defined(MASK_ASM)) && defined(__riscv) && !defined(KEM_BROKEN_MASK)
+#define DECODE_ASM 1
+#else
+#define DECODE_ASM 0
+#endif
+#if DECODE_ASM
+void decode_bit_acc(const coef_t *pw0, const coef_t *pw1, prng_t *rng, uint32_t *acc, unsigned j);
+#endif
+
+#if DECODE_ASM
+/* decode_bit_acc: decode_bit of the C text above (the same algorithm and the same 31 random words in the same
+   order; the caller adds 31 to rng->words), then acc[0] |= (o.a & 1) << j and acc[1] |= (o.b & 1) << j, as one routine
+   in assembly with every register chosen here (acc has four words; acc[2], acc[3] are the routine's accumulators for
+   o.a and o.b). Share rules (see SHARE SEPARATION): a register is cleared (SEP = MASK_SEP times li r, 0) before it
+   receives a value, the handling of two different shares or intermediates is a SEP apart, and the routine ends by
+   clearing every register it used. A fourth rule is specific to this pipeline: the register-read ports are driven by the
+   instruction's bit fields even where the instruction does not use them (an addi or a load reads the register named by the
+   low five bits of its immediate), so a share register must not be the one an immediate happens to name. The
+   registers of the shares are therefore s2, s3, s4, s6, s7, s8, s10, s11, a0, a5, a6, a7, t0, t1, t5, none of which
+   is named by any immediate in this routine (the immediates here are 0, 1, 2, 4, 7, 8, 11, 12, 13, 21, 25, 31 and
+   the constants' low bits: the registers they name hold the generator state, the pointers or constants).
+   s0, s1, s5, s9: generator state; t2: the random word; t3, t4: the generator's temporaries; a1: rb, then the
+   constant k; a2, a3, a4: the generator pointer, the accumulator pointer and j.
+   g = s2/s3, p = s4/s6 and s7/s8 alternately, the shifted word s10/s11, the AND's product a0/a5, p then the sum a6/a7. */
+__asm__(
+  ".macro SEP reg\n\t"
+  ".rept " SEP_STR(MASK_SEP) "\n\t"
+  "li \\reg, 0\n\t"
+  ".endr\n\t"
+  ".endm\n\t"
+  ".macro RNG rd\n\t"
+  "slli t3, s1, 2\n\t"
+  "add t3, t3, s1\n\t"
+  "slli t4, t3, 7\n\t"
+  "srli t3, t3, 25\n\t"
+  "or t3, t3, t4\n\t"
+  "slli t4, t3, 3\n\t"
+  "add \\rd, t3, t4\n\t"
+  "slli t3, s1, 9\n\t"
+  "xor s5, s5, s0\n\t"
+  "xor s9, s9, s1\n\t"
+  "xor s1, s1, s5\n\t"
+  "xor s0, s0, s9\n\t"
+  "xor s5, s5, t3\n\t"
+  "slli t3, s9, 11\n\t"
+  "srli t4, s9, 21\n\t"
+  "or s9, t3, t4\n\t"
+  ".endm\n\t"
+  ".macro SECAND za, zb, xa, xb, ya, yb, r\n\t"
+  "SEP t0\n\t"
+  "and t0, \\xa, \\yb\n\t"
+  "xor t0, t0, \\r\n\t"
+  "SEP t1\n\t"
+  "and t1, \\xb, \\ya\n\t"
+  "xor t0, t0, t1\n\t"
+  "SEP \\za\n\t"
+  "and \\za, \\xa, \\ya\n\t"
+  "xor \\za, \\za, t0\n\t"
+  "SEP \\zb\n\t"
+  "and \\zb, \\xb, \\yb\n\t"
+  "xor \\zb, \\zb, \\r\n\t"
+  "SEP t1\n\t"
+  "SEP t0\n\t"
+  ".endm\n\t"
+  ".macro SHL2 za, zb, xa, xb, d\n\t"
+  "SEP \\za\n\t"
+  "slli \\za, \\xa, \\d\n\t"
+  "SEP \\zb\n\t"
+  "slli \\zb, \\xb, \\d\n\t"
+  "SEP t0\n\t"
+  ".endm\n\t"
+  ".macro XOR2 za, zb, xa, xb, ya, yb\n\t"
+  "SEP \\za\n\t"
+  "xor \\za, \\xa, \\ya\n\t"
+  "SEP \\zb\n\t"
+  "xor \\zb, \\xb, \\yb\n\t"
+  "SEP t0\n\t"
+  ".endm\n\t"
+  ".macro XORIN xa, xb, ya, yb\n\t"
+  "xor \\xa, \\xa, \\ya\n\t"
+  "SEP t0\n\t"
+  "xor \\xb, \\xb, \\yb\n\t"
+  "SEP t0\n\t"
+  ".endm\n\t"
+  ".section .bss\n\t"
+  ".p2align 2\n\t"
+  "dec_save:\n\t"
+  ".space 64\n\t"
+  ".text\n\t"
+  ".p2align 2\n\t"
+  ".globl decode_bit_acc\n\t"
+  ".type decode_bit_acc, @function\n\t"
+  "decode_bit_acc:\n\t"
+  "la t0, dec_save\n\t"
+  "sw s0, 0(t0)\n\t"
+  "sw s1, 4(t0)\n\t"
+  "sw s2, 8(t0)\n\t"
+  "sw s3, 12(t0)\n\t"
+  "sw s4, 16(t0)\n\t"
+  "sw s5, 20(t0)\n\t"
+  "sw s6, 24(t0)\n\t"
+  "sw s7, 28(t0)\n\t"
+  "sw s8, 32(t0)\n\t"
+  "sw s9, 36(t0)\n\t"
+  "sw s10, 40(t0)\n\t"
+  "sw s11, 44(t0)\n\t"
+  "sw ra, 48(t0)\n\t"
+  "lw s0, 0(a2)\n\t"
+  "lw s1, 4(a2)\n\t"
+  "lw s5, 8(a2)\n\t"
+  "lw s9, 12(a2)\n\t"
+  "li t5, 1\n\t"
+  "sw t5, 8(a3)\n\t"
+  "sw zero, 12(a3)\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "lhu t5, 0(a0)\n\t"
+  "addi t5, t5, -833\n\t"
+  "SEP t4\n\t"
+  "srai t4, t5, 31\n\t"
+  "li t3, 3329\n\t"
+  "and t4, t4, t3\n\t"
+  "add t5, t5, t4\n\t"
+  "SEP t4\n\t"
+  "SEP t3\n\t"
+  "SEP t6\n\t"
+  "lhu t6, 0(a1)\n\t"
+  "RNG t2\n\t"
+  "RNG a1\n\t"
+  "SEP s10\n\t"
+  "xor s10, t5, t2\n\t"
+  "SEP s11\n\t"
+  "mv s11, t2\n\t"
+  "SEP a0\n\t"
+  "xor a0, t6, a1\n\t"
+  "SEP a5\n\t"
+  "mv a5, a1\n\t"
+  "SEP t5\n\t"
+  "SEP t6\n\t"
+  "SEP t2\n\t"
+  "SEP a1\n\t"
+  "XOR2 s4, s6, s10, s11, a0, a5\n\t"
+  "XOR2 a6, a7, s10, s11, a0, a5\n\t"
+  "RNG t2\n\t"
+  "SECAND s2, s3, s10, s11, a0, a5, t2\n\t"
+  "jal ra, dec_cp\n\t"
+  "SHL2 s10, s11, s2, s3, 1\n\t"
+  "XORIN a6, a7, s10, s11\n\t"
+  "li a1, 14720\n\t"
+  "SEP s2\n\t"
+  "and s2, a6, a1\n\t"
+  "SEP s3\n\t"
+  "and s3, a7, a1\n\t"
+  "SEP s4\n\t"
+  "xor s4, a6, a1\n\t"
+  "SEP s6\n\t"
+  "mv s6, a7\n\t"
+  "SEP t0\n\t"
+  "jal ra, dec_cp\n\t"
+  "SEP t5\n\t"
+  "srli t5, s2, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 8(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 8(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "srli t5, s3, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 12(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 12(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "li a1, 13055\n\t"
+  "SEP s2\n\t"
+  "and s2, a6, a1\n\t"
+  "SEP s3\n\t"
+  "and s3, a7, a1\n\t"
+  "SEP s4\n\t"
+  "xor s4, a6, a1\n\t"
+  "SEP s6\n\t"
+  "mv s6, a7\n\t"
+  "SEP t0\n\t"
+  "jal ra, dec_cp\n\t"
+  "SEP t5\n\t"
+  "srli t5, s2, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 8(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 8(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "srli t5, s3, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 12(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 12(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "li a1, 11391\n\t"
+  "SEP s2\n\t"
+  "and s2, a6, a1\n\t"
+  "SEP s3\n\t"
+  "and s3, a7, a1\n\t"
+  "SEP s4\n\t"
+  "xor s4, a6, a1\n\t"
+  "SEP s6\n\t"
+  "mv s6, a7\n\t"
+  "SEP t0\n\t"
+  "jal ra, dec_cp\n\t"
+  "SEP t5\n\t"
+  "srli t5, s2, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 8(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 8(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "srli t5, s3, 13\n\t"
+  "andi t5, t5, 1\n\t"
+  "SEP t1\n\t"
+  "lw t1, 12(a3)\n\t"
+  "xor t1, t1, t5\n\t"
+  "sw t1, 12(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "lw t5, 8(a3)\n\t"
+  "andi t5, t5, 1\n\t"
+  "sll t5, t5, a4\n\t"
+  "SEP t1\n\t"
+  "lw t1, 0(a3)\n\t"
+  "or t1, t1, t5\n\t"
+  "sw t1, 0(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "SEP t5\n\t"
+  "lw t5, 12(a3)\n\t"
+  "andi t5, t5, 1\n\t"
+  "sll t5, t5, a4\n\t"
+  "SEP t1\n\t"
+  "lw t1, 4(a3)\n\t"
+  "or t1, t1, t5\n\t"
+  "sw t1, 4(a3)\n\t"
+  "SEP t1\n\t"
+  "SEP t5\n\t"
+  "sw s0, 0(a2)\n\t"
+  "sw s1, 4(a2)\n\t"
+  "sw s5, 8(a2)\n\t"
+  "sw s9, 12(a2)\n\t"
+  "li a0, 0\n\t"
+  "li a1, 0\n\t"
+  "li a5, 0\n\t"
+  "li a6, 0\n\t"
+  "li a7, 0\n\t"
+  "li t0, 0\n\t"
+  "li t1, 0\n\t"
+  "li t2, 0\n\t"
+  "li t3, 0\n\t"
+  "li t4, 0\n\t"
+  "li t5, 0\n\t"
+  "li t6, 0\n\t"
+  "li s0, 0\n\t"
+  "li s1, 0\n\t"
+  "li s2, 0\n\t"
+  "li s3, 0\n\t"
+  "li s4, 0\n\t"
+  "li s5, 0\n\t"
+  "li s6, 0\n\t"
+  "li s7, 0\n\t"
+  "li s8, 0\n\t"
+  "li s9, 0\n\t"
+  "li s10, 0\n\t"
+  "li s11, 0\n\t"
+  "la t0, dec_save\n\t"
+  "lw s0, 0(t0)\n\t"
+  "lw s1, 4(t0)\n\t"
+  "lw s2, 8(t0)\n\t"
+  "lw s3, 12(t0)\n\t"
+  "lw s4, 16(t0)\n\t"
+  "lw s5, 20(t0)\n\t"
+  "lw s6, 24(t0)\n\t"
+  "lw s7, 28(t0)\n\t"
+  "lw s8, 32(t0)\n\t"
+  "lw s9, 36(t0)\n\t"
+  "lw s10, 40(t0)\n\t"
+  "lw s11, 44(t0)\n\t"
+  "lw ra, 48(t0)\n\t"
+  "ret\n\t"
+  ".size decode_bit_acc, .-decode_bit_acc\n\t"
+  ".p2align 2\n\t"
+  "dec_cp:\n\t"
+  "SHL2 s10, s11, s2, s3, 1\n\t"
+  "RNG t2\n\t"
+  "SECAND a0, a5, s4, s6, s10, s11, t2\n\t"
+  "XORIN s2, s3, a0, a5\n\t"
+  "SHL2 s10, s11, s4, s6, 1\n\t"
+  "RNG t2\n\t"
+  "SECAND s7, s8, s4, s6, s10, s11, t2\n\t"
+  "SHL2 s10, s11, s2, s3, 2\n\t"
+  "RNG t2\n\t"
+  "SECAND a0, a5, s7, s8, s10, s11, t2\n\t"
+  "XORIN s2, s3, a0, a5\n\t"
+  "SHL2 s10, s11, s7, s8, 2\n\t"
+  "RNG t2\n\t"
+  "SECAND s4, s6, s7, s8, s10, s11, t2\n\t"
+  "SHL2 s10, s11, s2, s3, 4\n\t"
+  "RNG t2\n\t"
+  "SECAND a0, a5, s4, s6, s10, s11, t2\n\t"
+  "XORIN s2, s3, a0, a5\n\t"
+  "SHL2 s10, s11, s4, s6, 4\n\t"
+  "RNG t2\n\t"
+  "SECAND s7, s8, s4, s6, s10, s11, t2\n\t"
+  "SHL2 s10, s11, s2, s3, 8\n\t"
+  "RNG t2\n\t"
+  "SECAND a0, a5, s7, s8, s10, s11, t2\n\t"
+  "XORIN s2, s3, a0, a5\n\t"
+  "ret\n\t");
+
+#endif
+
 static void decode_shared(uint8_t m0[SYM_BYTES], uint8_t m1[SYM_BYTES], const poly w0, const poly w1, prng_t *rng)
 {
   for (unsigned i = 0; i < SYM_BYTES; i++) {
-    uint32_t acc0 = 0, acc1 = 0;
+    uint32_t acc[4] = { 0, 0, 0, 0 };
     for (unsigned j = 0; j < 8; j++) {
+#if DECODE_ASM
+      decode_bit_acc(&w0[8 * i + j], &w1[8 * i + j], rng, acc, j);
+      rng->words += 31;
+#else
       sh_t o = decode_bit((uint16_t)w0[8 * i + j], (uint16_t)w1[8 * i + j], rng);
-      acc0 |= (o.a & 1) << j;
-      acc1 |= (o.b & 1) << j;
+      acc[0] |= (o.a & 1) << j;
+      acc[1] |= (o.b & 1) << j;
+#endif
     }
-    m0[i] = (uint8_t)acc0;
-    m1[i] = (uint8_t)acc1;
+    m0[i] = (uint8_t)acc[0];
+    SEP();
+    m1[i] = (uint8_t)acc[1];
+    SEP();
   }
 }
 
@@ -290,8 +738,35 @@ static uint32_t ld32(const uint8_t *p)
   return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+/* One word of the compare: acc &= the per-bit equality of one word of c (pub) and of c2, given as boolean shares
+   sa (in a register) and *pb (read here, after the separation, so that the two shares are never loaded or handled
+   back to back). The equality word is ~(sa ^ pub) ^ *pb, shared as { ~(sa ^ pub), *pb }. */
+static inline __attribute__((always_inline)) void compare_step(sh_t *acc, uint32_t sa, uint32_t pub, const uint32_t *pb, prng_t *rng)
+{
+#if (MASK_SEP > 0 || defined(MASK_ASM)) && defined(__riscv)
+  /* the complement is an xor with a register of ones: "not" is xori -1, whose immediate names x31 and so would drive that
+     register onto an operand port */
+  sh_t e = SH_ASM("xor %[za], %[sa], %[pub]\n\txor %[za], %[za], %[ones]\n\t", "lw %[zb], 0(%[pb])\n\t",
+                  [sa] "r" (sa), [pub] "r" (pub), [pb] "r" (pb), [ones] "r" (0xFFFFFFFFu), "m" (*pb));
+#else
+  sh_t e = { ~(sa ^ pub), *pb };
+#endif
+  sec_and_ip(acc, e, prng_next(rng));
+}
+
+/* the AND tree over the 32 bits of the accumulated equality word: bit 0 ends up 1 iff every bit was 1 */
+static inline __attribute__((always_inline)) sh_t compare_tree(sh_t acc, prng_t *rng)
+{
+  for (unsigned sh = 16; sh >= 1; sh >>= 1) {
+    sh_t hi = sh_shr(acc, sh);
+    sec_and_ip(&acc, hi, prng_next(rng));
+  }
+  return acc;
+}
+
 /* 1 iff c == c2, from boolean shares of c2 (c2 itself is split with fresh random words here, since without
-   masked Keccak/re-encryption it exists unshared upstream). The bytes of c ^ c2 are never together: the
+   masked Keccak/re-encryption it exists unshared upstream: that part is NOT protected, whatever the separation).
+   The bytes of c ^ c2 are never together: the
    equality bits (1 where the words agree) are ANDed down a tree of secure ANDs, and only the final bit is
    recombined (that bit is public by design: it selects the key). 192 + 5 secure ANDs, 192 random words for the
    split and 197 for the ANDs. */
@@ -302,13 +777,9 @@ static uint32_t compare_masked(const uint8_t c[KEM_CT_BYTES], const uint8_t c2[K
     uint32_t r = prng_next(rng);
     uint32_t t = ld32(c2 + 4 * i) ^ r;
     HOLD(t);
-    sh_t e = { ~(t ^ ld32(c + 4 * i)), r };         /* shares of (word equal ? ones : zeros) per bit */
-    acc = sec_and(acc, e, prng_next(rng));
+    compare_step(&acc, t, ld32(c + 4 * i), &r, rng);
   }
-  for (unsigned sh = 16; sh >= 1; sh >>= 1) {
-    sh_t hi = { acc.a >> sh, acc.b >> sh };
-    acc = sec_and(acc, hi, prng_next(rng));
-  }
+  acc = compare_tree(acc, rng);
   return (acc.a ^ acc.b) & 1;                       /* UNMASK POINT (compare result: public) */
 }
 

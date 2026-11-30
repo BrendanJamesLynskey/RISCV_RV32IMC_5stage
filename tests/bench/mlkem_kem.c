@@ -460,3 +460,6 @@ void kem_decaps(uint8_t key[SYM_BYTES], const uint8_t dk[KEM_DK_BYTES], const ui
 #ifdef KEM_MASKED
 #include "mlkem_masked.inc"
 #endif
+#ifdef LEAK_WINDOWS                     /* the leakage-assessment windows (tests/leakage, doc/leakage_assessment.md) */
+#include "leak_windows.inc"
+#endif

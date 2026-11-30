@@ -56,23 +56,22 @@ the coverage model reads the `+pipe=` trace, not the RVFI log.
 | `branch` | control class (branch, jal, jalr, and the compressed ones) x predicted or mispredicted | an instruction leaves EX |
 | `trap` | trap cause: illegal, breakpoint, load or store misaligned, ecall, timer, external interrupt | a trap is entered |
 
-Not in the model, because the pipe trace does not carry it: cache hit, miss and evict x access type. The table
-shows it as "no data", not as empty, so a hole in the model is not read as a hole in the tests. Adding the cache
-events to `tb_isa.v`'s trace is the follow-up. The branch cells say "predicted", not "predicted taken": the trace
+The `cache` set (outcome hit, miss, evict, uncached x load, store, plus instruction-cache misses; 9 cells) was added in stage V3, when the
+trace gained six cache-event fields (`doc/verification/03-cocotb-pyuvm.md`). A trace without them shows "no data", not empty cells. The branch cells say "predicted", not "predicted taken": the trace
 records the prediction at fetch and the outcome in EX, and does not tie one to the other.
 
 ## 3. Results
 
-Directed tests, the upstream ISA tests and 40 random programs, from `tests/random/logs/coverage_tables.txt`:
+Directed tests (re-run for stage V3 with the cache-event fields: 21 tests), the upstream ISA tests and 40 random programs, from `tests/random/logs/coverage_tables.txt`:
 
-| Bin set | directed | isa | random | all |
+| bin set | directed | isa | random | all |
 |---|---|---|---|---|
-| branch | 8/12 | 11/12 | 10/12 | 11/12 |
-| fwd | 31/52 | 40/52 | 39/52 | 45/52 |
-| stall | 23/33 | 17/33 | 22/33 | 28/33 |
-| trap | 4/7 | 0/7 | 5/7 | 6/7 |
-| value | 23/54 | 36/54 | 49/54 | 50/54 |
-| cache hit/miss/evict x access | no data | no data | no data | no data |
+| branch | 9/12 | 11/12 | 10/12 | 11/12 (91.7%) |
+| cache | 9/9 | 5/9 | 5/9 | 9/9 (100.0%) |
+| fwd | 33/52 | 40/52 | 39/52 | 45/52 (86.5%) |
+| stall | 23/33 | 17/33 | 22/33 | 28/33 (84.8%) |
+| trap | 5/7 | 0/7 | 5/7 | 6/7 (85.7%) |
+| value | 24/54 | 36/54 | 49/54 | 50/54 (92.6%) |
 
 Forty random seeds (about 24 thousand retired instructions) cover more value and trap cells than all the
 directed tests and the ISA tests, and match the ISA tests on branches and forwarding. The empty cells are the

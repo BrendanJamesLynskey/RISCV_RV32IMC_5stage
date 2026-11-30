@@ -1,0 +1,210 @@
+# CI, ML-KEM jobs: the whole of ML-KEM-512 on the core in lockstep with Spike (12-29 minutes a job) and the
+# constant-time Decaps study (8-23 minutes a job). They were in ci.yml and ran on every push; they now run
+# - on every push and pull request that touches the RTL, tests/bench (the programs, crt.S, the link scripts and
+#   run scripts), the Spike model of the DSP extension, doc/constant_time.md, doc/masked_mlkem.md or this file, and
+# - every night at 03:47 UTC on main (catches anything the path filter does not see), and on request
+#   (Actions -> "CI, ML-KEM" -> Run workflow).
+# The jobs and their checks are unchanged, only when they run.
+name: CI, ML-KEM
+
+on:
+  push:
+    paths:
+      - "rtl/**"
+      - "tests/bench/**"
+      - "tools/spike_xbrvdsp/**"
+      - "doc/constant_time.md"
+      - "doc/masked_mlkem.md"
+      - ".github/workflows/ci-mlkem.yml"
+  pull_request:
+    paths:
+      - "rtl/**"
+      - "tests/bench/**"
+      - "tools/spike_xbrvdsp/**"
+      - "doc/constant_time.md"
+      - "doc/masked_mlkem.md"
+      - ".github/workflows/ci-mlkem.yml"
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+env:
+  SPIKE_REV: fb225a5f5e50d889305b8ef6e53c2b66d9e765f7          # riscv-isa-sim, the revision the results were taken with
+  RISCV_TESTS_REV: 3df703cd52d5f0d8224e3c50bf03c6cb70efff98    # riscv-tests
+
+concurrency:
+  # a newer push to the same branch or PR cancels the older run (the runner queue backed up on 29-30 Nov)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+
+  # The whole of ML-KEM-512 (tests/bench/run_kem.sh): one job per polynomial
+  # back end and Keccak variant (64-bit lanes, bit-interleaved 32-bit lanes,
+  # the same with Zbkb), in parallel, as each is millions of cycles of Icarus.
+  kem:
+    name: ML-KEM-512 on the core, in lockstep with Spike (${{ matrix.backend }}, Keccak ${{ matrix.keccak }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { backend: ref, keccak: "64" }
+          - { backend: ext, keccak: "64" }
+          - { backend: ext, keccak: bi }
+          - { backend: ext, keccak: bi_zbkb }
+          - { backend: ref, keccak: bi_zbkb }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
+          cp config.h insn_list.h "$HOME/spike/src/build/"
+
+      - name: Build the Spike model of the DSP extension
+        run: tools/spike_xbrvdsp/build.sh "$HOME/spike/src" "$HOME/spike/src/build"
+
+      - name: Check both builds against the model on the host
+        run: HOST=1 tests/bench/run_kem.sh   # both back ends, all three Keccak variants
+
+      - name: Run ML-KEM-512 on the core
+        run: KECCAK=${{ matrix.keccak }} SPIKE="$HOME/spike/bin/spike" tests/bench/run_kem.sh ${{ matrix.backend }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kem-${{ matrix.backend }}-${{ matrix.keccak }}
+          path: |
+            tests/bench/build/kem_*.txt
+            tests/bench/build/kem_*.marks
+
+  # First-order masked Decaps (tests/bench/mlkem_masked.inc, doc/masked_mlkem.md): the host test over NIST's
+  # ACVP vectors and the model's, then the whole of ML-KEM-512 in simulation with the masked Decaps, once in
+  # Spike lockstep (a fixed mask stream: Spike's entropy is not the core's) and once with the core's Zkr source.
+  kem-masked:
+    name: Masked ML-KEM-512 Decaps (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [ref, ext]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
+          cp config.h insn_list.h "$HOME/spike/src/build/"
+
+      - name: Build the Spike model of the DSP extension
+        run: tools/spike_xbrvdsp/build.sh "$HOME/spike/src" "$HOME/spike/src/build"
+
+      - name: Host test over the ACVP and model vectors
+        run: |
+          mkdir -p /tmp/acvp
+          for f in ML-KEM-keyGen-FIPS203 ML-KEM-encapDecap-FIPS203; do
+            curl -sfL -o /tmp/acvp/$f.json https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/gen-val/json-files/$f/internalProjection.json
+          done
+          ACVP_DIR=/tmp/acvp HOST=1 MASKED=1 tests/bench/run_kem.sh
+
+      - name: Masked Decaps on the core, in lockstep with Spike (fixed mask stream)
+        run: MASKED=1 LOCKSTEP=1 SPIKE="$HOME/spike/bin/spike" tests/bench/run_kem.sh ${{ matrix.backend }}
+
+      - name: Masked Decaps on the core with the Zkr entropy source
+        run: MASKED=1 LOCKSTEP=0 tests/bench/run_kem.sh ${{ matrix.backend }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kem-masked-${{ matrix.backend }}
+          path: |
+            tests/bench/build/kem_*.txt
+            tests/bench/build/kem_*.marks
+
+  # Constant-time Decaps (tests/bench/run_ct.sh, doc/constant_time.md): one
+  # Decaps per simulation from a cold core, valid and tampered ciphertexts;
+  # the constant-time builds must take equal cycles, the deliberately leaky
+  # one (KEM_LEAKY_COMPARE, a teaching aid) must not. Icarus, minutes each,
+  # so the cases of a build run in parallel.
+  const-time:
+    name: ML-KEM-512 Decaps cycles, ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "reference C, constant-time", be: ref, leaky: "0", expect: equal, cases: "valid:0:0 p100:100:1 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+          - { name: "Xbrvdsp kernels, constant-time", be: ext, leaky: "0", expect: equal, cases: "valid:0:0 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+          - { name: "leaky compare (teaching aid), must differ", be: ref, leaky: "1", expect: leaky, cases: "valid:0:0 p0:0:1 p400:400:1 p767:767:1" }
+          - { name: "masked, reference C, constant-time", be: ref, leaky: "0", masked: "1", expect: equal, cases: "valid:0:0 p100:100:1 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+          - { name: "masked, Xbrvdsp kernels, constant-time", be: ext, leaky: "0", masked: "1", expect: equal, cases: "valid:0:0 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog
+
+      - name: Check the ciphertext cases (which change the recovered message)
+        run: cd tests/bench && python3 ct_cases.py ${{ matrix.cases }}
+
+      - name: Decaps cycles per case
+        run: JOBS=4 MASKED=${{ matrix.masked }} LEAKY=${{ matrix.leaky }} CT_EXPECT=${{ matrix.expect == 'leaky' && 'leaky' || '' }} tests/bench/run_ct.sh ${{ matrix.be }} ${{ matrix.cases }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: const-time-${{ matrix.be }}-${{ matrix.leaky }}-${{ matrix.masked }}
+          path: |
+            tests/bench/build/ct_*.txt
+            tests/bench/build/ct_*.json
+            tests/bench/build/ct_*.marks

@@ -1,0 +1,9 @@
+u_top/u_load/g_grp[0].q_reg0[102]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q[101]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q_reg0[101]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q[100]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q_reg0[0]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q[0]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q_reg0[100]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+u_top/u_load/g_grp[0].q[102]:  static probability = 0.5 (A)  signal rate = 100 (A)  toggle rate = 100 (A)
+

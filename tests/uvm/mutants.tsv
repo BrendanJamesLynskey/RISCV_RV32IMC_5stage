@@ -1,0 +1,10 @@
+id	file	old	new	class	what it breaks
+M1	rtl/core/csr.v	assign irq_code    = (mip[11] & mie[11]) ? 5'd11 : 5'd7;	assign irq_code    = (mip[7] & mie[7]) ? 5'd7 : 5'd11;	interrupt	timer wins over external when both are pending
+M2	rtl/core/csr.v	mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS) ? nv[7] : mstatus[7];	mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS) ? nv[7] : 1'b0;	interrupt	mret does not restore the interrupt enable
+M3	rtl/core/brv32p_core.v	wire irq_take = irq_pending && valid_ex && !stall_ex && !ctrl_mem[`CTRL_CSR_EN] && !exc_mem;	wire irq_take = irq_pending && valid_ex && !stall_ex && !exc_mem;	interrupt	an interrupt can be taken with a CSR instruction in MEM
+M4	rtl/core/brv32p_core.v	wire irq_take = irq_pending && valid_ex && !stall_ex && !ctrl_mem[`CTRL_CSR_EN] && !exc_mem;	wire irq_take = irq_pending && valid_ex && !ctrl_mem[`CTRL_CSR_EN] && !exc_mem;	interrupt	an interrupt can be taken while EX is stalled (a divide in progress)
+M5	rtl/core/brv32p_core.v	.trap_pc       (exc_mem ? pc_mem : pc_ex),	.trap_pc       (exc_mem ? pc_mem : pc_ex + 32'd4),	interrupt	mepc of an interrupt skips the interrupted instruction
+M6	rtl/core/csr.v	mstatus[7] <= 1'b1;	mstatus[7] <= 1'b0;	interrupt	mret leaves MPIE clear: the next mret leaves interrupts off
+M7	rtl/core/csr.v	mip[11] = ext_irq;	mip[11] = 1'b0;	interrupt	the external interrupt input is ignored (never taken)
+M8	rtl/core/alu.v	ALU_SLTU:   result = {31'b0, a < b};	ALU_SLTU:   result = {31'b0, $signed(a) < $signed(b)};	instruction	sltu compares signed
+M9	rtl/core/csr.v	CSR_MEPC:     mepc     <= {nv[31:1], 1'b0};   // IALIGN = 16 with the C extension	CSR_MEPC:     mepc     <= {nv[31:2], 2'b00};   // IALIGN = 16 with the C extension	instruction	a write to mepc drops bit 1 (breaks returns to halfword-aligned code)

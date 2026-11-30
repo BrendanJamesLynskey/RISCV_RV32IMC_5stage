@@ -1,0 +1,5 @@
+amp_k,data_ffs,expected_data_ffs,sink_ffs,expected_sink_ffs,total_ffs,total_luts
+1,32,32,1,1,3728,3685
+2,64,64,2,2,3761,3725
+4,128,128,4,4,3827,3803
+8,256,256,8,8,3959,3960

@@ -81,7 +81,7 @@ run_case() {
   echo "ct_${tag}_$name: $result"
   case "$result" in "RESULT PASS"*) ;; *) return 1 ;; esac
   if [ "$LOCKSTEP" = 1 ]; then
-    "$SPIKE" --isa="$MARCH_ZK${MASKED:+_zkr}" --extlib="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}" --extension=xbrvdsp \
+    "$SPIKE" --priv=m --isa="$MARCH_ZK${MASKED:+_zkr}" --extlib="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}" --extension=xbrvdsp \
       -m0x80000000:$((MEM_WORDS * 4)) --log-commits "$out.elf" 2> "$out.spike" || true
     local ls_out; ls_out=$(python3 "$ROOT/tests/isa/lockstep.py" "$out.trace" "$out.spike" | tail -n 1)
     echo "ct_${tag}_$name lockstep: $ls_out"

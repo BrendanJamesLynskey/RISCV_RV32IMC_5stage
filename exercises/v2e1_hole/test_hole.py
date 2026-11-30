@@ -37,7 +37,7 @@ def test_mul_writes_int_max(tmp_path):
     subprocess.run(["riscv64-unknown-elf-gcc", "-march=rv32imc_zicsr_zifencei", "-mabi=ilp32", "-static", "-mcmodel=medany",
                     "-nostdlib", "-nostartfiles", "-I", str(isa / "env"), "-T", str(isa / "env/link.ld"), str(src), "-o", str(elf)],
                    check=True)
-    log = subprocess.run([SPIKE, "--isa=rv32imc_zicsr_zifencei", "-m0x80000000:0x8000", "--log-commits", str(elf)],
+    log = subprocess.run([SPIKE, "--priv=m", "--isa=rv32imc_zicsr_zifencei", "-m0x80000000:0x8000", "--log-commits", str(elf)],
                          capture_output=True, text=True, timeout=60).stderr
     hit = False
     for l in log.splitlines():

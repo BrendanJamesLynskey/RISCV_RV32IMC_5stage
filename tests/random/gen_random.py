@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr).
 
-Usage: gen_random.py <seed> [blocks] > test.S
+Usage: gen_random.py <seed> [blocks] [--irq] > test.S
+
+With --irq (stage V4) the same program carries an interrupt environment: a handler for the timer and the
+external interrupt, and an initialisation block that runs only when a flag word in memory is non-zero. Spike
+and the plain run leave the flag at 0, so for them the program is the V2 program plus a few instructions; the
+UVM bench patches the flag, the timer periods and the enables into memory before the run (tests/uvm). The
+handler keeps x29-x31 to itself and never touches the program's registers.
 
 A small generator of our own (riscv-dv's pygen does not target a core with a
 bare trap environment like this one, and needs a Python 3 stack that is not
@@ -37,7 +43,8 @@ BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks):
+    def __init__(self, seed, blocks, irq=False):
+        self.irq = irq
         self.r = random.Random(seed)
         self.blocks = blocks
         self.n = 0
@@ -211,7 +218,94 @@ class Gen:
         self.e(".option pop")
         self.e(f"add {self.reg()}, {self.reg()}, {self.reg()}")
 
+    def irq_init(self):
+        """Runs only if irq_ctx[8] != 0: timer and GPIO interrupt enables. Between the two labels the bench's
+        scoreboard does not compare with Spike (Spike skips the block)."""
+        o = self.out
+        self.e("la x5, irq_ctx")
+        o.append("irq_flag_load:")
+        self.e("lw x6, 32(x5)")                     # the one instruction whose result differs between the core and Spike
+        self.e("beqz x6, .Lirq_off")
+        o.append("irq_init_start:")
+        self.e("lw x29, 64(x5)")                    # first timer period; 0 leaves the timer off
+        self.e("beqz x29, .Lirq_notimer")
+        self.e("li x30, 0x20000200")
+        self.e("sw zero, 4(x30)")                   # prescaler 0: one tick per clock
+        self.e("sw x29, 8(x30)")                    # compare = the period
+        self.e("sw zero, 12(x30)")                  # count = 0
+        self.e("li x31, 1")
+        self.e("sw x31, 0(x30)")                    # enable, no auto-reload: the handler re-arms
+        o.append(".Lirq_notimer:")
+        self.e("li x30, 0x20000000")
+        self.e("li x31, 1")
+        self.e("sw x31, 12(x30)")                   # GPIO: interrupt enable on pin 0
+        self.e("lw x29, 36(x5)")
+        self.e("csrw mie, x29")
+        self.e("csrsi mstatus, 8")
+        o.append("irq_init_end:")
+        o.append(".Lirq_off:")
+
+    def irq_handler(self):
+        o = self.out
+        o.append("        .align 2")
+        o.append("rnd_irq:")                        # x29 = mcause; the instructions before this ran in rnd_trap
+        self.e("csrr x30, mepc")                    # the bench checks this against the next pc of Spike's stream
+        self.e("la x31, irq_ctx")
+        self.e("andi x29, x29, 31")
+        self.e("addi x29, x29, -11")
+        self.e("beqz x29, .Lirq_ext")
+        # timer: count, re-arm with the next period (0 stops the timer), then clear the flag. The flag is cleared
+        # last: while count >= compare the timer sets it again on every tick, so clearing it first leaves it set
+        self.e("lw x30, 0(x31)")
+        self.e("addi x30, x30, 1")
+        self.e("sw x30, 0(x31)")
+        self.e("lw x30, 8(x31)")
+        self.e("slli x29, x30, 2")
+        self.e("add x29, x29, x31")
+        self.e("lw x29, 64(x29)")
+        self.e("addi x30, x30, 1")
+        self.e("sw x30, 8(x31)")
+        self.e("li x30, 0x20000200")
+        self.e("beqz x29, .Lirq_tstop")
+        self.e("sw zero, 12(x30)")
+        self.e("sw x29, 8(x30)")
+        self.e("j .Lirq_tdone")
+        o.append(".Lirq_tstop:")
+        self.e("sw zero, 0(x30)")
+        o.append(".Lirq_tdone:")
+        self.e("li x29, 1")
+        self.e("sw x29, 16(x30)")                   # W1C the match flag
+        self.e("lw x29, 16(x30)")                   # read back: an uncached store is posted, and mret before it lands re-interrupts
+        self.e("lw x29, 40(x31)")                   # nested window: interrupts back on for a fixed stretch
+        self.e("beqz x29, .Lirq_ret")
+        self.e("csrr x30, mepc")
+        self.e("sw x30, 44(x31)")
+        self.e("li x30, 0x80")
+        self.e("csrc mie, x30")                     # only the external interrupt may nest: one saved-mepc slot
+        self.e("csrsi mstatus, 8")
+        for k in range(48):                         # no register is live here: a nested handler uses x29-x31
+            self.e("nop" if k % 6 else "add x0, x0, x0")
+        self.e("csrci mstatus, 8")
+        self.e("li x30, 0x80")
+        self.e("csrs mie, x30")
+        self.e("la x31, irq_ctx")
+        self.e("lw x30, 44(x31)")
+        self.e("csrw mepc, x30")
+        o.append(".Lirq_ret:")
+        self.e("mret")
+        o.append(".Lirq_ext:")
+        self.e("li x29, 0x20000000")
+        self.e("li x30, 1")
+        self.e("sw x30, 16(x29)")                   # W1C the GPIO pending bit
+        self.e("lw x30, 16(x29)")                   # read back (posted store, as above)
+        self.e("lw x30, 4(x31)")
+        self.e("addi x30, x30, 1")
+        self.e("sw x30, 4(x31)")
+        self.e("mret")
+
     CATS = [("arith", 4), ("chain", 3), ("mem", 4), ("branch", 3), ("rvc", 3), ("csr", 1), ("trap", 1)]
+    # with --irq, more CSR and trap blocks: an interrupt that lands on a CSR write or in an exception handler is the rare case
+    CATS_IRQ = [("arith", 4), ("chain", 3), ("mem", 4), ("branch", 3), ("rvc", 3), ("csr", 5), ("trap", 2)]
 
     def program(self):
         o = self.out
@@ -221,23 +315,36 @@ class Gen:
         self.e("la t0, rnd_trap")                  # replace the environment's trap handler
         self.e("csrw mtvec, t0")
         self.e("la x8, rnd_buf")
+        if self.irq:
+            self.irq_init()
         for x in POOL:
             self.li_corner(f"x{x}")
-        names = [c for c, w in self.CATS for _ in range(w)]
+        names = [c for c, w in (self.CATS_IRQ if self.irq else self.CATS) for _ in range(w)]
         for _ in range(self.blocks):
             getattr(self, "b_" + self.r.choice(names))()
             if self.r.random() < 0.2:
                 self.li_corner(self.reg())
+        if self.irq:
+            self.e("csrci mstatus, 8")              # interrupts off: the pass sequence keeps x3 and x31 live
         self.e("RVTEST_PASS")
         o.append("        .align 2")
         o.append("rnd_trap:")                       # skip the trapping instruction: a 32-bit one (all the trap block emits)
+        if self.irq:
+            self.e("csrr x29, mcause")
+            self.e("bltz x29, rnd_irq")             # the top bit: an interrupt, not an exception
         self.e("csrr x30, mepc")
         self.e("addi x30, x30, 4")
         self.e("csrw mepc, x30")
         self.e("mret")
+        if self.irq:
+            self.irq_handler()
         o.append("RVTEST_CODE_END")
         o.append("        .data")
         o.append("RVTEST_DATA_BEGIN")
+        if self.irq:
+            o.append("        .align 4")
+            o.append("irq_ctx:")                    # 0 timer count, 1 external count, 2 next period, 8 enable, 9 mie,
+            o.append("        .space 256")          # 10 nested loop count, 16.. timer periods 
         o.append("        .align 4")
         o.append("rnd_buf:")
         words = [self.r.choice(CORNERS) if self.r.random() < 0.3 else self.r.getrandbits(32) for _ in range(BUF_WORDS)]
@@ -249,5 +356,6 @@ class Gen:
 
 if __name__ == "__main__":
     seed = int(sys.argv[1])
-    blocks = int(sys.argv[2]) if len(sys.argv) > 2 else 60
-    sys.stdout.write(Gen(seed, blocks).program())
+    args = [a for a in sys.argv[2:] if not a.startswith("--")]
+    blocks = int(args[0]) if args else 60
+    sys.stdout.write(Gen(seed, blocks, "--irq" in sys.argv).program())

@@ -1,0 +1,21 @@
+# On the solutions branches: every exercise stub fails, every reference solution passes.
+name: Exercise solutions
+
+on:
+  push:
+    branches: ['solutions/**']
+
+jobs:
+  exercises:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pytest cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7"
+      - name: Stubs fail
+        run: |
+          for d in exercises/v3e*/; do
+            if python -m pytest "$d" -q; then echo "stub $d passes: it must fail"; exit 1; fi
+          done
+      - name: Solutions pass
+        run: COURSE_SOLUTIONS=1 python -m pytest exercises/v3e1_sequence exercises/v3e2_bin exercises/v3e3_check -q

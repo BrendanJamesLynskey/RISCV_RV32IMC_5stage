@@ -89,6 +89,8 @@ FACTS = {
     "rtospass": ("800648 cycles", "doc/rtos.md", "RESULT PASS 800648 cycles 348621 retired"),
     "randseeds": ("40", "doc/verification/02-random-and-coverage.md", "Forty random seeds"),
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
+    "uvmruns": ("56 of 56", "doc/verification/04-uvm.md", "**56 of 56 runs pass**"),
+    "uvminsn": ("72,086", "doc/verification/04-uvm.md", "| Compared with Spike, instruction by instruction | 72,086 |"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),

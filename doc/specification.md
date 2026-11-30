@@ -99,6 +99,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-4 | Directed tests detect seeded faults. | Each mutant of the RTL with a behaviour removed fails a directed test. | Met |
 | REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass. | Met |
 | REQ-VER-6 | Every number published is read from a document in the repository. | The site build fails if a quoted figure is not in the document it cites. | Met |
+| REQ-VER-7 | Interrupts arrive at random times and the retire stream, every interrupt entry and return, and the absence of lost interrupts are checked, with the memory timing varied. | A UVM 1.2 regression in xsim passes (56 of 56 runs) and its logs are committed; it is local only, as CI has no Vivado. | Met |
 
 ## Traceability: requirement, how it is verified, result, evidence
 
@@ -145,3 +146,4 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-4 | Mutants of the RTL against directed tests | Each mutant fails | `README.md` |
 | REQ-VER-5 | SoC testbench and cocotb bench | 30 of 30 and 14 of 14 pass | `cocotb/test_brv32p_soc.py` |
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |
+| REQ-VER-7 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` |

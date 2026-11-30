@@ -5,7 +5,7 @@ table the document quotes) and site/data/leakage.json (the t-traces the site sec
 
 All of it is SIMULATED (a power model of the RTL's register toggles and weights plus placeholder Gaussian noise).
 
-usage: make_report.py [seed]       (default 20)"""
+usage: [KSEP=<n>] make_report.py [seed]       (default seed 26, KSEP 1)"""
 import json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,26 +15,33 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DOC = os.path.join(ROOT, "doc", "leakage")
 SITE = os.path.join(ROOT, "site", "data", "leakage.json")
-SEED = sys.argv[1] if len(sys.argv) > 1 else "20"
+SEED = sys.argv[1] if len(sys.argv) > 1 else "26"      # the seed of the compare runs; each entry below names its own
 SIGMA = 5.0            # PLACEHOLDER noise (standard deviation, in toggle/weight units per cycle); calibrate on the board
 SIGMAS = [0, 2, 5, 10, 20, 50, 100]
 
-# (name, label, build, trace target tag, N requested)
+KSEP = os.environ.get("KSEP", "1")          # the default MASK_SEP of tests/bench/mlkem_masked.inc (constant writes between shares)
+
+# (name, label, build, trace target tag, N requested [, seed])
+# the tag is <target>[m: bit-matched | n: null run]k<MASK_SEP> where the build was made with -DMASK_SEP (run_leak.sh SEP=...);
+# k0 = no share separation (the plain C of the first masked version, "before"), k<KSEP> = the shipped code ("after")
 RESULTS = [
-    ("decode_unmasked", "Message decode, unmasked", "unmasked", "1", 4000),
-    ("decode_masked", "Message decode, masked", "masked", "1", 6000),
-    ("decode_broken", "Message decode, broken mask", "broken", "1", 4000),
-    ("decodem_unmasked", "Decode, unmasked, bit-matched classes", "unmasked", "1m", 4000),
-    ("decodem_masked", "Decode, masked, bit-matched classes", "masked", "1m", 6000),
-    ("decodem_broken", "Decode, broken mask, bit-matched classes", "broken", "1m", 4000),
-    ("compare_unmasked", "Re-encryption compare, unmasked", "unmasked", "2", 1000),
-    ("compare_masked", "Re-encryption compare, masked (c' arrives unshared)", "masked", "2", 500),
-    ("compare_shares", "Compare of shares (c' arrives shared)", "masked", "3", 2000),
-    ("compare_isolated", "Compare of shares, shares kept apart by one constant write (experiment)", "masked", "5", 2000),
-    ("compare_isolated5", "Compare of shares, five constant writes between shares (experiment)", "masked", "6", 2000),
-    ("null_decode", "Null run: masked decode, identical inputs, random labels", "masked", "1n", 3000, "30"),
-    ("null_compare", "Null run: five-write compare, identical inputs, random labels", "masked", "6n", 2000, "30"),
-    ("aes_unmasked", "AES-128 first round, Zkne, unmasked", "unmasked", "4", 6000),
+    ("decode_unmasked", "Message decode, unmasked", "unmasked", "1", 4000, "25"),
+    ("decode_masked_before", "Message decode, masked, before the fix (no share separation)", "masked", "1k0", 3000, "25"),
+    ("decode_masked", "Message decode, masked, shares separated", "masked", "1k" + KSEP, 3000, "25"),
+    ("decode_broken", "Message decode, broken mask", "broken", "1", 4000, "25"),
+    ("decodem_unmasked", "Decode, unmasked, bit-matched classes", "unmasked", "1m", 4000, "25"),
+    ("decodem_masked", "Decode, masked, shares separated, bit-matched classes", "masked", "1mk" + KSEP, 3000, "25"),
+    ("decodem_broken", "Decode, broken mask, bit-matched classes", "broken", "1m", 4000, "25"),
+    ("compare_unmasked", "Re-encryption compare, unmasked", "unmasked", "2", 1000, "26"),
+    ("compare_masked", "Re-encryption compare, masked, shares separated (c' arrives unshared)", "masked", "2", 500, "26"),
+    ("compare_shares_before", "Compare of shares (c' arrives shared), before the fix", "masked", "3k0", 2000, "26"),
+    ("compare_shares", "Compare of shares (c' arrives shared), shares separated", "masked", "3k" + KSEP, 2000, "26"),
+    ("compare_isolated", "Compare of shares, one constant write between shares (C-level experiment)", "masked", "5", 2000, "26"),
+    ("compare_isolated5", "Compare of shares, five constant writes between shares (C-level experiment)", "masked", "6", 2000, "26"),
+    ("null_decode", "Null run: masked decode, shares separated, identical inputs, random labels", "masked", "1nk" + KSEP, 2000, "33"),
+    ("null_compare", "Null run: masked compare of shares, shares separated, identical inputs, random labels", "masked", "3nk" + KSEP, 2000, "36"),
+    ("null_compare_iso5", "Null run: five-write C-level compare, identical inputs, random labels", "masked", "6n", 2000, "36"),
+    ("aes_unmasked", "AES-128 first round, Zkne, unmasked", "unmasked", "4", 6000, "25"),
 ]
 MODELS = ["hd", "hw", "hdhw"]
 
@@ -87,7 +94,7 @@ def main():
     json.dump(summary, open(os.path.join(DOC, "summary.json"), "w"), indent=1)
     # second order, small N, on the build whose first order passes; window = the first two loop iterations
     so = []
-    tr, cls = tvla.load_runs("masked", "6", [SEED])      # the five-write compare: first order passes (HD), so second order is the question
+    tr, cls = tvla.load_runs("masked", "3k" + KSEP, [SEED])      # the separated compare of shares: first order passes (HD), so second order is the question
     n2, lo, hi = 2000, 0, 600
     tr, cls = tr[:n2], cls[:n2]
     for model in ("hw", "hd"):
@@ -95,13 +102,13 @@ def main():
         t1 = tvla.welch_t(p[cls == 0], p[cls == 1])
         t2 = tvla.second_order(p, cls, lo, hi)
         i, j = np.unravel_index(np.abs(t2).argmax(), t2.shape)
-        rec = {"name": "order2_compare_isolated5_" + model, "build": "masked", "model": model, "n": n2, "window": [lo, hi], "sigma": SIGMA,
+        rec = {"name": "order2_compare_shares_" + model, "build": "masked", "model": model, "n": n2, "window": [lo, hi], "sigma": SIGMA,
                "first_order_max_abs_t_in_window": round(float(np.abs(t1[lo:hi]).max()), 2),
                "second_order_max_abs_t": round(float(np.abs(t2).max()), 2), "second_order_at": [int(i) + lo, int(j) + lo],
                "pairs_tested": int(t2.shape[0] * (t2.shape[0] - 1) // 2), "pairs_over_4_5": int((np.abs(t2) > tvla.THRESH).sum()),
                "label": tvla.LABELS[model]}
         so.append(rec)
-        tvla.plot_heat(os.path.join(DOC, rec["name"] + ".png"), t2, lo, "Five-write compare, second order (centred product)", n2, SIGMA, tvla.LABELS[model])
+        tvla.plot_heat(os.path.join(DOC, rec["name"] + ".png"), t2, lo, "Separated compare of shares, second order (centred product)", n2, SIGMA, tvla.LABELS[model])
         print(rec["name"], rec["first_order_max_abs_t_in_window"], rec["second_order_max_abs_t"], flush=True)
     json.dump(so, open(os.path.join(DOC, "second_order.json"), "w"), indent=1)
     json.dump(tvla.selfcheck(verbose=False), open(os.path.join(DOC, "selfcheck.json"), "w"), indent=1)

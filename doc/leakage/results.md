@@ -1,15 +1,19 @@
 | Result | Build | N (fixed / random) | cycles | HD model max abs t | HW model max abs t | HD+HW model max abs t |
 |---|---|---|---|---|---|---|
-| Message decode, unmasked | unmasked | 3992 (2015 / 1977) | 93 | 75.3 (FAIL) | 57.6 (FAIL) | 72.4 (FAIL) |
-| Message decode, masked | masked | 5992 (3019 / 2973) | 3065 | 26.6 (FAIL) | 8.3 (FAIL) | 23.4 (FAIL) |
-| Message decode, broken mask | broken | 3992 (2015 / 1977) | 115 | 32.8 (FAIL) | 30.4 (FAIL) | 31.6 (FAIL) |
-| Decode, unmasked, bit-matched classes | unmasked | 3992 (2015 / 1977) | 93 | 83.3 (FAIL) | 58.9 (FAIL) | 82.4 (FAIL) |
-| Decode, masked, bit-matched classes | masked | 5992 (3019 / 2973) | 3065 | 23.8 (FAIL) | 8.2 (FAIL) | 17.2 (FAIL) |
-| Decode, broken mask, bit-matched classes | broken | 3992 (2015 / 1977) | 115 | 33.8 (FAIL) | 17.4 (FAIL) | 34.9 (FAIL) |
-| Re-encryption compare, unmasked | unmasked | 978 (508 / 470) | 5398 | 100.0 (FAIL) | 111.9 (FAIL) | 168.6 (FAIL) |
-| Re-encryption compare, masked (c' arrives unshared) | masked | 484 (248 / 236) | 19164 | 102.0 (FAIL) | 27.7 (FAIL) | 63.6 (FAIL) |
-| Compare of shares (c' arrives shared) | masked | 1932 (985 / 947) | 1806 | 196.6 (FAIL) | 13.8 (FAIL) | 117.2 (FAIL) |
-| Compare of shares, shares kept apart by one constant write (experiment) | masked | 1932 (985 / 947) | 2068 | 22.5 (FAIL) | 10.5 (FAIL) | 13.4 (FAIL) |
-| Compare of shares, five constant writes between shares (experiment) | masked | 1932 (985 / 947) | 3814 | 4.9 (pass) | 12.5 (FAIL) | 12.5 (FAIL) |
-| Null run: masked decode, identical inputs, random labels | masked | 2992 (1459 / 1533) | 3065 | 4.7 (pass) | 4.7 (pass) | 4.5 (pass) |
-| AES-128 first round, Zkne, unmasked | unmasked | 5992 (3019 / 2973) | 55 | 160.0 (FAIL) | 70.4 (FAIL) | 127.4 (FAIL) |
+| Message decode, unmasked | unmasked | 3992 (2011 / 1981) | 93 | 82.7 (FAIL) | 60.4 (FAIL) | 77.4 (FAIL) |
+| Message decode, masked, before the fix (no share separation) | masked | 2992 (1480 / 1512) | 2999 | 18.8 (FAIL) | 3.3 (pass) | 16.4 (FAIL) |
+| Message decode, masked, shares separated | masked | 1962 (946 / 1016) | 3799 | 3.9 (pass) | 3.9 (pass) | 3.9 (pass) |
+| Message decode, broken mask | broken | 3992 (2011 / 1981) | 163 | 25.7 (FAIL) | 29.5 (FAIL) | 28.0 (FAIL) |
+| Decode, unmasked, bit-matched classes | unmasked | 3992 (2011 / 1981) | 93 | 85.4 (FAIL) | 60.5 (FAIL) | 82.7 (FAIL) |
+| Decode, masked, shares separated, bit-matched classes | masked | 2946 (1449 / 1497) | 3799 | 3.5 (pass) | 3.5 (pass) | 3.7 (pass) |
+| Decode, broken mask, bit-matched classes | broken | 3992 (2011 / 1981) | 163 | 11.1 (FAIL) | 15.1 (FAIL) | 12.2 (FAIL) |
+| Re-encryption compare, unmasked | unmasked | 976 (462 / 514) | 5500 | 97.5 (FAIL) | 112.9 (FAIL) | 170.2 (FAIL) |
+| Re-encryption compare, masked, shares separated (c' arrives unshared) | masked | 492 (234 / 258) | 22848 | 27.4 (FAIL) | 28.9 (FAIL) | 29.3 (FAIL) |
+| Compare of shares (c' arrives shared), before the fix | masked | 1932 (943 / 989) | 1803 | 199.3 (FAIL) | 3.4 (pass) | 119.7 (FAIL) |
+| Compare of shares (c' arrives shared), shares separated | masked | 1962 (962 / 1000) | 3527 | 3.5 (pass) | 3.2 (pass) | 2.9 (pass) |
+| Compare of shares, one constant write between shares (C-level experiment) | masked | 1960 (957 / 1003) | 2068 | 22.0 (FAIL) | 3.2 (pass) | 13.7 (FAIL) |
+| Compare of shares, five constant writes between shares (C-level experiment) | masked | 1960 (957 / 1003) | 3866 | 3.3 (pass) | 3.2 (pass) | 3.3 (pass) |
+| Null run: masked decode, shares separated, identical inputs, random labels | masked | 1962 (1008 / 954) | 3799 | 3.2 (pass) | 3.5 (pass) | 3.5 (pass) |
+| Null run: masked compare of shares, shares separated, identical inputs, random labels | masked | 1962 (962 / 1000) | 3527 | 3.7 (pass) | 3.2 (pass) | 3.3 (pass) |
+| Null run: five-write C-level compare, identical inputs, random labels | masked | 1960 (961 / 999) | 3866 | 4.0 (pass) | 3.7 (pass) | 3.7 (pass) |
+| AES-128 first round, Zkne, unmasked | unmasked | 5992 (2998 / 2994) | 55 | 160.7 (FAIL) | 67.4 (FAIL) | 127.1 (FAIL) |

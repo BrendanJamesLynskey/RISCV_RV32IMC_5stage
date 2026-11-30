@@ -1,6 +1,6 @@
 [
  {
-  "name": "order2_compare_isolated5_hw",
+  "name": "order2_compare_shares_hw",
   "build": "masked",
   "model": "hw",
   "n": 2000,
@@ -9,18 +9,18 @@
    600
   ],
   "sigma": 5.0,
-  "first_order_max_abs_t_in_window": 13.3,
-  "second_order_max_abs_t": 27.01,
+  "first_order_max_abs_t_in_window": 3.32,
+  "second_order_max_abs_t": 28.9,
   "second_order_at": [
-   405,
-   464
+   364,
+   372
   ],
   "pairs_tested": 179700,
-  "pairs_over_4_5": 1830,
+  "pairs_over_4_5": 2304,
   "label": "simulated, Hamming-weight model"
  },
  {
-  "name": "order2_compare_isolated5_hd",
+  "name": "order2_compare_shares_hd",
   "build": "masked",
   "model": "hd",
   "n": 2000,
@@ -29,14 +29,14 @@
    600
   ],
   "sigma": 5.0,
-  "first_order_max_abs_t_in_window": 3.53,
-  "second_order_max_abs_t": 26.02,
+  "first_order_max_abs_t_in_window": 2.96,
+  "second_order_max_abs_t": 31.51,
   "second_order_at": [
-   476,
-   534
+   365,
+   367
   ],
   "pairs_tested": 179700,
-  "pairs_over_4_5": 1516,
+  "pairs_over_4_5": 2916,
   "label": "simulated, Hamming-distance model"
  }
 ]

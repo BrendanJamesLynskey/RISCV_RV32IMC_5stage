@@ -6,10 +6,13 @@ value with more ones in it draws, very slightly, more current. This page is abou
 built for ML-KEM-512 on BRV32P: what is split, how, what it costs, and, just as important, what is not covered.
 
 **Status.** Specified (`REQ-SEC-6` in `doc/specification.md`) before it was built. Built in simulation for the
-reference C and the Xbrvdsp kernels: correctness and cycle cost are measured below. **Whether the masking actually
-removes first-order leakage is not shown by this page**: that is a leakage assessment (REQ-SEC-7, brief D9c), and a
-masked program on a pipeline can leak through a path the source does not show. Until that assessment exists, this is
-"masked in the algorithm", not "measured secure".
+reference C and the Xbrvdsp kernels: correctness and cycle cost are measured below. The leakage assessment
+(`doc/leakage_assessment.md`, REQ-SEC-7) found that the first version, masked in the algorithm, **failed a first-order
+t-test on this pipeline in the toggle model** (the shares of a value pass through the same pipeline registers one after the
+other). The share operations are therefore written to keep the shares apart in the pipeline ("Why pipelines break
+masking, and the fix", below), and in the model the separated decode and compare pass. Everything about leakage here is a
+**simulation of a Hamming-distance model with placeholder noise**, not a measurement on the board, and glitches are not
+modelled: "masked in the algorithm and tested in a model", not "measured secure".
 
 ## Why masking, in one picture
 
@@ -32,9 +35,11 @@ Two things make it fail in practice, both measured later and not assumed away:
    known*.
 2. **Shares meeting.** If two shares are ever in the same register, the same bus word or an operand pair on the
    forwarding path in the same cycle, the *sum* leaks as if there were no mask. A compiler can create that without
-   the source showing it (it may reassociate `(a ^ r) ^ b` into `a ^ b ^ r`). The code puts compiler barriers where
-   the order matters, and the build has a deliberately broken variant (below) so the assessment can prove it can
-   see the difference.
+   the source showing it (it may reassociate `(a ^ r) ^ b` into `a ^ b ^ r`), and so can the pipeline itself: a register
+   that holds share `a` in one cycle and share `b` in the next toggles by `a ^ b`. This is not hypothetical here: the
+   first version failed the assessment for exactly this reason, and "Why pipelines break masking, and the fix" below is
+   what was done. The build also has a deliberately broken variant (below) so the assessment can prove it can see the
+   difference.
 
 ## What is masked here, and what is not
 
@@ -88,6 +93,12 @@ comparisons:
 A masked word holds up to 14 bits side by side, so one secure AND does all bit positions at once. A coefficient
 costs 31 random words. The message bits come out as two byte arrays whose XOR is the message.
 
+On the core (`MASK_SEP > 0`) this whole routine, the loads of the two arithmetic shares and the accumulation of the two
+output bits included, is `decode_bit_acc`, written in assembly with its registers fixed, because the C compiler moves
+and spills shares in ways the pipeline turns into leaks (below). The C text in `decode_bit` is the specification of it,
+the version for the host and for `MASK_SEP=0`, and the check of it: `tests/leakage/run_decode_check.sh` runs every
+`x` in [0, q) through `decode_shared` on the core.
+
 ### Fresh randomness: where it comes from, how much is used
 
 `kem_decaps_masked` reads the Zkr `seed` CSR sixteen times (ES16 values; BIST and WAIT states are read again, DEAD
@@ -109,6 +120,85 @@ Random words drawn by one Decaps (the program counts them: `mask_words_used`):
 `masked_cbd` uses 2 eta words per coefficient (12 per coefficient for eta = 3, 8 for eta = 2). The provisioning
 step `kem_dk_share` draws 512 more once per key.
 
+## Why pipelines break masking, and the fix
+
+The leakage assessment (`doc/leakage_assessment.md`) found that the first version of this code, which is correct
+masking at the algorithm level, **fails a first-order t-test on this pipeline** (the toggle, or Hamming-distance, model):
+|t| 27 in the decode and 197 in the compare of shares, against 4.5. The reason is not a flaw in the masking algorithm. It
+is what an in-order pipeline does to software masking, and it has five parts, each found by the test pointing at a cycle
+and the pipeline trace saying what was in the stage registers then:
+
+1. **Consecutive instructions meet in the stage registers.** Every instruction puts its operands and its result through
+   the same EX, MEM and WB registers and the write-back wire. Two shares of one value handled in consecutive instructions
+   make those registers go from share `a` to share `b`, and the number of toggles is `a ^ b`, the unmasked value. The
+   same holds for two intermediates that XOR to something secret (the two partial products `x.a & y.b` and `x.b & y.b`
+   of the secure AND XOR to `x & y.b`).
+2. **A forwarded operand is first read stale.** An instruction that uses the result of one of the three instructions
+   before it is read from the register file when it is decoded, where the register still holds its OLD value; the
+   forwarded value arrives later. So the operand register sees the old content of the destination register, which
+   meets the real operand there. A destination that held a share, or a half-finished intermediate, shows it.
+3. **A register-file write toggles by old XOR new.** Writing share `b` over a register that held share `a` (the compiler
+   reuses registers freely) toggles the cell by their XOR.
+4. **The read ports follow the instruction's bit fields.** An `addi`, a load or a shift reads the register named by the
+   low five bits of its immediate even though it does not use it, so a share register can be driven onto an operand port
+   by an unrelated instruction (`xori rd, rs, -1`, which is `not`, names x31).
+5. **The compiler.** It copies a pair of shares one after the other when a loop-carried pair needs a move, spills two
+   shares back to back, and reuses a register that held one share for the other; and the cache returns the old content of
+   a line on a store, so a stack slot that held an unshared value earlier shows it on the read-data wires.
+
+**The fix.** The share operations (the secure AND, the shifts and XORs on shared words, the whole of the message
+decode, the compare step) are blocks of assembly in `tests/bench/mlkem_masked.inc`, so that the order of the instructions
+and the registers are chosen, not left to the compiler, with these rules:
+
+* a register is **cleared** with a constant write (`li r, 0`) before it receives a share-dependent value, so what is
+  written over, and what a stale read sees, is zero;
+* between the handling of two different shares, or of two intermediates that XOR to something secret, there are
+  `MASK_SEP` constant writes, which also push zeros through every stage register;
+* the shares never sit in a register that an immediate field of any instruction in the block names (routine
+  `decode_bit_acc` lists its registers);
+* the block ends by clearing what it used; the decode keeps its callee-saved registers in a static area that only holds
+  public values, not on the stack;
+* the compiler never moves a share: `decode_bit_acc` loads the two arithmetic shares itself and accumulates the two output
+  bits itself, and the compare's accumulator is updated in place.
+
+`MASK_SEP` is the number of constant writes. The model gives the minimum: with **none** (`-DMASK_SEP=0 -DMASK_ASM`: the same
+assembly, no constant write) the compare of shares has |t| 1,203 and the decode 19.0, so the assembly alone does not do it;
+with **one** both pass the first-order test, at sigma 5 and without noise (|t| 3.2 and 3.4 at sigma 0: see the assessment).
+The default is `MASK_SEP=1`. Two, three or more also pass and are a margin that costs cycles (table below); the structural
+argument (a cleared register is written back three instructions after the clear, the stale read happens at decode) would
+want two for a destination the block has not cleared itself, but the model does not show that to matter in these routines.
+`-DMASK_SEP=0` builds the original, unseparated C, which is what the assessment calls "before".
+
+**Cost.** One Decaps, cold start, Verilator model of the same RTL (`SEP=<n> MASKED=1 tests/bench/run_ct.sh`):
+
+| `MASK_SEP` (constant writes between shares) | Decaps cycles | against unmasked (1,717,973) | against `MASK_SEP=0` |
+|---|---|---|---|
+| 0 (the first version: plain C, no separation) | 2,224,027 | +29.5% | |
+| **1 (the default)** | **2,222,757** | **+29.4%** | **-0.1%** |
+| 2 (a margin) | 2,378,555 | +38.5% | +6.9% |
+| 3 | 2,681,188 | +56.1% | +20.6% |
+| 4 | 2,963,009 | +72.5% | +33.2% |
+| 5 | 3,214,179 | +87.1% | +44.5% |
+
+The cycle count is the same for the valid, tampered and random ciphertexts at every `MASK_SEP` (spread 0). One write costs nothing measurable over the first version (the assembly replaces slower compiled code in places); two cost
+154,528 cycles over it, 6.9% of a Decaps, (the decode window of the leakage assessment takes 2,484 cycles per coefficient against 1,500 for the C
+decode) (the numbers are from the Verilator model of the same RTL, which agrees cycle for cycle with Icarus).
+
+The cost is not mainly the constant writes. The first assembly decode was straight-line code, several KB, and the 2 KB
+instruction cache refilled it on each of the 256 coefficients (cycles per retired instruction 2.1, against 1.5 for the C
+version). Putting the four carry chains in one subroutine (called four times, about 300 instructions) took the Decaps from
+3.40 million cycles to 2.38 million at `MASK_SEP=2`. The jump from `MASK_SEP=2` to 3 (+302,633 cycles, against +155,798
+from 1 to 2) is the same effect again: the routine grows past what the cache holds.
+
+**What this does and does not say.** It says that in the model of this pipeline, with toggles of the pipeline and
+register-file registers and the data port counted equally, the separated decode and the separated compare of shares pass
+a first-order t-test and that the unseparated code does not. It does not say the hardware is first-order safe: glitches
+are not in the model, the weights are equal, the noise is a placeholder, nothing is measured on the board. It also fixes
+nothing about the places this page already lists as not masked (the message `m'`, the hashes, the re-encryption, the
+compare when `c'` arrives unshared). **Any change to the compiler, the compiler flags, the assembler macros or the core
+(for instance forwarding or the register-file read) needs the assessment run again** (`tests/leakage/make_report.py`),
+because each of the five mechanisms above depends on the pipeline, and the t-test is how they were found.
+
 ## The deliberately broken mask
 
 `-DKEM_BROKEN_MASK` (`BROKEN=1` in the scripts) replaces the decode with one that **adds the two arithmetic shares
@@ -128,8 +218,11 @@ Identical results to the unmasked reference, not just plausible ones:
 | Host: `masked_cbd` against `sample_cbd`, eta 2 and 3, 20 random inputs each | pass |
 | Host: Decaps over NIST's ACVP ML-KEM-512 decapsulation vectors plus the model's valid, tampered, low-bit-flipped and random ciphertexts (34 vectors), 3 mask seeds each, reference C and Xbrvdsp-model builds: masked key = expected key = unmasked key | pass |
 | The benchmark program with the masked Decaps, built for the host, both back ends (`kem_main.c` known-answer test) | pass |
-| Simulation (Icarus), reference C, the core's own Zkr entropy source: valid ciphertext (key correct), tampered and random ones (key not K), three cases | pass (`RESULT PASS`) |
-| Simulation, Xbrvdsp build; the whole-ML-KEM run in Spike lockstep (fixed mask stream) | run by the CI job `kem-masked` (hours of Icarus; not run locally); see the pull request |
+| Simulation (Icarus), reference C, the core's own Zkr entropy source: valid ciphertext (key correct), tampered and random ones (key not K), three cases | pass (`RESULT PASS`), for the first version |
+| **Separated build (`MASK_SEP=1`, the default), on the core in the Verilator model, the core's Zkr source: reference C, the seven D7 cases (valid, a low-bit flip, tampered `v`, two tampered `u`, two random ciphertexts); Xbrvdsp, valid, tampered `v` and random** | pass: the key is right for the valid ciphertext and not K for the others, in every case |
+| Separated build, on the core: the decode routine (`decode_bit_acc`, RISC-V assembly, which the host cannot run) for every `x` in [0, q) with fresh random shares, twice (`tests/leakage/run_decode_check.sh`) | pass (7,168 decodes of x covering all of [0, q)) |
+| Separated build, on the core: Decaps over 9 of the 24 test vectors (valid, tampered and random ciphertexts of several keys), each twice with different masks (`tests/leakage/run_vectors_core.sh`) | pass |
+| Simulation, Xbrvdsp build; the whole-ML-KEM run in Spike lockstep (fixed mask stream) | run by the CI job `kem-masked` (hours of Icarus); **Spike is not installed on the machine this change was made on, so no lockstep run was made of the separated build** |
 | The broken-mask build, host | correct results (it is wrong only in what leaks) |
 
 Spike lockstep needs the same instruction and register stream on both sides, but Spike's entropy is not the core's.
@@ -143,42 +236,51 @@ To re-run the ACVP vectors: download `ML-KEM-keyGen-FIPS203` and `ML-KEM-encapDe
 
 ## Cost
 
-One ML-KEM-512 Decaps on the core (Icarus, cold start, `tests/bench/run_ct.sh`; the shares already made; the
+One ML-KEM-512 Decaps on the core (cold start, `tests/bench/run_ct.sh`, Icarus or the Verilator model; the shares already made; the
 Zkr reads and the seed conditioning are inside the count):
 
-| Build | Unmasked | Masked | Cost |
-|---|---|---|---|
-| Reference C | 1,717,973 | 2,222,981 | +29.4% (1.29x) |
-| Xbrvdsp kernels | 1,395,112 | not yet measured (CI job) | |
+| Build | Unmasked | Masked, first version (no separation) | Masked, shares separated (`MASK_SEP=1`, the default) | Cost of the default |
+|---|---|---|---|---|
+| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |
+| Xbrvdsp kernels | 1,395,112 | 1,845,544 (+32.3%) | 1,878,826 | +34.7% (1.35x) |
 
-Where the extra cycles go in the reference build: a second decrypt product (the NTT-domain products and inverse
+The first-version figure is 1,046 cycles above the 2,222,981 the first version of this page reported on Icarus: the same code
+with a slightly different `decode_shared` (an array for the two accumulators). The figures other than the 2,222,981 are from the
+Verilator model of the same RTL (the cycle counts of the two simulators agree, `tests/bench/sim.sh`).
+
+Where the extra cycles go in the reference build (first version): a second decrypt product (the NTT-domain products and inverse
 NTT run once per share), the refresh and the 7,936 random words of the decode, and the sixteen entropy reads with
 one SHA3-256. The unmasked parts (both hashes, the re-encryption) are unchanged. The surprise is how small the cost
 is: masking only the decrypt path is cheap; masking Keccak, the expensive part in published designs, is what would
 change the picture. **This is the cost of a partly masked Decaps and must not be quoted as the cost of a fully
-masked one.**
+masked one.** Separating the shares at the default costs nothing measurable on top of the first version for the reference C build (-0.06%) and 1.8% for the Xbrvdsp build (a second write would be 6.9% more for the reference C build); "Why pipelines break masking, and the
+fix" has the sweep over `MASK_SEP`.
 
 Where the custom instructions help: the Xbrvdsp kernels run the polynomial products of both shares unchanged, so
-their saving carries over. A small extension (a register-clearing or share-isolating instruction) is **not**
-added: nothing has been measured yet to say the shares leak through the pipeline, and the brief says measure first.
-The leakage assessment (D9c) is where that question gets an answer.
+their saving carries over (above: 1,878,826 against 2,222,757). A small extension (a register-clearing or share-isolating
+instruction, gated read ports, a write-through register-file read) is **not** added; the leakage assessment
+(`doc/leakage_assessment.md`, "A small hardware aid?") says what the model suggests each would buy, as a proposal.
 
 ## Constant time kept (D7)
 
-The D7 test on the masked build: `MASKED=1 tests/bench/run_ct.sh ref valid:0:0 v1:700:0x88 rnd1:65535:1` (valid,
-a tampered `v`, a random ciphertext), with the core's real entropy source: **2,222,981 cycles in every case, spread
-0**. Nothing in the masked code branches on shares, mask or compare result; the random-word count is fixed, there is
-no rejection loop (the masks use a multiply-high), and the entropy reads depend on the source, not on the key. A
-real source's waiting time is independent of the secret but is not constant: on a board the count includes the wait
-for entropy.
+The D7 test on the masked build: `SIM=verilator MASKED=1 tests/bench/run_ct.sh ref` (the seven cases: valid, a low-bit
+flip, a tampered `v`, two tampered `u`, two random ciphertexts), with the core's real entropy source: **2,222,757 cycles in
+every case, spread 0** (reference C, `MASK_SEP=1`; 1,878,826 for the Xbrvdsp build, three cases, spread 0; the first
+version had 2,222,981 on Icarus, spread 0). Nothing in the masked code branches on shares, mask or compare result (the assembly
+routines have no data-dependent branch; their only jumps are the four calls and returns of the carry-chain subroutine); the
+random-word count is fixed, there is no rejection loop (the masks use a multiply-high), and the entropy reads depend on the
+source, not on the key. A real source's waiting time is independent of the secret but is not constant: on a board the count
+includes the wait for entropy.
 
 ## What this does not cover
 
 * Masked Keccak and re-encryption: the message `m'`, the keys `K'` and `J(z || c)` and the re-encryption are
   unmasked (a later pull request). Until then the plaintext-checking-oracle style of attack on `m'` is open.
-* First-order security is **not measured**: a masked algorithm on a pipeline can leak through shared registers,
-  forwarding or the bus. That is REQ-SEC-7 (leakage assessment), and `-DKEM_BROKEN_MASK` exists so that test can be
-  shown to fail.
+* First-order security is **not measured on the board**. In a simulation of this pipeline (`doc/leakage_assessment.md`) the
+  first version leaked through shared registers, forwarding and the bus, the separated version passes the test at the
+  placeholder noise and without noise, and `-DKEM_BROKEN_MASK` exists so that test can be shown to fail. Glitches are not
+  modelled, the noise is a placeholder, and the fix depends on this pipeline, this compiler and callers that leave no
+  unshared value in a register or stack word.
 * Higher-order attacks, EM probing, fault injection, and an attacker who controls the entropy source or the supply.
 * The strength of the masks: the generator is xoshiro128** seeded from a source not yet measured on the board.
 * The key provisioning load of `s` (once per key).

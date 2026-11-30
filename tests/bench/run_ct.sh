@@ -9,6 +9,9 @@
 #        WARM=1  tests/bench/run_ct.sh ...   one untimed valid Decaps first
 #        REUSE=1 keep a case whose marks file is already complete
 #        JOBS=2  parallel simulations (each is ~1.5 million cycles of Icarus)
+#        MASKED=1 tests/bench/run_ct.sh ..   the first-order masked Decaps (mlkem_masked.inc, doc/masked_mlkem.md);
+#                                            the core's Zkr source (with LOCKSTEP=1 a fixed mask stream instead);
+#                                            BROKEN=1: the deliberately broken mask, labelled
 #        LOCKSTEP=1 tests/bench/run_ct.sh .. check each run against Spike
 #                                            (default: off; the KEM runs of
 #                                            run_kem.sh check the same code)
@@ -38,6 +41,11 @@ cases=("$@")
 [ ${#cases[@]} -eq 0 ] && cases=(valid:0:0 p100:100:1 v1:700:0x88 u1:0:0xFF u2:300:0xFF rnd1:65535:1 rnd2:65535:2)
 
 tag="$be"; defs=(); [ "${LEAKY:-0}" = 1 ] && { tag="${tag}_leaky"; defs+=(-DKEM_LEAKY_COMPARE); }
+if [ "${MASKED:-0}" = 1 ]; then
+  tag="${tag}_masked"; defs+=(-DKEM_MASKED)
+  [ "${BROKEN:-0}" = 1 ] && { tag="${tag}_broken"; defs+=(-DKEM_BROKEN_MASK); }
+  [ "$LOCKSTEP" = 1 ] && defs+=(-DMASK_SEED_LOCKSTEP)
+fi
 [ "${WARM:-0}" = 1 ] && { tag="${tag}_warm"; defs+=(-DCT_WARM=1); }
 case "$be" in
   ref) srcs=("$HERE/mlkem.c") ;;
@@ -69,7 +77,7 @@ run_case() {
   echo "ct_${tag}_$name: $result"
   case "$result" in "RESULT PASS"*) ;; *) return 1 ;; esac
   if [ "$LOCKSTEP" = 1 ]; then
-    "$SPIKE" --isa="$MARCH_ZK" --extlib="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}" --extension=xbrvdsp \
+    "$SPIKE" --isa="$MARCH_ZK${MASKED:+_zkr}" --extlib="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}" --extension=xbrvdsp \
       -m0x80000000:$((MEM_WORDS * 4)) --log-commits "$out.elf" 2> "$out.spike" || true
     local ls_out; ls_out=$(python3 "$ROOT/tests/isa/lockstep.py" "$out.trace" "$out.spike" | tail -n 1)
     echo "ct_${tag}_$name lockstep: $ls_out"

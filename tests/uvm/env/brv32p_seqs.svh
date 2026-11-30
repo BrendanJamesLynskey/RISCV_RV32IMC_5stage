@@ -35,6 +35,7 @@ class irq_ext_seq extends uvm_sequence #(irq_item);
       start_item(it);
       if (!it.randomize() with { gap inside {[0:plan.ext_gap_hi]}; react == (plan.react && (i % 2 == 1)); width inside {[2:5]}; })
         `uvm_error("RAND", "irq_item randomize failed")
+      if (i == 0) it.gap += 250;                  // the program initialises first
       if (it.react) it.gap = it.gap % 120;       // close to the interrupt just taken: inside its handler or at its mret
       finish_item(it);
     end

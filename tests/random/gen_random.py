@@ -275,6 +275,7 @@ class Gen:
         o.append(".Lirq_tdone:")
         self.e("li x29, 1")
         self.e("sw x29, 16(x30)")                   # W1C the match flag
+        self.e("lw x29, 16(x30)")                   # read back: an uncached store is posted, and mret before it lands re-interrupts
         self.e("lw x29, 40(x31)")                   # nested window: interrupts back on for a fixed stretch
         self.e("beqz x29, .Lirq_ret")
         self.e("csrr x30, mepc")
@@ -296,6 +297,7 @@ class Gen:
         self.e("li x29, 0x20000000")
         self.e("li x30, 1")
         self.e("sw x30, 16(x29)")                   # W1C the GPIO pending bit
+        self.e("lw x30, 16(x29)")                   # read back (posted store, as above)
         self.e("lw x30, 4(x31)")
         self.e("addi x30, x30, 1")
         self.e("sw x30, 4(x31)")

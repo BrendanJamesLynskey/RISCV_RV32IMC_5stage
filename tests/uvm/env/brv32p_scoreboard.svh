@@ -23,6 +23,10 @@ typedef struct {
   bit        rd_masked, has_ld;
 } ref_rec_t;
 
+// How long an interrupt may wait before it counts as lost: a handler with memory wait states keeps interrupts off for
+// about a thousand clocks (about a dozen uncached accesses, each up to a hundred clocks), and one can queue behind another
+localparam longint unsigned LOST_AFTER = 4000;
+
 typedef struct {
   bit [31:0] mepc;
   icause_e   cause;
@@ -55,6 +59,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
   ictx_t     stack[$];
   irq_event  take_q[$];
   longint unsigned edge_q[$];
+  longint unsigned untaken_q[$];     // pin edges the core has not yet taken an interrupt for (liveness)
   longint unsigned last_clear_cycle;
   bit        gpio_en;
   longint unsigned gpio_en_cycle;
@@ -65,6 +70,9 @@ class brv32p_scoreboard extends uvm_scoreboard;
   rvfi_item  hist1, hist2;
   bit        finished;
   int        trace_fd;
+  bit        timer_armed, lost_ext_reported, lost_timer_reported;
+  longint unsigned timer_arm_cycle;
+  bit [31:0] timer_period;
 
   // statistics
   int n_main, n_init, n_handler, n_trap, n_loads, n_stores, n_nested_max;
@@ -131,9 +139,10 @@ class brv32p_scoreboard extends uvm_scoreboard;
 
   // ---- interrupt line events
   function void write_irq(irq_event ev);
+    if (trace_fd != 0) $fwrite(trace_fd, "%0d EVENT %s %s\n", ev.cycle, ev.kind.name(), ev.line.name());
     case (ev.kind)
-      irq_event::PIN_EDGE: edge_q.push_back(ev.cycle);
-      irq_event::TAKE:     take_q.push_back(ev);
+      irq_event::PIN_EDGE: begin edge_q.push_back(ev.cycle); untaken_q.push_back(ev.cycle); end
+      irq_event::TAKE:     begin take_q.push_back(ev); if (ev.line == CAUSE_EXT) untaken_q.delete(); end
     endcase
   endfunction
 
@@ -209,6 +218,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
         if (stack.size() > 0) n_nested++;
         stack.push_back(cx);
         n_int[tk.line]++;
+        if (tk.line == CAUSE_TIMER) timer_armed = 0;
       end
     end else if (prev != null && it.pc_rdata != prev.pc_wdata) begin
       err("RVFI_PC_CONTINUITY", $sformatf("pc %08h follows an instruction whose next pc is %08h", it.pc_rdata, prev.pc_wdata), it);
@@ -254,6 +264,19 @@ class brv32p_scoreboard extends uvm_scoreboard;
       end
     end
 
+    // ---- liveness: a request that was never taken is a lost interrupt
+    if (!lost_ext_reported && gpio_en && untaken_q.size() > 0)
+      foreach (untaken_q[i])
+        if (untaken_q[i] > last_clear_cycle && untaken_q[i] > gpio_en_cycle && it.cycle > untaken_q[i] + LOST_AFTER) begin
+          lost_ext_reported = 1;
+          err("IRQ_LOST_EXT", $sformatf("external request made at cycle %0d has not been taken at cycle %0d", untaken_q[i], it.cycle), it);
+          break;
+        end
+    if (!lost_timer_reported && timer_armed && it.cycle > timer_arm_cycle + timer_period + LOST_AFTER) begin
+      lost_timer_reported = 1;
+      err("IRQ_LOST_TIMER", $sformatf("timer armed at cycle %0d for %0d clocks has not interrupted at cycle %0d", timer_arm_cycle, timer_period, it.cycle), it);
+    end
+
     // ---- peripheral models from the stores that retire
     if (it.mem_wmask != 0) begin
       bit [31:0] a = it.mem_addr + ctz4(it.mem_wmask);
@@ -264,7 +287,9 @@ class brv32p_scoreboard extends uvm_scoreboard;
         last_clear_cycle = now;
         for (int i = edge_q.size() - 1; i >= 0; i--) if (edge_q[i] + 12 <= now) edge_q.delete(i);
       end
-      if (a == 32'h2000_020C) timer_arms++;
+      if (a == 32'h2000_020C) begin timer_arms++; timer_armed = 1; timer_arm_cycle = it.cycle; end
+      if (a == 32'h2000_0208) begin timer_period = v; timer_arm_cycle = it.cycle; end
+      if (a == 32'h2000_0200 && !v[0]) timer_armed = 0;
     end
     if (it.mem_wmask != 0) n_stores++;
     if (it.mem_rmask != 0) n_loads++;

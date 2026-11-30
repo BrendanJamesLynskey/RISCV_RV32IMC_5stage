@@ -10,13 +10,17 @@
 //! * `branch`  control-flow class x mispredicted or not (leaving EX)
 //! * `trap`    trap cause (machine trap entries)
 //!
-//! A sixth set, cache hit/miss/evict x access type, needs cache events that
-//! the pipe trace does not carry; it is reported as "no data" rather than as
-//! empty so a hole in the model is not mistaken for a hole in the tests.
+//! * `cache`   cache outcome (hit, miss, evict, uncached) x access (load, store), plus instruction-cache misses.
+//!   It needs the six cache-event fields appended to a trace line (fields 48 to 53, after fetch_wait). A trace without them (an older
+//!   one) gives "no data" for this set rather than empty cells, so a hole in the model is not mistaken for a hole
+//!   in the tests.
 
 use std::collections::BTreeMap;
 
 pub const NFIELDS: usize = 47;
+/// A line with the six cache-event fields (ic_miss, dc_hit, dc_miss, dc_evict, dc_unc, dc_store) has this many.
+pub const NFIELDS_CACHE: usize = 54;
+pub const CACHE_OUTCOMES: [&str; 4] = ["hit", "miss", "evict", "uncached"];
 
 /// Field indices in a trace line (separators removed).
 mod f {
@@ -46,6 +50,12 @@ mod f {
     pub const RAW_WB: usize = 25;
     pub const RD_WE: usize = 26;
     pub const RD_DATA: usize = 28;
+    pub const IC_MISS: usize = 48;
+    pub const DC_HIT: usize = 49;
+    pub const DC_MISS: usize = 50;
+    pub const DC_EVICT: usize = 51;
+    pub const DC_UNC: usize = 52;
+    pub const DC_STORE: usize = 53;
 }
 
 pub const CLASSES: [&str; 19] = [
@@ -143,6 +153,8 @@ fn corner(v: u32) -> &'static str {
 pub struct Cov {
     pub cycles: u64,
     pub retired: u64,
+    /// cycles from traces that carry cache events
+    pub cache_lines: u64,
     pub sets: BTreeMap<&'static str, BTreeMap<String, u64>>,
 }
 
@@ -182,7 +194,14 @@ impl Cov {
         for (n, _) in TRAPS {
             t.insert(n.to_string(), 0);
         }
-        Cov { cycles: 0, retired: 0, sets }
+        let k = sets.entry("cache").or_default();
+        for o in CACHE_OUTCOMES {
+            for a in ["load", "store"] {
+                k.insert(format!("{o} x {a}"), 0);
+            }
+        }
+        k.insert("icache miss".to_string(), 0);
+        Cov { cycles: 0, retired: 0, cache_lines: 0, sets }
     }
 
     fn hit(&mut self, set: &'static str, cell: String) {
@@ -256,6 +275,22 @@ impl Cov {
                 }
             }
         }
+        if t.len() >= NFIELDS_CACHE {
+            self.cache_lines += 1;
+            let acc = if d(f::DC_STORE) == 1 { "store" } else { "load" };
+            for (idx, o) in [(f::DC_HIT, "hit"), (f::DC_UNC, "uncached")] {
+                if d(idx) == 1 {
+                    self.hit("cache", format!("{o} x {acc}"));
+                }
+            }
+            if d(f::DC_MISS) == 1 {
+                let o = if d(f::DC_EVICT) == 1 { "evict" } else { "miss" };
+                self.hit("cache", format!("{o} x {acc}"));
+            }
+            if d(f::IC_MISS) == 1 {
+                self.hit("cache", "icache miss".to_string());
+            }
+        }
         if d(f::TRAP_ENTER) == 1 {
             let cause = h(f::TRAP_CAUSE);
             if let Some((n, _)) = TRAPS.iter().find(|(_, c)| *c == cause) {
@@ -274,6 +309,7 @@ impl Cov {
     pub fn merge(&mut self, o: &Cov) {
         self.cycles += o.cycles;
         self.retired += o.retired;
+        self.cache_lines += o.cache_lines;
         for (set, cells) in &o.sets {
             let mine = self.sets.entry(set).or_default();
             for (k, v) in cells {

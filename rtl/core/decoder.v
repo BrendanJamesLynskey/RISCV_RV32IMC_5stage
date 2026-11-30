@@ -127,6 +127,29 @@ module decoder (
         ctrl[`CTRL_MEM_WIDTH] = funct3[1:0];
       end
 
+      // A extension (doc/a_extension.md). The funct5 field is instr[31:27]; aq and rl (instr[26:25])
+      // are accepted and ignored (one hart, one in-order memory port). The address is rs1 + 0
+      // (imm is 0 for this opcode). Every form is marked as a word load (MEM_RD) so the hazard unit
+      // treats the result like a load's; the core's MEM stage does the read-modify-write
+      // (brv32p_core.v, "A extension").
+      OP_AMO: begin
+        if (funct3 == 3'b010 &&
+            (instr[31:27] == 5'b00001 || instr[31:27] == 5'b00000 || instr[31:27] == 5'b00100 ||   // swap, add, xor
+             instr[31:27] == 5'b01100 || instr[31:27] == 5'b01000 || instr[31:27] == 5'b10000 ||   // and, or, min
+             instr[31:27] == 5'b10100 || instr[31:27] == 5'b11000 || instr[31:27] == 5'b11100 ||   // max, minu, maxu
+             instr[31:27] == 5'b00011 ||                                                           // sc.w
+             (instr[31:27] == 5'b00010 && rs2_addr == 5'd0))) begin                                // lr.w
+          ctrl[`CTRL_MEM_RD]    = 1'b1;
+          ctrl[`CTRL_REG_WR]    = 1'b1;
+          ctrl[`CTRL_ALU_SRC]   = 1'b1;
+          ctrl[`CTRL_ALU_OP]    = ALU_ADD;
+          ctrl[`CTRL_WB_SEL]    = WB_MEM;
+          ctrl[`CTRL_MEM_WIDTH] = MEM_WORD;
+          ctrl[`CTRL_MEM_SIGN]  = 1'b1;
+        end else
+          ctrl[`CTRL_ILLEGAL] = 1'b1;
+      end
+
       OP_IMM: begin
         ctrl[`CTRL_REG_WR]  = 1'b1;
         ctrl[`CTRL_ALU_SRC] = 1'b1;

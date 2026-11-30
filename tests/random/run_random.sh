@@ -8,6 +8,8 @@
 # against the retire trace. Writes tests/random/build/<tag>-<seed>.{S,elf,trace,pipe,spike} and
 # build/results.txt. Exits non-zero if any seed fails; a failing seed is rerun with the same number.
 # SPIKE, CROSS and IVFLAGS work as in tests/isa/run_isa.sh. TAG names the batch (default "rnd").
+# AMO=1 adds the A-extension block to the generator (and the A extension to the assembler and Spike);
+# the seeds of a run without AMO=1 are unchanged. Use another TAG for it (the CI uses "rnda").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -19,6 +21,8 @@ N="${1:-20}"; SEED0="${2:-1}"; BLOCKS="${3:-60}"
 B="${BUILD:-$HERE/build}"
 mkdir -p "$B"
 MARCH=rv32imc_zicsr_zifencei
+GENARG=""
+if [ "${AMO:-0}" = 1 ]; then MARCH=rv32imac_zicsr_zifencei; GENARG=amo; fi
 [ -x "$SPIKE" ] || { echo "spike not found (set SPIKE)"; exit 2; }
 
 iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl/core" \
@@ -30,7 +34,7 @@ iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl
 fails=0
 for ((s = SEED0; s < SEED0 + N; s++)); do
   out="$B/$TAG-$s"
-  python3 "$HERE/gen_random.py" "$s" "$BLOCKS" > "$out.S"
+  python3 "$HERE/gen_random.py" "$s" "$BLOCKS" $GENARG > "$out.S"
   "${CROSS}gcc" -march=$MARCH -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles \
     -I "$ISA/env" -T "$ISA/env/link.ld" "$out.S" -o "$out.elf"
   "${CROSS}objcopy" -O binary "$out.elf" "$out.bin"

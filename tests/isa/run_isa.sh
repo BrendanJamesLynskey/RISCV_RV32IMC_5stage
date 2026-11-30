@@ -30,28 +30,31 @@ if [ ! -d "$RISCV_TESTS/isa" ]; then
 fi
 
 # Suites, their source directory and the -march each is assembled for.
-# rv32ui and rv32um are built without C, as upstream does (32-bit encodings).
-# rv32ui-c and rv32um-c are the same sources assembled with C enabled: the
+# rv32ui, rv32um and rv32ua are built without C, as upstream does (32-bit encodings).
+# rv32ui-c, rv32um-c and rv32ua-c are the same sources assembled with C enabled: the
 # assembler compresses most instructions, so 16- and 32-bit instructions mix
 # and 32-bit ones straddle word boundaries, which stresses instruction fetch.
 declare -A MARCH=( [rv32ui]=rv32i_zicsr_zifencei [rv32um]=rv32im_zicsr_zifencei [rv32uc]=rv32ic_zicsr_zifencei
+                   [rv32ua]=rv32ia_zicsr_zifencei [rv32ua-c]=rv32iac_zicsr_zifencei
                    [rv32ui-c]=rv32ic_zicsr_zifencei [rv32um-c]=rv32imc_zicsr_zifencei )
 # "directed" holds this repo's own tests (tests/directed): behaviour the
 # upstream user-level suites cannot see (FENCE.I on cached code, misaligned
 # access traps, interrupts).
-MARCH[directed]=rv32imc_zicsr_zifencei_zbkb_zbkc_zbkx_zknh_zkne_zknd
+MARCH[directed]=rv32imac_zicsr_zifencei_zbkb_zbkc_zbkx_zknh_zkne_zknd
 declare -A SRC=( [rv32ui]="$RISCV_TESTS/isa/rv32ui" [rv32um]="$RISCV_TESTS/isa/rv32um" [rv32uc]="$RISCV_TESTS/isa/rv32uc"
+                 [rv32ua]="$RISCV_TESTS/isa/rv32ua" [rv32ua-c]="$RISCV_TESTS/isa/rv32ua"
                  [rv32ui-c]="$RISCV_TESTS/isa/rv32ui" [rv32um-c]="$RISCV_TESTS/isa/rv32um" [directed]="$ROOT/tests/directed" )
-SUITES=(rv32ui rv32um rv32uc rv32ui-c rv32um-c directed)
+SUITES=(rv32ui rv32um rv32uc rv32ua rv32ui-c rv32um-c rv32ua-c directed)
 
 # Tests that use the SoC's own peripherals, which Spike does not model
-NO_LOCKSTEP=" directed/zkr_seed directed/zkr_dead directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached "
+# (directed/amo_resv_trap: the core clears the LR/SC reservation on a trap, Spike keeps it)
+NO_LOCKSTEP=" directed/zkr_seed directed/zkr_dead directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached directed/amo_periph directed/amo_resv_trap "
 
 # Simulation timeout (cycles) per test; the testbench default is 200000.
 # directed/dsp_irq takes a timer interrupt every ~40 cycles, and its handler
 # plus the trap and MRET bubbles use most of each period, so it needs about
 # 225000 cycles with the static predictor (BP_KIND 0): slow, not livelocked.
-declare -A TIMEOUT=( [directed/dsp_irq]=1000000 [directed/zkr_seed]=1000000 [directed/zkr_dead]=2000000 )
+declare -A TIMEOUT=( [directed/dsp_irq]=1000000 [directed/amo_resv_trap]=1000000 [directed/zkr_seed]=1000000 [directed/zkr_dead]=2000000 )
 # Extra simulator arguments for one test (the noise model's fault injection: a source that dies)
 declare -A EXTRA=( [directed/zkr_dead]=+zkr_stuck_at=1500 )
 

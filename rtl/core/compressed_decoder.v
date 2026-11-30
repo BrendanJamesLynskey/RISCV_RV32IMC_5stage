@@ -90,18 +90,22 @@ module compressed_decoder (
             end
             3'b011: begin
               if (ci[11:7] == 5'd2) begin // C.ADDI16SP -> addi x2, x2, nzimm
+                if ({ci[12], ci[6:2]} == 6'b0) illegal_c = 1'b1;   // nzimm = 0 is reserved
                 c_nzimm_sp = {ci[12], ci[4:3], ci[5], ci[2], ci[6], 4'b0000};
                 instr_out = {{2{c_nzimm_sp[9]}}, c_nzimm_sp, 5'd2, 3'b000, 5'd2, 7'b0010011};
-              end else begin // C.LUI -> lui rd, nzuimm
+              end else begin // C.LUI -> lui rd, nzuimm (rd = x0 with nzuimm != 0 is a HINT)
+                if ({ci[12], ci[6:2]} == 6'b0) illegal_c = 1'b1;   // nzuimm = 0 is reserved
                 instr_out = {{14{ci[12]}}, ci[12], ci[6:2], ci[11:7], 7'b0110111};
               end
             end
             3'b100: begin // ALU operations on compressed registers
               case (ci[11:10])
-                2'b00: begin // C.SRLI -> srli rd', rd', shamt
+                2'b00: begin // C.SRLI -> srli rd', rd', shamt (shamt[5] = 1 is reserved on RV32; shamt = 0 is a HINT)
+                  if (ci[12]) illegal_c = 1'b1;
                   instr_out = {7'b0000000, ci[6:2], cr(ci[9:7]), 3'b101, cr(ci[9:7]), 7'b0010011};
                 end
-                2'b01: begin // C.SRAI -> srai rd', rd', shamt
+                2'b01: begin // C.SRAI -> srai rd', rd', shamt (shamt[5] = 1 is reserved on RV32)
+                  if (ci[12]) illegal_c = 1'b1;
                   instr_out = {7'b0100000, ci[6:2], cr(ci[9:7]), 3'b101, cr(ci[9:7]), 7'b0010011};
                 end
                 2'b10: begin // C.ANDI -> andi rd', rd', imm
@@ -138,16 +142,19 @@ module compressed_decoder (
         // ── Quadrant 2 ──────────────────────────────────────────────
         2'b10: begin
           case (ci[15:13])
-            3'b000: begin // C.SLLI -> slli rd, rd, shamt
+            3'b000: begin // C.SLLI -> slli rd, rd, shamt (shamt[5] = 1 is reserved on RV32; shamt = 0 or rd = x0 is a HINT)
+              if (ci[12]) illegal_c = 1'b1;
               instr_out = {7'b0000000, ci[6:2], ci[11:7], 3'b001, ci[11:7], 7'b0010011};
             end
-            3'b010: begin // C.LWSP -> lw rd, offset(x2)
+            3'b010: begin // C.LWSP -> lw rd, offset(x2) (rd = x0 is reserved)
+              if (ci[11:7] == 5'b0) illegal_c = 1'b1;
               c_off8 = {ci[3:2], ci[12], ci[6:4], 2'b00};
               instr_out = {4'b0, c_off8, 5'd2, 3'b010, ci[11:7], 7'b0000011};
             end
             3'b100: begin
               if (ci[12] == 1'b0) begin
-                if (ci[6:2] == 5'b0) begin // C.JR -> jalr x0, rs1, 0
+                if (ci[6:2] == 5'b0) begin // C.JR -> jalr x0, rs1, 0 (rs1 = x0 is reserved)
+                  if (ci[11:7] == 5'b0) illegal_c = 1'b1;
                   instr_out = {12'b0, ci[11:7], 3'b000, 5'd0, 7'b1100111};
                 end else begin // C.MV -> add rd, x0, rs2
                   instr_out = {7'b0, ci[6:2], 5'd0, 3'b000, ci[11:7], 7'b0110011};

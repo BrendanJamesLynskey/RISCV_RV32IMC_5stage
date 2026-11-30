@@ -13,6 +13,10 @@ if a log or a CI job backs it.
 | Random streams in lockstep with Spike (V2) | 40 fixed-seed programs of mixed hazards, compressed code, CSR traffic and traps match Spike instruction by instruction | instruction mixes the generator does not draw; interrupts (no IRQ agent yet); cache events | [02-random-and-coverage.md](02-random-and-coverage.md), CI job `random`, `tests/random/logs/` |
 | Functional coverage from pipeline traces (V2) | which hazard, stall, branch, trap and operand-corner cells the tests reach, per source (directed, ISA, random), with the empty cells listed | that a hit cell was checked (only lockstep checks); cache cells (no data) | [02-random-and-coverage.md](02-random-and-coverage.md), `tools/covtrace` |
 
+Two compliance bugs found by the V3 benches are fixed: reserved compressed encodings now trap (exhaustive check
+`tests/rvc_reserved/run_rvc_reserved.sh`, directed `tests/directed/rvc_reserved.S`) and `mstatus.MPP` reads `0b11`
+(`tests/directed/mstatus_mpp.S`); every Spike run uses `--priv=m`. See "Bugs found and fixed" in the top-level README.
+
 Stages V3 (cocotb/pyuvm unit benches) and V4 (UVM) add rows as they land.
 
 Gate for the Fmax work: every `fmax-*` pull request must pass `tests/formal/run_subset.sh` before it is merged.

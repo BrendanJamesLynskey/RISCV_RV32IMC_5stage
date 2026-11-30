@@ -1,9 +1,11 @@
 # Bringing the core up on the Nexys A7-100T
 
 This walks through what the board build is made of, why each part is there, and the order in which it is
-checked. Status at the time of writing: the build is complete and closes timing; the steps on the board
-itself (rungs 1 to 7) are **not yet run**, because the FPGA did not appear on the JTAG chain (see "Where it
-stopped"). Nothing below the "Measured in the tools" heading has been measured on the board.
+checked. **On the board (30 Nov 2026):** once the board was powered, the FPGA appeared on the JTAG chain
+(xc7a100t), the bring-up bitstream loaded into SRAM over JTAG (no flash), and the UART printed `BRV32P up`
+and `crc32 cycles=32902 instret=31245`, `fir cycles=17169 instret=14860`, `div cycles=4838 instret=587`:
+exactly the simulation's counts (rung 7). Rungs 3 to 5 (reset button, LEDs, display) were left to the owner's
+eye.
 
 ## The pieces (`rtl/board/`, `board/`)
 
@@ -82,7 +84,7 @@ The worst path is the core's, not the board's: the 128 KB SRAM and the cache fil
 32 KB out-of-context run. 50 MHz is a clean frequency with margin; the dashboard's 74.25 MHz pixel clock
 (stage D1) lives in a second MMCM and does not touch this one.
 
-## Where it stopped
+## Where it stopped (before 30 Nov; resolved by powering the board)
 
 `vivado` found the cable `210292AE3B73A` but reported "No devices detected on target": the FPGA is not on the
 JTAG chain, while the USB-UART still enumerates (the USB chip is powered from the host). The usual cause is

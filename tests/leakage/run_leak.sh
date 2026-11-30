@@ -8,6 +8,8 @@
 #           5 compare of shares with the shares kept apart by a constant write (experiment, masked)
 #           6 the same with five constant writes between uses of different shares (experiment, masked)
 #   n       traces;  seed  the input table's seed (use different seeds for independent repeats)
+# ASM=1        with SEP=0: keep the assembly routines but no constant write (experiment; tag k0a)
+# SEP=<n>      share separation: constant writes between uses of different shares (MASK_SEP in mlkem_masked.inc); the tag gets k<n>
 # PIPE=<file>  also writes the pipeline trace (the simulator's +pipe=, for mapping a t-trace cycle to the instructions)
 # LDBG=<file>  also writes the raw port and MEM-stage values per window cycle (leak_probe.vh, for diagnosing a t-trace point)
 # Output: tests/leakage/build/<build>_t<target>_s<seed>.{trace,classes} and a line "RESULT ..." from the simulator.
@@ -24,13 +26,18 @@ B="$HERE/build"; mkdir -p "$B" "$BENCH/build"
 build="$1"; target="$2"; n="$3"; seed="$4"
 MODE="${MODE:-}"            # MODE=matched: decode classes with the same decoded bit; MODE=null: identical inputs, random labels (gen_leak_inputs.py)
 msfx=""; [ "$MODE" = matched ] && msfx=m; [ "$MODE" = null ] && msfx=n
-tag="${build}_t${target}${msfx}_s${seed}"
+SEP="${SEP:-}"              # SEP=<n>: build the masked code with -DMASK_SEP=<n> (0 = unseparated, the "before"); unset = the default in mlkem_masked.inc
+ksfx=""; [ -n "$SEP" ] && ksfx="k$SEP"
+[ -n "${ASM:-}" ] && ksfx="${ksfx}a"        # ASM=1 (with SEP=0): the assembly routines with no constant write at all (-DMASK_ASM), tag k0a
+tag="${build}_t${target}${msfx}${ksfx}_s${seed}"
 
 python3 "$BENCH/gen_data.py" > "$BENCH/build/bench_data.h"
 python3 "$BENCH/gen_kem.py" > "$BENCH/build/kem_data.h"
 python3 "$HERE/gen_leak_inputs.py" "$target" "$n" "$seed" "$B/leak_data.h" "$B/$tag.classes" $MODE
 
 defs=(-DLEAK_WINDOWS)
+[ -n "$SEP" ] && defs+=(-DMASK_SEP="$SEP")
+[ -n "${ASM:-}" ] && defs+=(-DMASK_ASM)
 case "$build" in
   unmasked) ;;
   masked) defs+=(-DKEM_MASKED) ;;

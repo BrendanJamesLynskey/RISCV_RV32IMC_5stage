@@ -12,6 +12,9 @@
 #        MASKED=1 tests/bench/run_ct.sh ..   the first-order masked Decaps (mlkem_masked.inc, doc/masked_mlkem.md);
 #                                            the core's Zkr source (with LOCKSTEP=1 a fixed mask stream instead);
 #                                            BROKEN=1: the deliberately broken mask, labelled
+#        SEP=<n> (with MASKED=1): build with -DMASK_SEP=<n>, the constant writes between shares (0 = none: the plain C of
+#                                            the first masked version; unset = the default in mlkem_masked.inc)
+#        SIM=verilator  (a model built by tests/leakage/run_leak.sh can serve: tests/bench/build/simct/obj -> its obj directory)
 #        LOCKSTEP=1 tests/bench/run_ct.sh .. check each run against Spike
 #                                            (default: off; the KEM runs of
 #                                            run_kem.sh check the same code)
@@ -45,6 +48,7 @@ if [ "${MASKED:-0}" = 1 ]; then
   tag="${tag}_masked"; defs+=(-DKEM_MASKED)
   [ "${BROKEN:-0}" = 1 ] && { tag="${tag}_broken"; defs+=(-DKEM_BROKEN_MASK); }
   [ "$LOCKSTEP" = 1 ] && defs+=(-DMASK_SEED_LOCKSTEP)
+  [ -n "${SEP:-}" ] && { tag="${tag}_sep$SEP"; defs+=(-DMASK_SEP="$SEP"); }   # share separation: constant writes between shares (doc/masked_mlkem.md); unset = the default
 fi
 [ "${WARM:-0}" = 1 ] && { tag="${tag}_warm"; defs+=(-DCT_WARM=1); }
 case "$be" in

@@ -25,32 +25,82 @@ void leak_compare_shared_window(void);
 void leak_compare_isolated_window(void);
 void leak_compare_isolated5_window(void);
 
+/* The input preparation just before a window leaves values (shares, class-dependent words) in the caller-saved
+   registers; the first writes of the window land on them and the register file toggles by (old ^ new), a leak of the
+   harness, not of the code under test (found by the t-test at the first write of the compare window). The scrub
+   writes zero to all of them, outside the window, as a masked program would have to do before the first share. */
+#define LEAK_SCRUB() __asm__ volatile ("li t0,0\n\tli t1,0\n\tli t2,0\n\tli t3,0\n\tli t4,0\n\tli t5,0\n\tli t6,0\n\t" \
+    "li a2,0\n\tli a3,0\n\tli a4,0\n\tli a5,0\n\tli a6,0\n\tli a7,0\n\tli a0,0\n\tli a1,0\n\t" \
+    "li s2,0\n\tli s3,0\n\tli s4,0\n\tli s5,0\n\tli s6,0\n\tli s7,0\n\tli s8,0\n\tli s9,0\n\tli s10,0\n\tli s11,0\n\t" \
+    ::: "t0","t1","t2","t3","t4","t5","t6","a0","a1","a2","a3","a4","a5","a6","a7","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","memory")
+
+/* The same for the stack: a store on the data port makes the cache return the old content of its line, so whatever
+   the input preparation left in the stack words the window will use (an unshared coefficient, say) shows on the read-data
+   wires of the window. The scrub zeroes the stack below main's frame, outside the window. */
+__attribute__((noinline)) static void leak_scrub_stack(void)
+{
+  volatile uint32_t z[96];
+  for (unsigned i = 0; i < 96; i++)
+    z[i] = 0;
+}
+
+#ifdef LEAK_VEC_CHECK                               /* tests/leakage/run_vectors_core.sh: Decaps over test vectors on the core */
+#include "leak_vec.h"
+int kem_dk_share_g(const uint8_t *dk);
+int kem_decaps_masked_g(uint8_t *key, const uint8_t *c);
+int main(void)
+{
+  int bad = 0;
+  for (unsigned v = 0; v < LEAK_NV; v++)
+    for (unsigned rep = 0; rep < 2; rep++) {           /* two runs: the core's own entropy source gives different masks each time */
+      uint8_t key[32];
+      const uint8_t *r = leak_vec[v];
+      if (kem_dk_share_g(r) || kem_decaps_masked_g(key, r + 1632)) { bad++; continue; }
+      for (unsigned i = 0; i < 32; i++)
+        if (key[i] != r[1632 + 768 + i]) { bad++; break; }
+    }
+  return bad;
+}
+#elif defined(LEAK_DECODE_CHECK)                    /* tests/leakage/run_decode_check.sh: not a window; a correctness check on the core */
+int leak_decode_check(unsigned reps);
+int main(void) { return leak_decode_check(2); }
+#else
 int main(void)
 {
   for (unsigned t = 0; t < LEAK_N; t++) {
     uint32_t a = leak_tab[t][0], b = leak_tab[t][1];
 #if LEAK_TARGET == 1
     leak_prep_decode(a, b);
+    leak_scrub_stack();
+    LEAK_SCRUB();
     BENCH_MARK(1);
     leak_decode_window();
     BENCH_MARK(2);
 #elif LEAK_TARGET == 2
     leak_prep_compare(a, b);
+    leak_scrub_stack();
+    LEAK_SCRUB();
     BENCH_MARK(1);
     leak_compare_window();
     BENCH_MARK(2);
 #elif LEAK_TARGET == 6
     leak_prep_compare(a, b);
+    leak_scrub_stack();
+    LEAK_SCRUB();
     BENCH_MARK(1);
     leak_compare_isolated5_window();
     BENCH_MARK(2);
 #elif LEAK_TARGET == 5
     leak_prep_compare(a, b);
+    leak_scrub_stack();
+    LEAK_SCRUB();
     BENCH_MARK(1);
     leak_compare_isolated_window();
     BENCH_MARK(2);
 #else
     leak_prep_compare(a, b);
+    leak_scrub_stack();
+    LEAK_SCRUB();
     BENCH_MARK(1);
     leak_compare_shared_window();
     BENCH_MARK(2);
@@ -58,3 +108,4 @@ int main(void)
   }
   return 0;
 }
+#endif

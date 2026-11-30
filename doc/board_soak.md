@@ -127,6 +127,22 @@ configuration, then (1) runs Spike, (2) runs the program on the bare core (`test
 interrupts) in lockstep with Spike, instruction by instruction, (3) runs it on the board top level through the
 loader with the logged interrupt seed. A failure's directory holds the assembly, the ELFs, both signatures and the log line.
 
+## Results (30 Nov 2026, simulation and tools; not yet on the board)
+
+* `soak.py --sim` on the board top level through the loader (UART divisor 7, programs of 12-14 blocks, up to 60 repeats): 12 programs
+  (seeds 10-21) first run: 8 matched, 4 mismatched. Cause: `mscratch` keeps the previous program's value (0xff) while Spike starts at 0;
+  fixed by `csrw mscratch, x0` at the program start (a loader-induced difference, not a core fault). Seeds 17-20 re-run: 5/5 match.
+  So 12/12 programs match Spike after the fix, 37 interrupts taken in total, all invisible.
+* `replay.sh` on seed 20 (rvc, 3 reps, interrupt seed 3095687973): Spike hash equals the log's, bare-core lockstep MATCH 525
+  instructions, board-top run through the loader matches Spike. REPLAY PASS.
+* The ML-KEM stress program (`soak.py --kem 1`) builds (13.9 KB image) but did not finish in Icarus within 40 minutes; it is
+  untested in simulation and untested with interrupts. Treat its first board run as its test.
+* Bitstream `build/soak/nexys_a7.bit` (Vivado 2025.2, one thread, with the dashboard): all timing constraints met, WNS +0.220 ns,
+  WHS +0.056 ns, 14,296 LUTs (22.6 %), 34 block RAM tiles.
+* Throughput: not measured on the board. By arithmetic, a 1-2 KB image at 921600 baud takes about 0.2 s plus a few ms per run,
+  and Python (gcc, Spike) about 0.3 s, but with three prefetch workers the UART is the limit: an estimate of 2000-5000 programs
+  an hour. The simulation's 30 programs an hour is Icarus, not the board.
+
 ## Running it
 
 Build and run in simulation (Icarus; only while `uptime` shows a load under 6):

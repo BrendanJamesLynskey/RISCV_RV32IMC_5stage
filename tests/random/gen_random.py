@@ -304,6 +304,8 @@ class Gen:
         self.e("mret")
 
     CATS = [("arith", 4), ("chain", 3), ("mem", 4), ("branch", 3), ("rvc", 3), ("csr", 1), ("trap", 1)]
+    # with --irq, more CSR and trap blocks: an interrupt that lands on a CSR write or in an exception handler is the rare case
+    CATS_IRQ = [("arith", 4), ("chain", 3), ("mem", 4), ("branch", 3), ("rvc", 3), ("csr", 5), ("trap", 2)]
 
     def program(self):
         o = self.out
@@ -317,7 +319,7 @@ class Gen:
             self.irq_init()
         for x in POOL:
             self.li_corner(f"x{x}")
-        names = [c for c, w in self.CATS for _ in range(w)]
+        names = [c for c, w in (self.CATS_IRQ if self.irq else self.CATS) for _ in range(w)]
         for _ in range(self.blocks):
             getattr(self, "b_" + self.r.choice(names))()
             if self.r.random() < 0.2:

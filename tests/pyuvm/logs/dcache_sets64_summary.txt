@@ -1,0 +1,11 @@
+RandomMixSeq seed 11: {'loads': 256, 'stores': 144, 'periph_loads': 0, 'periph_stores': 0, 'hits': 276, 'fills': 124, 'evictions': 26, 'held': 0}
+RandomMixSeq seed 12: {'loads': 234, 'stores': 166, 'periph_loads': 0, 'periph_stores': 0, 'hits': 276, 'fills': 124, 'evictions': 29, 'held': 0}
+EvictionStormSeq seed 13: {'loads': 345, 'stores': 277, 'periph_loads': 0, 'periph_stores': 0, 'hits': 130, 'fills': 492, 'evictions': 482, 'held': 569}
+EvictionStormSeq seed 14: {'loads': 367, 'stores': 269, 'periph_loads': 0, 'periph_stores': 0, 'hits': 121, 'fills': 515, 'evictions': 505, 'held': 0}
+BypassSeq seed 15: {'loads': 147, 'stores': 87, 'periph_loads': 215, 'periph_stores': 114, 'hits': 83, 'fills': 151, 'evictions': 34, 'held': 179}
+StoreLoadSeq seed 16: {'loads': 268, 'stores': 134, 'periph_loads': 0, 'periph_stores': 0, 'hits': 302, 'fills': 100, 'evictions': 13, 'held': 140}
+FirmwareAreaSeq seed 17: {'loads': 117, 'stores': 83, 'periph_loads': 0, 'periph_stores': 0, 'hits': 75, 'fills': 125, 'evictions': 20, 'held': 0}
+RegressionSeq seed 21: {'loads': 362, 'stores': 221, 'periph_loads': 36, 'periph_stores': 23, 'hits': 225, 'fills': 358, 'evictions': 240, 'held': 424}
+RegressionSeq seed 22: {'loads': 349, 'stores': 201, 'periph_loads': 43, 'periph_stores': 17, 'hits': 287, 'fills': 263, 'evictions': 150, 'held': 349}
+RegressionSeq seed 23: {'loads': 339, 'stores': 230, 'periph_loads': 41, 'periph_stores': 21, 'hits': 208, 'fills': 361, 'evictions': 234, 'held': 430}
+COVERAGE dcache: 56/56 bins

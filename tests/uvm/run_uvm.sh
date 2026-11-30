@@ -66,7 +66,7 @@ build_prog() {   # seed -> $OUT/progs/p<seed>.{S,elf,hex,syms,spike,ref}
   python3 "$ROOT/tests/isa/elf2hex.py" "$p.bin" "$p.hex"
   "${CROSS}nm" "$p.elf" | awk '$3 ~ /^(tohost|rnd_trap|irq_ctx|irq_init_start|irq_init_end|irq_flag_load|rnd_irq)$/ { print $3, $1 }' > "$p.syms"
   local th; th=$(awk '$1 == "tohost" { print $2 }' "$p.syms")
-  timeout 120 "$SPIKE" --isa=$MARCH -m0x80000000:0x8000 --log-commits "$p.elf" 2> "$p.spike" || true
+  timeout 120 "$SPIKE" --priv=m --isa=$MARCH -m0x80000000:0x8000 --log-commits "$p.elf" 2> "$p.spike" || true
   python3 "$HERE/ref/spike_ref.py" "$p.spike" "$th" > "$p.ref"
   rm -f "$p.bin" "$p.spike"
 }

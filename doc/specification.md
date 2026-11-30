@@ -20,7 +20,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-ISA-1 | The core implements RV32IMC. | Every applicable riscv-tests `rv32ui`, `rv32um` and `rv32uc` test passes, and every retired instruction's register write and memory access equals the reference model's. | Met |
 | REQ-ISA-2 | Mixed 16-bit and 32-bit code runs correctly. | The same sources assembled with C pass, including 32-bit instructions that straddle words. | Met |
-| REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`. | Met |
+| REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`; every reserved RV32C encoding raises illegal instruction (HINTs do not); `mstatus.MPP` reads `0b11` (the only mode). | Met |
 | REQ-ISA-4 | The retire stream obeys the RISC-V specification for every instruction sequence. | riscv-formal checks on the retire stream pass for all inputs up to a stated depth. | Partly met |
 | REQ-ISA-5 | No virtual memory or lower privilege levels in this release. | Stated as a limit; any program that needs an MMU is out of scope until REQ-SW-4. | Met (as scoped) |
 
@@ -50,7 +50,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-MEM-1 | An AXI4-Lite fabric with two masters, two slaves and a priority arbiter. | VALID/READY rules and routing hold for all inputs and all depths. | Met |
 | REQ-MEM-2 | The memory map is as documented: 32 KB SRAM, peripherals at 0x2000_0000, partial decode. | Directed and SoC tests reach GPIO, UART and timer at their addresses. | Met |
-| REQ-MEM-3 | The data cache returns correct data under load, including eviction. | Eviction under load is exercised and checked. | Partly met |
+| REQ-MEM-3 | The data cache returns correct data under load, including eviction. | Eviction under load is exercised and checked. | Met |
 
 ## Interrupts, traps, CSRs and counters
 
@@ -88,6 +88,12 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-SEC-3 | A counter dashboard drawn from the performance counters. | The video bench draws the counters correctly, and the board build closes timing. | Met |
 | REQ-SEC-4 | ML-KEM-512 Decaps takes the same number of cycles whether the ciphertext is valid or tampered (implicit rejection). | Over valid and tampered ciphertexts that change the recovered message, the Decaps cycle count has zero spread, for the reference C and the extension build; a deliberately leaky compare shows a spread, so the test can fail. | Met |
 | REQ-SEC-5 | An entropy source with the ratified Zkr `seed` CSR (0x015): the states BIST, WAIT, ES16 and DEAD, health tests in hardware (repetition count, adaptive proportion) that take a failed source to DEAD until reset, and the access rule that `seed` is read only with a write. Specified before it was built. | In simulation: the state flow, a read consuming ES16, a stuck source reaching DEAD (in BIST and after start-up) and staying there until reset, read-only accesses trapping as illegal instruction, Spike lockstep with the seed values masked; DEAD sticky and the access rules proved. On the board (later): raw bits measured with the NIST SP 800-90B estimators and the min-entropy per bit reported. | Partly met |
+| REQ-VS-1 | Sensitivity: the on-die delay-line sensor's output per mV of VCCINT change, with its uncertainty. Specified before it was built (brief D9-pre). | A fit of sensor count against the XADC's VCCINT at several steady load levels, with the slope's uncertainty; temperature separated from voltage. Board phase. | Pending |
+| REQ-VS-2 | Noise floor: the sensor's own noise in mV rms at its sample rate, with the design idle. | Standard deviation of the count over a window at the idle design, divided by the sensitivity of REQ-VS-1. Board phase. | Pending |
+| REQ-VS-3 | Bandwidth: the fastest VCCINT change the sensor follows (step response) and the highest load-toggle frequency still resolved. | Step responses and a load-frequency sweep recorded by the sensor and an external probe; the corner stated. Board phase. | Pending |
+| REQ-VS-4 | Linearity and drift over the expected droop range and with die temperature (XADC logged with every sample). | Residuals of the REQ-VS-1 fit across the load range; count against die temperature at constant load. Board phase. | Pending |
+| REQ-VS-5 | Agreement: the sensor's waveforms agree with the external measurements where their bands overlap; differences explained. | Overlaid step responses from the sensor and the external instrument at the same load edges (the STEP marker aligns them). Board phase. | Pending |
+| REQ-VS-6 | Usefulness: the sensor sees per-cycle core activity. | A fixed-versus-random TVLA on a known-leaky BRV32P operation using sensor traces alone, with the traces needed. Board phase. | Pending |
 
 ## Verification requirements
 
@@ -97,9 +103,10 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-2 | The retire stream and the bus are checked by proof, not only by test. | Formal checks run in CI; their depth is stated. | Partly met |
 | REQ-VER-3 | Random programs and functional coverage, with the empty cells listed. | Forty fixed seeds match Spike; coverage tables list every empty cell. | Met |
 | REQ-VER-4 | Directed tests detect seeded faults. | Each mutant of the RTL with a behaviour removed fails a directed test. | Met |
-| REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass. | Met |
+| REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass; each unit bench compares its block with a Python model and closes its declared coverage bins. | Met |
+| REQ-VER-7 | The benches are able to fail: each detects seeded faults in the block it checks. | At least 90% of the seeded faults in each block are killed, and every survivor is explained. | Met |
 | REQ-VER-6 | Every number published is read from a document in the repository. | The site build fails if a quoted figure is not in the document it cites. | Met |
-| REQ-VER-7 | Interrupts arrive at random times and the retire stream, every interrupt entry and return, and the absence of lost interrupts are checked, with the memory timing varied. | A UVM 1.2 regression in xsim passes (56 of 56 runs) and its logs are committed; it is local only, as CI has no Vivado. | Met |
+| REQ-VER-8 | Interrupts arrive at random times and the retire stream, every interrupt entry and return, and the absence of lost interrupts are checked, with the memory timing varied. | A UVM 1.2 regression in xsim passes (56 of 56 runs) and its logs are committed; it is local only, as CI has no Vivado. | Met |
 
 ## Traceability: requirement, how it is verified, result, evidence
 
@@ -107,13 +114,13 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-ISA-1 | Spike lockstep and riscv-tests | All applicable tests pass and match; three upstream tests are not applicable, with reasons | `tests/isa/run_isa.sh` |
 | REQ-ISA-2 | Tests assembled with C, in lockstep | All pass | `tests/isa/run_isa.sh` |
-| REQ-ISA-3 | Directed misaligned and trap tests, Spike lockstep | Pass | `tests/directed/misaligned.S` |
+| REQ-ISA-3 | Directed misaligned and trap tests, Spike lockstep (Spike run with `--priv=m`); `tests/directed/mstatus_mpp.S` and `tests/directed/rvc_reserved.S`; all 49,152 compressed encodings against the RV32C tables (`tests/rvc_reserved/run_rvc_reserved.sh`) | Pass | `tests/directed/misaligned.S` |
 | REQ-ISA-4 | riscv-formal, CI subset | 76 of 76 checks pass to depth 12 to 28; the full-depth run was not made; multiply and divide are stand-ins | `doc/verification/01-formal.md` |
 | REQ-ISA-5 | Not a checked property; a stated limit | No virtual memory in the RTL | `README.md` |
 | REQ-UA-1 | Pipeline-trace check | Rebuilt pipeline matches the RTL every cycle on every test; it checks against the RTL's own rules, not a specification | `scripts/pipeview.py` |
 | REQ-UA-2 | CPI breakdown by cause | Causes account for the lost cycles in each benchmark | `doc/cpi_breakdown.md` |
 | REQ-UA-3 | Predictor sweep and a functional model | All five kinds measured; the page re-checks the totals | `doc/branch_prediction.md` |
-| REQ-UA-4 | Cache sweeps, a D-cache proof, directed peripheral test | Sweeps measured; D-cache proved for one word to a bounded depth; the I-cache has no proof | `doc/cache_sweeps.md` |
+| REQ-UA-4 | Cache sweeps, a D-cache proof, directed peripheral test | Sweeps measured; D-cache proved for one word to a bounded depth and checked under load by the pyuvm environment; the I-cache has no proof | `doc/cache_sweeps.md` |
 | REQ-UA-5 | Directed FENCE.I tests | Pass, cold and warm | `tests/directed/fence_i_warm.S` |
 | REQ-EXT-1 | Directed tests with the Spike model, mutants | Pass | `doc/dsp_extension.md` |
 | REQ-EXT-2 | Directed Zk test, kernels against software | Pass; AES 4.7x, SHA-256 1.83x, CRC 4.2x over software | `doc/crypto_extensions.md` |
@@ -122,7 +129,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-EXT-5 | ML-KEM-512 whole runs against the ACVP-checked model, in lockstep | Both builds match byte for byte | `doc/lattice_crypto.md` |
 | REQ-MEM-1 | SVA proof with sby | Pass, unbounded (`abc pdr`) | `tests/formal/sva/axi_fabric_props.sv` |
 | REQ-MEM-2 | SoC testbench and cocotb | Pass | `cocotb/test_brv32p_soc.py` |
-| REQ-MEM-3 | Not covered: D-cache eviction under load has no test | Not covered | `README.md` |
+| REQ-MEM-3 | pyuvm D-cache environment: random and eviction-storm sequences against slow memory with the core holding MEM; a flat-memory scoreboard, a model of the replacement policy and the bus check | Pass at 4 sets and at the shipped 64; 56 of 56 coverage bins; 483 evictions in the eviction-under-load run, every load checked | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-INT-1 | Directed timer test; FreeRTOS tick on RTL and model | Pass; Spike has no timer, so the timer tests are self-checking, not in lockstep | `tests/directed/timer_irq.S` |
 | REQ-INT-2 | Directed CSR tests; the bug found by this check is shown on the site | Pass after the fix | `tests/directed/csrw_mret.S` |
 | REQ-INT-3 | Counter replay against the trace | Equal cycle for cycle at every marker, in two programs | `tests/bench/hpm_check.py` |
@@ -140,10 +147,17 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-SEC-3 | Video bench; Vivado timing | Bench draws the frame; the full board build meets timing (core WNS +0.572 ns, pixel +1.332 ns, 0.411 W); not yet seen on a monitor | `doc/board_bringup.md` |
 | REQ-SEC-4 | Decaps cycle test in simulation (CI job), one Spike lockstep case | Spread 0 cycles for the reference C (1,717,973) and the extension build (1,395,112); the leaky teaching variant spreads by 7,359; found and fixed a secret-dependent branch in the reference C (169-cycle spread before); cycles only, not power or EM | `doc/constant_time.md` |
 | REQ-SEC-5 | Directed tests and an entropy unit bench (CI), Spike lockstep with seed reads masked, SVA proofs with sby | Pass in simulation, against a behavioural noise model that has no entropy; DEAD sticky and the access rules proved unbounded; ring-oscillator source written but not simulatable and not yet on a board, so no min-entropy figure exists; `mseccfg` and U/S access control not implemented (M-mode-only core) | `doc/entropy_source.md` |
+| REQ-VS-1 | Phase 2 static calibration on the board (not run). Phase 1: build, simulation with a behavioural delay model, Vivado placement, timing and power | Pending (board); the build and the load bench's power are in `doc/vsensor.md` | `doc/vsensor.md` |
+| REQ-VS-2 | Phase 2 idle noise on the board (not run) | Pending (board) | `doc/vsensor.md` |
+| REQ-VS-3 | Phase 3 load steps and toggle-rate sweep with an external probe (not run) | Pending (board) | `doc/vsensor.md` |
+| REQ-VS-4 | Phase 2 load levels and temperature (not run) | Pending (board) | `doc/vsensor.md` |
+| REQ-VS-5 | Phase 3 overlay with the external instrument (not run) | Pending (board) | `doc/vsensor.md` |
+| REQ-VS-6 | Phase 4 sensor-only TVLA on a leaky kernel (not run) | Pending (board) | `doc/vsensor.md` |
 | REQ-VER-1 | Spike lockstep in CI | Runs on every push | `doc/verification/README.md` |
 | REQ-VER-2 | riscv-formal and sby in CI | Run on every pull request; bounded as stated | `doc/verification/01-formal.md` |
 | REQ-VER-3 | Random streams and the Rust coverage tool | Forty seeds match; empty cells listed | `doc/verification/02-random-and-coverage.md` |
 | REQ-VER-4 | Mutants of the RTL against directed tests | Each mutant fails | `README.md` |
-| REQ-VER-5 | SoC testbench and cocotb bench | 30 of 30 and 14 of 14 pass | `cocotb/test_brv32p_soc.py` |
+| REQ-VER-5 | SoC testbench and cocotb bench; six unit benches; the pyuvm D-cache environment | 30 of 30 and 14 of 14 pass; the unit benches (12 tests, 244 coverage bins with the cache environment) and the cache environment (11 tests at 4 sets and at 64) pass | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |
-| REQ-VER-7 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` |
+| REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` |
+| REQ-VER-8 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` |

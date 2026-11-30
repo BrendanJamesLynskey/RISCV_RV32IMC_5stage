@@ -30,7 +30,7 @@ Assertions (SVA), which plain Verilog cannot express. No SystemVerilog is synthe
 | The design: core, caches, bus, peripherals, board top level | Verilog-2001 | `rtl/` |
 | Simulation testbenches | Verilog-2001 | `tb/`, `tests/isa/tb_isa.v` |
 | Formal properties (SVA) and the riscv-formal wrapper | SystemVerilog (assertions only) | `tests/formal/` (plus the vendored checks in `third_party/riscv-formal`) |
-| Unit benches and reference models | Python (cocotb) | `cocotb/`, `fpga/audio/test/`, `tests/` |
+| Unit benches and reference models | Python (cocotb, pyuvm, Hypothesis) | `cocotb/`, `fpga/audio/test/`, `tests/units/`, `tests/pyuvm/` |
 | Firmware, benchmarks, ML-KEM, FreeRTOS port, boot ROM | C and RISC-V assembly | `tests/`, `rtos/`, `fpga/`, `board/sw/` |
 | Coverage and trace analyser | Rust | `tools/covtrace/` |
 | FPGA build scripts | Tcl (Vivado) | `scripts/`, `board/` |
@@ -150,6 +150,7 @@ RISCV_RV32IMC_5stage/
 │   ├── build.sh, run_rtl.sh, run_qemu.py, compare_uart.py, run_all.sh   # build the ELF; run it on the RTL and on QEMU; compare the UART output
 │   └── tb/                           # UART monitor and RX feeder for the testbench
 ├── fpga/kem/                         # ML-KEM-512 key exchange over the UART: board program, host.py, UART-driving testbench (see doc/kem_demo.md)
+├── fpga/vsensor/                     # On-die delay-line supply sensor, ring-oscillator cross-check, load-step bench, capture buffer, UART readout, host script (see doc/vsensor.md)
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
@@ -157,7 +158,9 @@ RISCV_RV32IMC_5stage/
 │   ├── lint.sh                       # Verilator -Wall lint
 │   ├── pipeview.py                   # Pipeline trace: check, diagrams, JSON for animation
 │   └── lint_waivers.vlt              # The waived rules, each with its reason
-├── .github/workflows/ci.yml          # CI: ISA + lockstep + pipeline trace, testbenches, lint, ML-KEM-512 on the core
+├── .github/workflows/ci.yml          # CI on every push: ISA + lockstep + pipeline trace, testbenches, lint, random streams, RTOS
+├── .github/workflows/ci-mlkem.yml      # CI: ML-KEM-512 on the core and constant-time Decaps; nightly and when the RTL or tests/bench change
+├── .github/workflows/ci-formal.yml      # CI: formal subset and SVA proofs; nightly and when the RTL or tests/formal change
 ├── doc/
 │   ├── BRV32P_Design_Report.md       # Detailed micro-architecture write-up
 │   ├── pipeline_trace.md             # The pipeline trace, its checking, and real diagrams
@@ -169,6 +172,7 @@ RISCV_RV32IMC_5stage/
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
 │   ├── kem_demo.md                   # ML-KEM-512 key exchange between the board and a laptop over the UART: the protocol, why it is framed, the cycles (simulation), the run on the board
+│   ├── vsensor.md                    # On-die supply sensor and load-step bench (phase 1: built and simulated, no board): design, timing exceptions, power per load level, what is not measured
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)
 │   ├── performance_counters.md       # Zicntr (64-bit cycle/instret and aliases); the Zihpm event counters and the live dashboard
 │   ├── rtos.md                       # FreeRTOS on BRV32P: the port, the timer tick, the DSP-state choice and its cost, footprint, measured tick and context-switch cycles, RTL and QEMU runs, Zephyr assessment
@@ -440,6 +444,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |
+| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, divider, decoder, RV32C, hazard unit, CSR file against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 12/12 and 22/22 (4 and 64 sets), 244/244 coverage bins |
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
@@ -454,6 +459,15 @@ on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of t
 **Random streams and coverage** (V2, [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md)):
 `tests/random/run_random.sh` runs generated programs in lockstep with Spike (CI runs 40 seeds per pull request, a
 larger batch nightly); the Rust crate `tools/covtrace` reports functional coverage per source from the pipeline traces.
+**Unit benches and the D-cache environment** (V3, [`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md)):
+`tests/units/run_units.py` runs cocotb benches for the ALU, divider, decoder (with the extension encodings), RV32C
+expander, hazard unit and CSR file against Python models, with Hypothesis stimulus and coverage bins;
+`tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
+replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
+`tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
+change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
+its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
+
 **UVM environment** (V4, [`doc/verification/04-uvm.md`](doc/verification/04-uvm.md)): `tests/uvm/run_uvm.sh` runs a UVM 1.2 bench
 around the whole SoC in Vivado xsim, with random memory wait states, a timer, external and nested interrupt agent, a scoreboard against
 Spike and functional coverage (56 runs pass; local only, CI has no Vivado; logs in `tests/uvm/logs/`).
@@ -461,8 +475,7 @@ What each layer proves and does not: [`doc/verification/README.md`](doc/verifica
 
 **Not yet covered:**
 - external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
-- nested interrupts in software (the FreeRTOS port does not nest, doc/rtos.md; the UVM bench's handlers do, one level, external inside timer);
-- D-cache eviction under load;
+- nested interrupts in software (the FreeRTOS port does not nest, doc/rtos.md; the UVM bench's handlers do, one level, external inside timer).
 
 ## Bugs found and fixed
 
@@ -524,6 +537,16 @@ new directed test, with the failing run's pipeline diagram in [doc/pipeline_trac
 | Bug | Symptom | Root cause |
 |---|---|---|
 | A CSR write immediately before `mret` was lost | Seed 1: a trap handler doing `csrw mepc, x; mret` returned to the old `mepc`, trapped again, and looped for ever; Spike returned to the new one. `tests/directed/csrw_mret.S` fails on the old core | The CSR file's priority chain (trap, else `mret`, else CSR write) dropped the write when `mret` was in EX in the same cycle as the write in MEM. Now both take effect and `mepc_out` forwards the value being written |
+
+**Found by the unit benches** (V3, [PR #56](https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/56)): two differences from the specification, now fixed on branch `rvc-mpp-compliance`.
+
+| Bug | Symptom | Root cause |
+|---|---|---|
+| Reserved compressed encodings did not trap | 1,633 of the 49,152 16-bit encodings that the RV32C tables reserve (1,536 shift forms with shamt[5] = 1, `c.lwsp` with rd = x0, `c.lui` with a zero immediate, `c.addi16sp` with a zero immediate, `c.jr` with rs1 = x0) ran as a nop or a defined instruction; Spike raises illegal instruction (mcause 2). The V3 bench counted 1,632: it left out `c.lui x0, 0`, which Spike also traps. `tests/rvc_reserved/run_rvc_reserved.sh` shows 1,633 mismatches on the old decoder and none now; `tests/directed/rvc_reserved.S` fails on the old core | `compressed_decoder.v` expanded every encoding in a quadrant's case arm and flagged only the arms it had no expansion for. Now each reserved form sets `illegal_c`; HINTs (`rd = x0` forms, shamt = 0 forms) stay legal no-ops. Others missed it because Spike lockstep never executes a reserved encoding: compilers and the random generators draw only valid compressed instructions. The V3 bench is the first check that walked all of them |
+| `mstatus.MPP` read 0 | On a machine-mode-only hart `MPP` is WARL and hardwired to `0b11`; the core read 0 (Spike's default `--priv=msu` has the opposite reset value, so no lockstep run compared them). `tests/directed/mstatus_mpp.S` fails on the old core | `csr.v` masked `mstatus` to MIE and MPIE. Now `MPP` reads `0b11` whatever is written, after a trap and after `mret`. No test read `MPP`: the existing CSR tests wrote it (`csrw mstatus, 0x1880`) but never read it back. Every Spike run in the repository now uses `--priv=m` so the reference agrees |
+
+For both fixes the mtval of an illegal instruction is still 0 in this core; Spike reports the encoding. Lockstep does not compare CSRs, and
+`tests/directed/rvc_reserved.S` does not read `mtval`.
 
 The test harness had bugs of its own, also fixed:
 - image paths over 128 characters were truncated, and the run continued on an all-NOP memory;
@@ -606,7 +629,9 @@ Each topic has public teaching material in the same account; this core is the wo
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
 [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises),
-[`doc/verification/04-uvm.md`](doc/verification/04-uvm.md) (the UVM environment in xsim, interrupts, coverage and exercises).
+[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises),
+[`doc/verification/04-uvm.md`](doc/verification/04-uvm.md) (the UVM environment in xsim, interrupts, coverage and exercises) and
+[`doc/verification/testplan.md`](doc/verification/testplan.md) (features, tests, coverage points and the sign-off table).
 
 Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).
 

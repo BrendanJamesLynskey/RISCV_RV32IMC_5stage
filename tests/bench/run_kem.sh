@@ -100,7 +100,7 @@ for be in "${backends[@]}"; do
 
   if [ "$LOCKSTEP" = 1 ]; then
     XBRVDSP_LIB="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}"
-    "$SPIKE" --isa="$MARCH_ZK" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:$((MEM_WORDS * 4)) \
+    "$SPIKE" --priv=m --isa="$MARCH_ZK" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:$((MEM_WORDS * 4)) \
       --log-commits "$elf" 2> "$B/kem_$be$suffix.spike" || true
     ls_out=$(python3 "$ROOT/tests/isa/lockstep.py" "$B/kem_$be$suffix.trace" "$B/kem_$be$suffix.spike" | tail -n 1)
     echo "kem_$be$suffix lockstep: $ls_out"

@@ -1,0 +1,9 @@
+[tb] 148475000: soft-triggered capture
+[tb] 1100515000: load sequencer
+[tb] 1705595000: sweeps
+[tb] 2215195000: phase shift
+[tb] 2317595000: XADC and ring
+[tb] 2443195000: stream
+tb_vsensor: 137 checks, 0 failures
+PASS
+tb/tb_vsensor.v:366: $finish called at 2904355000 (1ps)

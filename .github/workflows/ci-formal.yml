@@ -1,0 +1,58 @@
+# CI, formal: riscv-formal subset and the SVA proofs (about 45 minutes). It was in ci.yml and ran on every push;
+# it now runs
+# - on every push and pull request that touches the RTL, tests/formal or this file, and
+# - every night at 04:17 UTC on main, and on request (Actions -> "CI, formal" -> Run workflow).
+# The checks are unchanged, only when they run.
+name: CI, formal
+
+on:
+  push:
+    paths:
+      - "rtl/**"
+      - "tests/formal/**"
+      - ".github/workflows/ci-formal.yml"
+  pull_request:
+    paths:
+      - "rtl/**"
+      - "tests/formal/**"
+      - ".github/workflows/ci-formal.yml"
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  # a newer push to the same branch or PR cancels the older run (the runner queue backed up on 29-30 Nov)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+
+  # Formal: riscv-formal on the core's RVFI port (modest depths) and the SVA-style
+  # proofs of the bus fabric and D-cache. Deep runs are local; see doc/verification/01-formal.md.
+  formal:
+    name: Formal (riscv-formal subset, AXI fabric, D-cache)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the open-source formal tools (Yosys, SymbiYosys, Boolector, Yices, ABC)
+        uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-11-12'
+          github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
+
+      - name: SVA proofs (AXI fabric, secure-boot fuse/gate and the Zkr entropy source unbounded, D-cache bounded)
+        run: tests/formal/run_sva.sh axi_fabric dcache_flat secboot zkr
+
+      - name: riscv-formal fast subset
+        run: JOBS=4 TIMEOUT=2400 IMEM_REGISTERED=1 tests/formal/run_subset.sh fast   # the I-cache now reads one cycle ahead (two-stage fetch)
+
+      - name: Upload formal results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formal-results
+          path: |
+            build/formal/riscv-formal-run/cores/brv32p/results.txt
+            build/formal/sva/*/logfile.txt

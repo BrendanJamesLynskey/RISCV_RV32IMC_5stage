@@ -1,0 +1,60 @@
+# V3: the cocotb unit benches (ALU, divider, decoder, RV32C expander, hazard unit, CSR file) and the D-cache pyuvm
+# environment, on Icarus. Path filters keep this off changes that cannot affect it. The mutation check (slow) is in
+# nightly-verif.yml.
+name: Python benches
+
+on:
+  push:
+    paths:
+      - 'rtl/**'
+      - 'tests/units/**'
+      - 'tests/pyuvm/**'
+      - 'exercises/**'
+      - '.github/workflows/units.yml'
+  pull_request:
+    paths:
+      - 'rtl/**'
+      - 'tests/units/**'
+      - 'tests/pyuvm/**'
+      - 'exercises/**'
+      - '.github/workflows/units.yml'
+
+jobs:
+  benches:
+    name: cocotb unit benches and D-cache pyuvm environment (Icarus)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest
+      - name: Unit benches
+        run: python tests/units/run_units.py --json tests/units/build/units.json
+      - name: D-cache environment, 4 sets (frequent evictions)
+        run: python tests/pyuvm/run_dcache.py --sets 4
+      - name: D-cache environment, 64 sets (the shipped size)
+        run: python tests/pyuvm/run_dcache.py --sets 64
+      - name: Exercise stubs must fail (the solutions branches prove the answers pass)
+        run: |
+          for d in exercises/v3e*/; do
+            if python -m pytest "$d" -q; then echo "stub $d passes: it must fail"; exit 1; fi
+          done
+      - name: Summary
+        if: always()
+        run: python tests/regress/summarise.py --out tests/units/build/summary.json || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-bench-results
+          path: |
+            tests/units/build/*/results.xml
+            tests/units/build/*/sim.log
+            tests/units/build/cov/*.json
+            tests/units/build/summary.json
+            tests/pyuvm/build/*/results.xml
+            tests/pyuvm/build/*/sim.log
+            tests/pyuvm/build/cov/*.json

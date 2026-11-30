@@ -135,3 +135,27 @@ named (`g_mmcm.clk0` core, `g_mmcm.c0` pixel), the full build (29 Nov 2026, Viva
 To tighten before the demo bitstream: the asynchronous clock groups also cut the 100 MHz input clock from the MMCM
 outputs; a `set_max_delay -datapath_only` on the synchronised crossing would be the stricter constraint. Not yet run
 on the board.
+
+## Secure boot on the board (stage D6)
+
+`nexys_a7_top` has parameters `SECBOOT_GATE`, `FUSE_HASH`, `ROM_BASE`, `ROM_LIMIT`, `RESET_PC` (all default off or
+as before) and six new outputs, `LED16_R/G/B` and `LED17_R/G/B` (pins in `nexys_a7.xdc`), driven from the SoC's
+`boot_status`: red = refused, green = booted. `scripts/vivado_board.tcl` takes extra `GENERIC=value` arguments after
+the output directory and passes each to `synth_design -generic`; without them the build is unchanged.
+`fpga/secboot/vivado_secboot.sh good|tampered` builds the two bitstreams (`build/secboot_good/nexys_a7.bit`,
+`build/secboot_tampered/nexys_a7.bit`). Each needs a full Vivado run, because the `updatemem` route above is not
+confirmed to work (the known gap): the program is the ROM plus the application, and the fuse digest is a generic, so
+both change the netlist. What was simulated, what the LEDs, display and UART should show, and what is protected are
+in `doc/secure_boot.md` ("On the Nexys A7 board"). Load with `vivado -mode batch -source board/program_sram.tcl
+-tclargs build/secboot_good/nexys_a7.bit` (no flash writes), press CPU_RESET to run the ROM again. Board result: pending.
+
+### Banner mode (for the photo)
+
+SW15 up: all eight 7-segment digits show the static banner ` brU32P ` (V is drawn as U), each digit refreshed at
+190 Hz (50 MHz / 2^18 for the eight-digit scan; the hex display keeps its four-digit scan). SW15 down: the display
+is as before (four hex digits from GPIO bits [31:16], AN[7:4] off). SW15 passes through its own two-flop
+synchroniser; the GPIO input path (SW15 is still GPIO bit 15) and every cycle count are untouched; the change is
+in `nexys_a7_top.v` only. For the photo: load `build/secboot_good/nexys_a7.bit` with SW15 up before or after
+loading; the green LD16/LD17 and the banner show together. Simulated (`SW15=1 board/sim_secboot.sh good`): the
+segment pattern seen on digits 7 to 0 is blank, b, r, U, 3, 2, P, blank, as expected ("MATCH"); with SW15 down the
+simulation shows `600d` (good) and `dead` (tampered), and the default `bringup` simulation still ends on 0x12e6.

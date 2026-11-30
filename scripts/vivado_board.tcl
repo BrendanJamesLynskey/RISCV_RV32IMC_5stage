@@ -1,7 +1,10 @@
 # vivado_board.tcl — synthesis, implementation and bitstream of the Nexys A7-100T board build.
 #
 # Usage (from the repo root):
-#   vivado -mode batch -source scripts/vivado_board.tcl -tclargs <program.hex> [out_dir]
+#   vivado -mode batch -source scripts/vivado_board.tcl -tclargs <program.hex> [out_dir] [GENERIC=value ...]
+# Extra arguments after out_dir are top-level generics passed to synth_design (-generic), for example the
+# secure-boot build: SECBOOT_GATE=1 "FUSE_HASH=256'h..." "RESET_PC=32'h80000000" (fpga/secboot/vivado_secboot.sh).
+# With none the build is the same as before.
 # <program.hex> is the SRAM's initial image (board/sw/build.sh <name>); the bitstream carries it.
 # To run another program without re-implementing, swap the image into the bitstream with
 # board/make_bit.sh (updatemem, using the .mmi that board/make_mmi.py writes from sram_cells.txt).
@@ -9,6 +12,10 @@
 # power limits are computed for) and the clocks, in <out_dir>.
 set hex [file normalize [lindex $argv 0]]
 set out [expr {[llength $argv] > 1 ? [lindex $argv 1] : "build/board"}]
+set gens [list USE_MMCM=1]
+foreach g [lrange $argv 2 end] { lappend gens $g }
+set gargs {}
+foreach g $gens { lappend gargs -generic $g }
 set_param general.maxThreads 1
 file mkdir $out
 set root [pwd]
@@ -20,7 +27,7 @@ read_xdc $root/board/nexys_a7/nexys_a7.xdc
 # The SRAM's initial image is read by $readmemh relative to the run directory
 cd $out
 file copy -force $hex firmware.hex
-synth_design -top nexys_a7_top -part xc7a100tcsg324-1 -generic USE_MMCM=1
+synth_design -top nexys_a7_top -part xc7a100tcsg324-1 {*}$gargs
 # The core clock (50 MHz) and the pixel clock (74.25 MHz) are unrelated: the dashboard's numbers cross
 # between them held still for 2^22 core cycles (dash_core.v), copied after a 2-flip-flop synchroniser
 # (the generated clocks are named after the nets at the MMCM outputs: g_mmcm.clk0 core, g_mmcm.c0 pixel)

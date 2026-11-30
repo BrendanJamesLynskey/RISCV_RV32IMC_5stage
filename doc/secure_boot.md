@@ -3,8 +3,9 @@
 A small boot ROM measures the application image with the core's own SHA-256 instructions, hands the digest to a
 write-once "fuse" register block that compares it in hardware, and runs the image only if the digest matches the
 reference. This document covers what was built, what was measured and proved, and, as plainly as possible, what
-it does **not** protect against. The work here is the simulation and formal side; the board top level (LEDs, the
-flash path) belongs to the board build and hooks in as described below. **Nothing here has run on the board.**
+it does **not** protect against. The simulation and formal side is in the first sections; the board build (stage D6,
+"On the Nexys A7 board" below) wires the status to the RGB LEDs and builds a good and a tampered bitstream.
+**Nothing here has run on the board yet:** the bitstreams are built and simulated, the board run is pending.
 
 | Where | What |
 |---|---|
@@ -55,6 +56,48 @@ configuration with `FUSE_HASH` set to the digest of the application image (the R
 `run_secboot.sh` writes it to `build/.../fuse.txt`), `SECBOOT_GATE = 1`, and `ROM_BASE/ROM_LIMIT` to the ROM's
 window. The ROM must sit in memory the application cannot change (boot RAM initialised by the bitstream). The
 tamper demo on the board flips a byte of the application in flash or in the image loaded over JTAG.
+
+## On the Nexys A7 board (stage D6)
+
+Same RTL for both bitstreams: `nexys_a7_top` with `SECBOOT_GATE=1`, `RESET_PC=0x8000_0000` (the core starts in
+the ROM), `ROM_BASE/ROM_LIMIT = 0x8000_0000/0x8000_4000`, and `FUSE_HASH` = the SHA-256 of the genuine
+application. With those parameters left at their defaults the board build is as before (the RGB pins are driven
+low, the status is always 0).
+
+| Piece | What it is |
+|---|---|
+| `fpga/secboot/build_board.sh good\|tampered` | builds the ROM (Zknh) and `secboot_app_board.S`, writes `image.hex` (ROM at word 0, the 1 KB application at `0x8000_4000`) and `fuse.txt`. `tampered` flips bit 3 of application byte 500 in the image; `fuse.txt` is still the genuine digest |
+| `fpga/secboot/secboot_app_board.S` | the application: all GPIO pins to outputs, LEDs `0x00FF`, display `600d`, then `secboot app: running` and `DONE` on the UART, then padding to 1 KB |
+| `fpga/secboot/vivado_secboot.sh good\|tampered` | image, then `scripts/vivado_board.tcl` with the generics (`-tclargs hex out_dir GENERIC=value ...`; no extra arguments gives the old build); output `build/secboot_<variant>/nexys_a7.bit` |
+| `board/sim_secboot.sh good\|tampered`, `tb/tb_nexys_a7_secboot.v` | the board top level in Icarus with the image and the fuse; prints the UART, `boot_status`, RGB LEDs, LEDs and the decoded 7-segment display |
+
+Outputs: `boot_status == 1` lights green and `== 2` lights red on **both** RGB LEDs, LD16 (pins N15/M16/R12) and
+LD17 (N16/R11/G14); blue is never driven. With the gate on and the image refused, the display shows `dEAd`
+(forced by the top level, since the application never ran); after a good boot the application writes `600d`. With SW15 up the display instead shows the static banner ` brU32P ` on all eight digits (`doc/board_bringup.md`, "Banner mode"), in both bitstreams.
+
+**Simulated** (`board/sim_secboot.sh`, UART divisor 15, the dashboard in the design; the run takes about a minute):
+
+| | good | tampered |
+|---|---|---|
+| UART | `secboot: hash 411899a0 cycles 0000c32b BOOT`, `secboot app: running`, `DONE` | `secboot: hash 94849c7a cycles 0000c32b REFUSED` and nothing more |
+| `boot_status` | 1 | 2 |
+| LD16 / LD17 (R,G,B) | 0,1,0 / 0,1,0 | 1,0,0 / 1,0,0 |
+| LEDs 15:0 | `00ff` | `0000` |
+| display | `600d` | `dead` |
+
+The ROM's own `mcycle` count (0xc32b = 49,963) is within 0.04 % of the 49,981 measured between the marks below. **Pending a board run:** everything on the
+physical board (the LEDs' colour and which LED, the serial text at 115200, timing of the real bitstream).
+
+**What is and is not protected in this board build.** The ROM and the application share the 128 KB block-RAM
+SRAM (ROM in the first 16 KB). There is no JTAG-to-memory path in the design, so nothing can change the SRAM
+while the board runs except the core itself; the SRAM contents arrive only with the bitstream. Before BOOTED the
+only code that runs is the ROM and the fetch gate keeps everything else from being fetched (proved, above). After
+BOOTED the application is ordinary code with write access to the whole SRAM, **including the ROM region**: the ROM
+is not write-protected, and nothing here stops a booted application from overwriting it (it matters only until
+the next reset, which restores the ROM from the bitstream). Whoever can load a bitstream controls the image, the
+ROM and `FUSE_HASH` alike, so "tampered" in the demo means the application bytes differ from the digest in the
+fuse, which is the case the demo is built to catch. The same limits as the list at the end apply: the fuse is a
+parameter, not OTP.
 
 ## What was tested (simulation, Icarus)
 

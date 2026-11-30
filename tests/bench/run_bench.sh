@@ -47,7 +47,7 @@ case "$result" in "RESULT PASS"*) ;; *) exit 1 ;; esac
 python3 "$ROOT/scripts/pipeview.py" check "$B/dsp.pipe" "$B/dsp.trace"
 if [ "$LOCKSTEP" = 1 ]; then
   XBRVDSP_LIB="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}"
-  "$SPIKE" --isa="$MARCH_ZK" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:0x10000 \
+  "$SPIKE" --priv=m --isa="$MARCH_ZK" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:0x10000 \
     --log-commits "$B/dsp.elf" 2> "$B/dsp.spike" || true
   python3 "$ROOT/tests/isa/lockstep.py" "$B/dsp.trace" "$B/dsp.spike" | tail -n 1
 fi

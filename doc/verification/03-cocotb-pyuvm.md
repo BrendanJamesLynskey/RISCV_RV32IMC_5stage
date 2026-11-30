@@ -57,18 +57,18 @@ path and was not made for a test's sake.
 
 No bench found a wrong result in the RTL: the six units match their models on every vector, and the V1 and V2 bugs
 (the `mret` and CSR write ordering, the AXI VALID rule) are fixed. Two differences from the specification were
-found and are recorded, not changed:
+found; both are now **fixed** (PR #58, bugs 4 and 5 in the top-level README), and the benches check the fixed
+behaviour:
 
-* **Reserved compressed encodings are expanded, not trapped.** `test_rvc.py` counts 1,632 encodings the RV32C
+* **Reserved compressed encodings were expanded, not trapped.** `test_rvc.py` counted 1,632 encodings the RV32C
   tables reserve (the shift-amount-bit-5 forms that are NSE on RV32: 1,536; `c.lwsp` with `rd = x0`: 64;
   `c.lui` with a zero immediate: 30; `c.addi16sp` with a zero immediate: 1; `c.jr` with `rs1 = x0`: 1) for which
-  `illegal_c` is 0. Spike traps on them. The expansions are harmless (a nop or a defined instruction), a program
-  built by a compiler never contains them, and the random generators draw only valid compressed instructions, so no
-  lockstep run sees the difference. The list is in `tests/units/logs/rvc_reserved.json`. Closing it is a few terms
-  in `compressed_decoder.v`; it is left to the owner because it touches the instruction-decode path.
-* **`mstatus` has no `MPP` field** (it reads as zero; a machine-mode-only hart's `MPP` is hardwired to `0b11`).
-  Already stated in `doc/rtos.md`. It matters for the next section: it is what stops riscv-dv programs running in
-  lockstep.
+  `illegal_c` was 0, where Spike traps. The fix's exhaustive check found one more, `c.lui x0, 0` (1,633), which the
+  model now includes. The bench now requires `illegal_c` on every one of them. No lockstep run had seen the
+  difference because no program executed a reserved encoding.
+* **`mstatus` had no `MPP` field** (it read as zero; a machine-mode-only hart's `MPP` is hardwired to `0b11`).
+  `csr.v` now reads `MPP = M`, every Spike run uses `--priv=m`, and the CSR model reads `mstatus` with `0x1800`
+  set. This was what stopped riscv-dv programs running in lockstep (next section).
 
 ## 2. Why riscv-dv is not in the regression (and what was tried)
 
@@ -86,13 +86,12 @@ pyboolector 3.2.4.20240823.1 (a newer pyboolector fails with a missing `BTOR_OPT
   writes `0x1800` (`MPP = M`) into `mstatus` at start-up and reads it back later. Spike (default `--priv=msu`)
   returns `0x1800`; the core masks `mstatus` to `0x88` and returns `0`. Making them agree needs two changes at once:
   `MPP` hardwired to `0b11` in `csr.v` (a spec-conformance fix) and `--priv=m` on every Spike run in the repository
-  (otherwise the reset value of `MPP` differs the other way). That is a repository-wide change to the reference
-  model, not something to slip in beside a bench.
+  (otherwise the reset value of `MPP` differs the other way). Both landed in PR #58.
 
 So riscv-dv is **not** in CI. The categories the brief names (arithmetic, load/store, branch/jump, CSR, exceptions,
 compressed) are covered by V2's generator blocks (`arith`, `chain`, `mem`, `branch`, `csr`, `trap`, `rvc`); the
-interrupt category waits for the interrupt agent in V4. Follow-up for the owner: hardwire `MPP`, run Spike with
-`--priv=m`, then add a nightly pygen batch of about ten programs.
+interrupt category waits for the interrupt agent in V4. With `MPP` and `--priv=m` now fixed (PR #58), the
+remaining follow-up is a nightly pygen batch of about ten programs (drafted, not yet run).
 
 ## 3. The pyuvm environment for the D-cache
 
@@ -261,10 +260,10 @@ seeded) and lets the simulator run once, in order. The price is that a failing v
 message prints it and the vector can be replayed by hand.
 </details>
 
-<details><summary>The unit benches pass on the decoder, yet 1,632 compressed encodings are reserved in the spec and accepted by the core. Is the bench wrong?</summary>
-No: it reports them. The model marks reserved encodings and the bench counts them instead of comparing the
-expansion, because the spec leaves the behaviour open (a core may trap or not). Whether to close the gap is a design
-decision; the bench's job is that the decision is visible.
+<details><summary>The unit benches passed on the decoder, yet 1,632 compressed encodings the spec reserves were accepted by the core. Was the bench wrong?</summary>
+No: it reported them. The model marked reserved encodings and the bench counted them instead of comparing the
+expansion, so the gap was visible rather than hidden. The decision was then to trap, as Spike does (PR #58), and the
+bench now requires the trap: the count became a check.
 </details>
 
 <details><summary>Why is "evict the line just stored to" an unreachable bin, and what does that say about coverage models?</summary>

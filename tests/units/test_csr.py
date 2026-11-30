@@ -27,7 +27,7 @@ class Model:
 
     def read(self, a, ext, tim, seed):
         r = self.r
-        if a == MSTATUS: return r["mstatus"]
+        if a == MSTATUS: return r["mstatus"] | 0x1800                 # MPP hardwired to M (bug 5)
         if a == MIE: return r["mie"]
         if a == MTVEC: return r["mtvec"]
         if a == MSCRATCH: return r["mscratch"]

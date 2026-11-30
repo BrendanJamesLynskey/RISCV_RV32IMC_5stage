@@ -23,7 +23,7 @@ async def exhaustive_16bit(dut):
              "c.sub", "c.xor", "c.or", "c.and", "c.j", "c.beqz", "c.bnez", "c.slli", "c.lwsp", "c.jr", "c.mv", "c.ebreak",
              "c.jalr", "c.add", "c.swsp"]
     cov.declare("insn", names)
-    cov.declare("flag", ["illegal_c", "reserved_accepted"])
+    cov.declare("flag", ["illegal_c", "reserved_trapped"])
 
     def name_of(c):
         q, f3, b12, rs2, rd = c & 3, (c >> 13) & 7, (c >> 12) & 1, (c >> 2) & 31, (c >> 7) & 31
@@ -44,20 +44,21 @@ async def exhaustive_16bit(dut):
         got, is_c, ill = await expand(dut, 0xABCD_0000 | c)       # the upper half-word is the next instruction: it must not matter
         assert is_c == 1
         want, want_ill = ref.expand_c(c)
+        r = ref.reserved_c(c)
+        if r:                                                     # reserved / NSE: must trap (bug 4, fixed)
+            assert ill == 1, f"c={c:#06x} ({r}): reserved encoding expanded to {got:#010x} without illegal_c"
+            reserved[r] = reserved.get(r, 0) + 1
+            cov.hit("flag", "reserved_trapped")
+            continue
         if want_ill:
             assert ill == 1, f"c={c:#06x}: the model says illegal, the RTL expands to {got:#010x}"
             cov.hit("flag", "illegal_c")
             continue
         assert not ill, f"c={c:#06x}: illegal_c set on a legal encoding"
-        r = ref.reserved_c(c)
-        if r:
-            reserved[r] = reserved.get(r, 0) + 1
-            cov.hit("flag", "reserved_accepted")
-            continue                                              # the spec leaves the result open: counted, not compared
         assert got == want, f"c={c:#06x} ({name_of(c)}): expanded to {got:#010x}, want {want:#010x}"
         n = name_of(c)
         if n: cov.hit("insn", n)
-    dut._log.info(f"reserved encodings expanded without illegal_c: {sum(reserved.values())} {reserved}")
+    dut._log.info(f"reserved encodings trapped (illegal_c): {sum(reserved.values())} {reserved}")
     d = os.environ.get("UNIT_COV_DIR")
     if d:
         os.makedirs(d, exist_ok=True)

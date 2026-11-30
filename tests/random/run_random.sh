@@ -39,7 +39,7 @@ for ((s = SEED0; s < SEED0 + N; s++)); do
   result=$(cd "$B" && vvp -n tb_isa.vvp +hex="$out.hex" +tohost="$tohost" +trace="$out.trace" +pipe="$out.pipe" | grep '^RESULT' || echo "RESULT ERROR (simulator)")
   pipe_out=$(python3 "$ROOT/scripts/pipeview.py" check "$out.pipe" "$out.trace" | tail -n 1) || true
   case "$pipe_out" in "PIPE OK"*) ;; *) result="RESULT FAIL pipe trace" ;; esac
-  timeout 120 "$SPIKE" --isa=$MARCH -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
+  timeout 120 "$SPIKE" --priv=m --isa=$MARCH -m0x80000000:0x8000 --log-commits "$out.elf" 2> "$out.spike" || true
   ls_out=$(python3 "$ISA/lockstep.py" "$out.trace" "$out.spike" | tail -n 1) || ls_out="FAIL"
   case "$ls_out" in MATCH*) ;; *) result="RESULT FAIL lockstep" ;; esac
   printf '%-10s seed %-6s %s  [lockstep: %s]  [pipe: %s]\n' "$TAG" "$s" "${result#RESULT }" "$ls_out" "${pipe_out#PIPE }" | tee -a "$B/results.txt"

@@ -93,6 +93,7 @@
     <details><summary>What the figure shows</summary><p>One write through the real <code>axi_interconnect.v</code> into a plain slave that is always ready on AW and W (<code>site/bugs/tb_axi_write.v</code>, Icarus Verilog). The upper panel is the fabric before commit cb56933; the slave accepts the one write six times. The lower panel is the fabric now: once. The withdrawn read address is the other half of the same fix and is described in the <a href="{{repo}}/blob/main/doc/verification/01-formal.md">V1 write-up</a>; it is not drawn here. Regenerate with <code>site/bugs.py axi</code>.</p></details>
   </article>
   </div>
+  <p class="lead">Two more, found later by the unit benches and not animated: the core expanded 1,633 reserved compressed encodings instead of raising illegal instruction, and <code>mstatus.MPP</code> read 0 where a machine-mode-only hart must read <code>0b11</code>. Spike lockstep had never executed a reserved encoding, and no test read <code>MPP</code>. Both are fixed, with <code>tests/rvc_reserved/run_rvc_reserved.sh</code>, <code>tests/directed/rvc_reserved.S</code> and <code>tests/directed/mstatus_mpp.S</code> failing on the old core, and every Spike run now uses <code>--priv=m</code> (<a href="{{repo}}/blob/main/README.md">README, Bugs found and fixed</a>).</p>
   <p class="src">Sources: <a href="{{repo}}/blob/main/README.md">README, found by formal verification and by random streams</a>; the fixes are commits cb56933 and 578da57. Each fix keeps a failing test: <code>tests/directed/csrw_mret.S</code> fails on the old core, and the formal checks fail on the old RTL.</p>
 </div></section>
 
@@ -248,7 +249,7 @@
   <h3>What is not covered</h3>
   <ul>
     <li>Anything on the board: counts equal to simulation, power measured, audio heard. <span class="badge">IN PROGRESS</span></li>
-    <li>The GPIO interrupt and nested interrupts (<code>REQ-INT-4</code>). Reserved compressed encodings (1,632 of them) expand without a trap where Spike traps, and <code>mstatus.MPP</code> is absent: both are recorded in the V3 write-up, not fixed.</li>
+    <li>The GPIO interrupt and nested interrupts (<code>REQ-INT-4</code>).</li>
     <li>The I-cache has no proof; the D-cache proof tracks one word to a bounded depth; multiply and divide are stand-ins in the formal run; the full-depth formal run was not made.</li>
     <li>Timing and interrupts that Spike does not model; Linux on the RTL, which needs an MMU the core does not have.</li>
     <li>A check shows the design equals its reference. It does not show the reference, or this specification, is the right one.</li>

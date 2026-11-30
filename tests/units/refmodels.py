@@ -241,12 +241,12 @@ def expand_c(c):
 
 
 def reserved_c(c):
-    """Compressed encodings the specification reserves (or marks NSE on RV32) that the RTL expands without
-    flagging illegal_c. A conforming core may trap on these; Spike does. See the doc, section 'findings'."""
+    """Compressed encodings the specification reserves (or marks NSE on RV32). The RTL traps on them (illegal_c),
+    as Spike does, since the compliance fix (bug 4). See the doc, section 'What the benches found'."""
     q, f3, rd = c & 3, bits(c, 15, 13), bits(c, 11, 7)
     imm6 = (bits(c, 12, 12) << 5) | bits(c, 6, 2)
     if q == 1 and f3 == 3 and rd == 2 and imm6 == 0: return "c.addi16sp nzimm=0"
-    if q == 1 and f3 == 3 and rd not in (0, 2) and imm6 == 0: return "c.lui nzimm=0"
+    if q == 1 and f3 == 3 and rd != 2 and imm6 == 0: return "c.lui nzimm=0"
     if q == 2 and f3 == 2 and rd == 0: return "c.lwsp rd=0"
     if q == 2 and f3 == 4 and bits(c, 12, 12) == 0 and bits(c, 6, 2) == 0 and rd == 0: return "c.jr rs1=0"
     if (q == 2 and f3 == 0 or q == 1 and f3 == 4 and bits(c, 11, 10) in (0, 1)) and bits(c, 12, 12): return "shamt[5]=1 (RV32 NSE)"

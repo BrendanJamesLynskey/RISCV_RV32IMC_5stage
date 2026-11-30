@@ -96,6 +96,10 @@ FACTS = {
     "kill": ("104 of 108", "doc/verification/03-cocotb-pyuvm.md", "104 of 108 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
+    "kemmasked": ("2,222,981 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
+    "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
+    "maskcost": ("29.4%", "doc/masked_mlkem.md", "+29.4% (1.29x)"),
+    "maskwords": ("8,837", "doc/masked_mlkem.md", "**8,837**"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]

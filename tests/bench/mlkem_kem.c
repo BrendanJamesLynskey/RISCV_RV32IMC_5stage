@@ -456,3 +456,7 @@ void kem_decaps(uint8_t key[SYM_BYTES], const uint8_t dk[KEM_DK_BYTES], const ui
     key[i] = g[i] ^ (mask & (g[i] ^ kbar[i]));
 #endif
 }
+
+#ifdef KEM_MASKED
+#include "mlkem_masked.inc"
+#endif

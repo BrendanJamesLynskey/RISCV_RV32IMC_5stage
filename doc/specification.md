@@ -20,7 +20,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-ISA-1 | The core implements RV32IMC. | Every applicable riscv-tests `rv32ui`, `rv32um` and `rv32uc` test passes, and every retired instruction's register write and memory access equals the reference model's. | Met |
 | REQ-ISA-2 | Mixed 16-bit and 32-bit code runs correctly. | The same sources assembled with C pass, including 32-bit instructions that straddle words. | Met |
-| REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`. | Met |
+| REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`; every reserved RV32C encoding raises illegal instruction (HINTs do not); `mstatus.MPP` reads `0b11` (the only mode). | Met |
 | REQ-ISA-4 | The retire stream obeys the RISC-V specification for every instruction sequence. | riscv-formal checks on the retire stream pass for all inputs up to a stated depth. | Partly met |
 | REQ-ISA-5 | No virtual memory or lower privilege levels in this release. | Stated as a limit; any program that needs an MMU is out of scope until REQ-SW-4. | Met (as scoped) |
 
@@ -112,7 +112,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-ISA-1 | Spike lockstep and riscv-tests | All applicable tests pass and match; three upstream tests are not applicable, with reasons | `tests/isa/run_isa.sh` |
 | REQ-ISA-2 | Tests assembled with C, in lockstep | All pass | `tests/isa/run_isa.sh` |
-| REQ-ISA-3 | Directed misaligned and trap tests, Spike lockstep | Pass | `tests/directed/misaligned.S` |
+| REQ-ISA-3 | Directed misaligned and trap tests, Spike lockstep (Spike run with `--priv=m`); `tests/directed/mstatus_mpp.S` and `tests/directed/rvc_reserved.S`; all 49,152 compressed encodings against the RV32C tables (`tests/rvc_reserved/run_rvc_reserved.sh`) | Pass | `tests/directed/misaligned.S` |
 | REQ-ISA-4 | riscv-formal, CI subset | 76 of 76 checks pass to depth 12 to 28; the full-depth run was not made; multiply and divide are stand-ins | `doc/verification/01-formal.md` |
 | REQ-ISA-5 | Not a checked property; a stated limit | No virtual memory in the RTL | `README.md` |
 | REQ-UA-1 | Pipeline-trace check | Rebuilt pipeline matches the RTL every cycle on every test; it checks against the RTL's own rules, not a specification | `scripts/pipeview.py` |

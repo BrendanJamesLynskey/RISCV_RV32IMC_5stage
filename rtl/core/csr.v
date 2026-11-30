@@ -38,6 +38,7 @@ module csr (
 
   `include "brv32p_defs.vh"
 
+  localparam [31:0] MSTATUS_MPP_M = 32'h0000_1800;
   reg [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
   reg [31:0] mip;
   reg [63:0] mcycle, minstret;
@@ -73,7 +74,7 @@ module csr (
   always @(*) begin
     csr_rdata = 32'b0;
     case (csr_addr)
-      CSR_MSTATUS:  csr_rdata = mstatus;
+      CSR_MSTATUS:  csr_rdata = mstatus | MSTATUS_MPP_M;   // MPP is hardwired to M: the only mode this hart has
       CSR_MIE:      csr_rdata = mie;
       CSR_MTVEC:    csr_rdata = mtvec;
       CSR_MSCRATCH: csr_rdata = mscratch;

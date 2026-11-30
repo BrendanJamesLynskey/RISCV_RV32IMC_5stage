@@ -34,7 +34,7 @@ case "$result" in "RESULT PASS"*) ;; *) exit 1 ;; esac
 SPIKE="${SPIKE:-$(command -v spike || true)}"
 if [ "${LOCKSTEP:-1}" = 1 ] && [ -x "$SPIKE" ]; then
   XBRVDSP_LIB="${XBRVDSP_LIB:-$ROOT/tools/spike_xbrvdsp/build/libxbrvdsp.so}"
-  "$SPIKE" --isa="${MARCH}" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:0x10000 \
+  "$SPIKE" --priv=m --isa="${MARCH}" --extlib="$XBRVDSP_LIB" --extension=xbrvdsp -m0x80000000:0x10000 \
     --log-commits "$B/audio_fir.elf" 2> "$B/audio_fir.spike" || true
   python3 "$ROOT/tests/isa/lockstep.py" "$B/audio_fir.trace" "$B/audio_fir.spike" | tail -n 1
 fi

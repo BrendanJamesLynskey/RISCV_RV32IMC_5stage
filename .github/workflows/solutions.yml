@@ -1,0 +1,41 @@
+# On the solutions branches: every exercise stub fails, every reference solution passes.
+name: Exercise solutions
+
+on:
+  push:
+    branches: ['solutions/**']
+
+jobs:
+  exercises:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-11-12'
+      - run: pip install pytest
+      - name: Toolchain and Spike (exercise v2e1_hole runs a program on Spike; the V4 exercises need only Python)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf device-tree-compiler
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-fb225a5f5e50d889305b8ef6e53c2b66d9e765f7-ubuntu-24.04-with-headers
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src && git checkout fb225a5f5e50d889305b8ef6e53c2b66d9e765f7 && git submodule update --init --depth 1
+          mkdir build && cd build && ../configure --prefix="$HOME/spike" --with-boost=no && make -j"$(nproc)" && make install
+      - run: echo "$HOME/spike/bin" >> "$GITHUB_PATH"
+      - name: Stubs fail
+        run: |
+          for d in exercises/*/; do
+            if python -m pytest "$d" -q; then echo "stub $d passes: it must fail"; exit 1; fi
+          done
+      - name: Solutions pass
+        run: COURSE_SOLUTIONS=1 python -m pytest exercises -q

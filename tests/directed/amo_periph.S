@@ -5,7 +5,9 @@
  * a bus write one after the other, and nothing else can come between them on a one-hart system. They work
  * (they do not trap; the specification allows either). The timer's compare register (no side
  * effects while the timer is off) is the target: every AMO operation, then LR/SC, with
- * the SRAM still correct around them. Spike does not model the peripherals, so no lockstep.
+ * the SRAM still correct around them, then long runs of them over cold code, so that an
+ * instruction-fetch stall falls on every cycle of an access (the D-cache holds an uncached
+ * result until the core takes it). Spike does not model the peripherals, so no lockstep.
  */
 
 #include "riscv_test.h"
@@ -71,6 +73,39 @@ RVTEST_CODE_BEGIN
   lw      t6, 0(s1)
   li      t2, 15
   bne     t6, t2, fail
+
+  li      TESTNUM, 13             # AMOs in the window followed by cold code: an instruction-fetch stall
+  sw      zero, 0(s0)             # lands on every phase of the access, none may repeat or lose the write
+  li      t1, 1
+  .set    k, 0
+  .rept   48
+  amoadd.w t3, t1, (s0)
+  .rept   (k % 9)
+  nop
+  .endr
+  .set    k, k + 1
+  .endr
+  lw      t4, 0(s0)
+  li      t5, 48
+  bne     t4, t5, fail
+
+  li      TESTNUM, 14             # the same with LR/SC pairs, and an AMO that follows at once
+  sw      zero, 0(s0)
+  .set    k, 0
+  .rept   32
+  lr.w    t3, (s0)
+  addi    t3, t3, 1
+  sc.w    t6, t3, (s0)
+  bnez    t6, fail
+  .rept   (k % 7)
+  nop
+  .endr
+  amoadd.w t3, t1, (s0)
+  .set    k, k + 1
+  .endr
+  lw      t4, 0(s0)
+  li      t5, 64
+  bne     t4, t5, fail
 
   TEST_PASSFAIL
 

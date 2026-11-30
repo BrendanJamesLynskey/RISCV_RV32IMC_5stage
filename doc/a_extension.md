@@ -21,7 +21,7 @@ bits accepted. There is no Zacas, no Zabha and no Zawrs (those are separate exte
 | REQ-A-4 | Misaligned addresses trap: LR raises load-address-misaligned (mcause 4), SC and every AMO raise store/AMO-address-misaligned (mcause 6), `mtval` = the address; `rd` and memory are unchanged and no reservation is set. | `tests/directed/amo_misaligned.S` (lockstep): LR, SC and all nine AMOs at +1, +2 and +3, with the next instruction held back until the handler has run | Met |
 | REQ-A-5 | An AMO is a read-modify-write that nothing can split: no interrupt is taken between its read and its write, and no other bus master can see the word between them. | By construction (section 2: one hart, no DMA on the data bus, an interrupt acts on the instruction in EX, the AMO completes in MEM); `amo_resv_trap.S` takes a timer interrupt every 40 cycles over a loop of LR/SC pairs; `amo_hazard.S` | Met for this system (see the limit in section 3) |
 | REQ-A-6 | The cycle count of code that does not use the A extension is unchanged. | Cycle counts of every ISA and directed test, the DSP benchmark report and the constant-time study, before and after (section 4) | Met |
-| REQ-A-7 | `misa` reports the A extension, with Spike's `--isa` string including `a` for the new tests and `--priv=m` kept. | `directed/amo_ops` and the others run with `rv32imac` on both sides; a read of `misa` in the CSR unit bench | Met |
+| REQ-A-7 | `misa` reports the A extension, with Spike's `--isa` string including `a` for the new tests and `--priv=m` kept. | the new tests run with `rv32imac` on both sides; the CSR unit bench reads `misa` against its model | Met |
 | REQ-A-8 | The A instructions interact correctly with the pipeline: forwarding into the address and operand, a dependent instruction right after, back-to-back AMOs on one word, an AMO straight after a store to the word (still in the write buffer), cache misses, a branch mispredict with an AMO in its shadow, 32-bit AMOs across a word boundary between compressed instructions. | `tests/directed/amo_hazard.S` (lockstep); a random block (section 5) | Met |
 | REQ-A-9 | An AMO to the uncached peripheral window either works or traps with an access fault. | Works: `tests/directed/amo_periph.S` (no lockstep: Spike has no peripherals) | Met (works; see section 2) |
 
@@ -83,6 +83,10 @@ LR) or the SC status.
   port; that is future work and is not claimed here.
 - **No access-fault cause.** A misaligned access traps (mcause 4 or 6) as the base ISA does here; the specification
   would let an AMO to a region that cannot do AMOs raise an access fault instead, and the core has no such region.
+- **CPI breakdown.** The stall cycle in which an AMO holds MEM for its read is not a cache or fetch stall, and
+  `perf_events.v` (not changed) files a stall with neither cause under the second `mqmul2` cycle. Code without
+  A instructions is unaffected; for code with them, that cause (and the hardware counter for it) also counts the
+  AMO read cycles. A separate event for it is future work.
 - **Not implemented:** `aq`/`rl` ordering (nothing can be reordered: in-order core, one port, write-through in order),
   `Zacas`, `Zabha`, 64-bit forms (no RV64).
 
@@ -129,9 +133,10 @@ How strong it is, and what it does not prove:
   result depends on the reservation, which the retire interface does not carry; it is checked by the tests above.
   Formal results are bounded (the depths in `tests/formal/brv32p/checks.cfg`) and cover the core with free memory
   and no caches: the cache is not part of this proof.
-- **Not covered:** a second master; the cache with the A instructions under the pyuvm bench (the bench drives
-  loads and stores; an AMO is a load and a store at the cache port, which it does cover); Fmax; the QEMU model's A
-  extension against this core on a real kernel (the next step).
+- **Not covered:** a second master; the A instructions in the pyuvm D-cache environment (an AMO is a load then a
+  store at the cache port, both of which that environment drives, but the sequence itself is not in it); Fmax;
+  the QEMU model's A extension against this core on a real kernel (the next step); mutants of the new decode and
+  `misa` in the unit-bench mutation set (the benches themselves were extended, the mutant list was not).
 
 ## 6. Proposed text for README, specification and site
 
@@ -140,7 +145,9 @@ How strong it is, and what it does not prove:
 **README.md, in the ISA line and the feature list:** "RV32IMAC: the A extension (LR.W, SC.W and the nine AMO*.W,
 single hart, word-granule reservation cleared by SC, traps and MRET) is described in
 [doc/a_extension.md](doc/a_extension.md); `misa` reads `0x40001105`." Add `doc/a_extension.md` to the document list
-and `tests/directed/amo_*.S` to the directed-test list.
+and `tests/directed/amo_*.S` to the directed-test list. In the lockstep row of the results table, add `amo_periph` (Spike has
+no peripherals) and `amo_resv_trap` (Spike keeps an LR/SC reservation across a trap, the core clears it) to the tests
+that check themselves instead of running in lockstep.
 
 **doc/specification.md, ISA table:** change REQ-ISA-1 to "The core implements RV32IMAC" and add REQ-ISA-6: "The A
 extension: LR.W, SC.W and the AMO*.W of the unprivileged specification for one hart; acceptance: `rv32ua-p-*`

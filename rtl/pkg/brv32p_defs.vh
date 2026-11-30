@@ -43,6 +43,7 @@ localparam [6:0] OP_STORE  = 7'b0100011;
 localparam [6:0] OP_IMM    = 7'b0010011;
 localparam [6:0] OP_REG    = 7'b0110011;
 localparam [6:0] OP_FENCE  = 7'b0001111;
+localparam [6:0] OP_AMO    = 7'b0101111;   // A extension: LR.W, SC.W, AMO*.W
 localparam [6:0] OP_SYSTEM = 7'b1110011;
 localparam [6:0] OP_CUSTOM0 = 7'b0001011;   // Xbrvdsp (dsp_unit.v)
 localparam [6:0] OP_CUSTOM1 = 7'b0101011;   // Xbrvdsp address generators (agu.v)
@@ -102,6 +103,7 @@ localparam [1:0] FWD_MEM_WB = 2'b10;
 // ── CSR Addresses ────────────────────────────────────────────────────
 localparam [11:0] CSR_SEED     = 12'h015;   // Zkr entropy source
 localparam [11:0] CSR_MSTATUS  = 12'h300;
+localparam [11:0] CSR_MISA     = 12'h301;
 localparam [11:0] CSR_MIE      = 12'h304;
 localparam [11:0] CSR_MTVEC    = 12'h305;
 localparam [11:0] CSR_MSCRATCH = 12'h340;

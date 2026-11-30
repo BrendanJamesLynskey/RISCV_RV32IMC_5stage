@@ -39,6 +39,8 @@ module csr (
   `include "brv32p_defs.vh"
 
   localparam [31:0] MSTATUS_MPP_M = 32'h0000_1800;
+  // misa: MXL = 1 (32-bit), extensions I, M, C and A. Read-only: a write is ignored (WARL, the fields are fixed)
+  localparam [31:0] MISA_VAL = 32'h4000_1105;
   reg [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
   reg [31:0] mip;
   reg [63:0] mcycle, minstret;
@@ -75,6 +77,7 @@ module csr (
     csr_rdata = 32'b0;
     case (csr_addr)
       CSR_MSTATUS:  csr_rdata = mstatus | MSTATUS_MPP_M;   // MPP is hardwired to M: the only mode this hart has
+      CSR_MISA:     csr_rdata = MISA_VAL;
       CSR_MIE:      csr_rdata = mie;
       CSR_MTVEC:    csr_rdata = mtvec;
       CSR_MSCRATCH: csr_rdata = mscratch;

@@ -92,7 +92,8 @@ module brv32p_core #(
   assign dmem_stall = (dmem_rd | dmem_wr) & ~dmem_ready;
   assign imem_stall = imem_rd & ~imem_ready;
   wire mq_stall;      // mqmul2's first cycle in MEM (mq_unit.v)
-  assign mem_stall  = dmem_stall | imem_stall | mq_stall;
+  wire amo_stall;     // an AMO's read phase in MEM (A extension, below)
+  assign mem_stall  = dmem_stall | imem_stall | mq_stall | amo_stall;
   // The D-cache needs this for uncached (peripheral) accesses: a finished
   // access must not be repeated while the instruction is still held in MEM
   assign dmem_hold  = imem_stall | mq_stall;
@@ -649,12 +650,83 @@ module brv32p_core #(
   // ════════════════════════════════════════════════════════════════════
   // MEM — Memory Access
   // ════════════════════════════════════════════════════════════════════
+  // ── A extension (LR.W, SC.W, AMO*.W; doc/a_extension.md) ───────────────
+  // One hart and no other bus master, so an atomic memory operation is a read
+  // and then a write of the same word, with the pipeline held in MEM between
+  // them (amo_stall) and nothing else using the D-cache port: no other master
+  // can see or split it, and an interrupt is taken only after it completes
+  // (it acts on the instruction in EX). Phase 0 reads the word and keeps it in
+  // amo_old; phase 1 writes the new value. LR is the read alone; SC is the
+  // write alone, and only if the reservation holds. The decoder gives every
+  // A instruction the control bits of a word load, so the hazard unit treats
+  // its result like a load's (one bubble for a dependent instruction).
+  // The reservation is one word (address bits 31:2), valid or not: LR sets it,
+  // SC always clears it, and a trap or MRET clears it (a context switch cannot
+  // leave one behind). A plain store does not clear it (as on Spike, and the
+  // specification does not require it on one hart). The uncached peripheral
+  // window is not special: an AMO there is a read then a write on the bus.
+  wire        amo_op_mem  = valid_mem && ctrl_mem[`CTRL_MEM_RD] && raw_mem[6:0] == OP_AMO;
+  wire        amo_mem     = amo_op_mem && !misaligned_mem;       // an A access, not a trap
+  wire [4:0]  amo_f5      = raw_mem[31:27];
+  wire        amo_is_lr   = amo_f5 == 5'b00010;
+  wire        amo_is_sc   = amo_f5 == 5'b00011;
+  wire        amo_is_rmw  = !amo_is_lr && !amo_is_sc;
+  reg         res_valid;                 // the reservation
+  reg  [31:2] res_addr;
+  wire        sc_ok       = res_valid && res_addr == ex_result_mem[31:2];
+  reg         amo_ph;                    // 0: read phase, 1: write phase (read-modify-write only)
+  reg  [31:0] amo_old;                   // the word the read phase returned
+  assign amo_stall = amo_mem && amo_is_rmw && !amo_ph;
+
+  reg  [31:0] amo_new;                   // the value the write phase stores
+  always @(*) begin
+    case (amo_f5)
+      5'b00000: amo_new = amo_old + rs2_data_mem;                                       // AMOADD
+      5'b00100: amo_new = amo_old ^ rs2_data_mem;                                       // AMOXOR
+      5'b01100: amo_new = amo_old & rs2_data_mem;                                       // AMOAND
+      5'b01000: amo_new = amo_old | rs2_data_mem;                                       // AMOOR
+      5'b10000: amo_new = ($signed(amo_old) < $signed(rs2_data_mem)) ? amo_old : rs2_data_mem;   // AMOMIN
+      5'b10100: amo_new = ($signed(amo_old) < $signed(rs2_data_mem)) ? rs2_data_mem : amo_old;   // AMOMAX
+      5'b11000: amo_new = (amo_old < rs2_data_mem) ? amo_old : rs2_data_mem;            // AMOMINU
+      5'b11100: amo_new = (amo_old < rs2_data_mem) ? rs2_data_mem : amo_old;            // AMOMAXU
+      default:  amo_new = rs2_data_mem;                                                 // AMOSWAP, SC
+    endcase
+  end
+  wire amo_rd_now = amo_mem && (amo_is_lr || (amo_is_rmw && !amo_ph));
+  wire amo_wr_now = amo_mem && ((amo_is_sc && sc_ok) || (amo_is_rmw && amo_ph));
+  wire amo_store  = amo_mem && ((amo_is_sc && sc_ok) || amo_is_rmw);   // this instruction writes memory
+
+  // Phase 0 ends when the read has completed and nothing else holds MEM; the
+  // same condition lets the D-cache leave its uncached-done state
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      amo_ph    <= 1'b0;
+      amo_old   <= 32'b0;
+      res_valid <= 1'b0;
+      res_addr  <= 30'b0;
+    end else begin
+      if (!mem_stall)
+        amo_ph <= 1'b0;
+      else if (amo_stall && dmem_ready && !dmem_hold) begin
+        amo_ph  <= 1'b1;
+        amo_old <= dmem_rdata;
+      end
+      if (trap_enter || mret_ex)
+        res_valid <= 1'b0;
+      else if (!mem_stall && amo_mem && amo_is_lr) begin
+        res_valid <= 1'b1;
+        res_addr  <= ex_result_mem[31:2];
+      end else if (!mem_stall && amo_mem && amo_is_sc)
+        res_valid <= 1'b0;
+    end
+  end
+
   assign dmem_addr     = ex_result_mem;
-  assign dmem_rd       = ctrl_mem[`CTRL_MEM_RD] && !misaligned_mem;
-  assign dmem_wr       = ctrl_mem[`CTRL_MEM_WR] && !misaligned_mem;
+  assign dmem_rd       = (ctrl_mem[`CTRL_MEM_RD] && !misaligned_mem && raw_mem[6:0] != OP_AMO) || amo_rd_now;
+  assign dmem_wr       = (ctrl_mem[`CTRL_MEM_WR] && !misaligned_mem) || amo_wr_now;
   assign dmem_width    = ctrl_mem[`CTRL_MEM_WIDTH];
   assign dmem_sign_ext = ctrl_mem[`CTRL_MEM_SIGN];
-  assign dmem_wdata    = rs2_data_mem;
+  assign dmem_wdata    = amo_mem ? amo_new : rs2_data_mem;
 
   // Multiply, from operands registered at the end of EX. Being in MEM keeps
   // the multiplier off the forwarding path into EX (the critical path when it
@@ -711,7 +783,9 @@ module brv32p_core #(
 
   // MEM result
   wire [31:0] mem_result;
-  assign mem_result = ctrl_mem[`CTRL_MEM_RD] ? dmem_rdata :
+  assign mem_result = amo_mem && amo_is_sc  ? {31'b0, !sc_ok} :
+                      amo_mem && amo_is_rmw  ? amo_old :
+                      ctrl_mem[`CTRL_MEM_RD] ? dmem_rdata :
                       mul_mem                ? mul_result :
                       mq_mem                 ? mq_result  : ex_result_mem;
 
@@ -750,7 +824,8 @@ module brv32p_core #(
     end else if (ctrl_mem[`CTRL_EBREAK]) begin
       trap_cause = 32'd3;
     end else if (misaligned_mem) begin
-      trap_cause = ctrl_mem[`CTRL_MEM_WR] ? 32'd6 : 32'd4;   // store / load address misaligned
+      // store/AMO address misaligned (6) for a store, SC or AMO; load address misaligned (4) for a load or LR
+      trap_cause = (ctrl_mem[`CTRL_MEM_WR] || (amo_op_mem && !amo_is_lr)) ? 32'd6 : 32'd4;
       trap_val   = ex_result_mem;
     end else if (irq_take) begin
       trap_cause = {1'b1, 26'b0, irq_code};
@@ -766,6 +841,7 @@ module brv32p_core #(
   reg [`CTRL_W-1:0]  ctrl_wb;
   reg                valid_wb;          // high for exactly one cycle per retired instruction
   reg [31:0]         pc_wb, raw_wb, mem_addr_wb, mem_wdata_wb;
+  reg                amo_st_wb;         // an A instruction that wrote memory
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -778,6 +854,7 @@ module brv32p_core #(
       raw_wb       <= 32'b0;
       mem_addr_wb  <= 32'b0;
       mem_wdata_wb <= 32'b0;
+      amo_st_wb    <= 1'b0;
     end else if (!mem_stall) begin
       ctrl_wb      <= ctrl_mem;
       mem_result_wb <= mem_result;
@@ -787,7 +864,8 @@ module brv32p_core #(
       pc_wb        <= pc_mem;
       raw_wb       <= raw_mem;
       mem_addr_wb  <= ex_result_mem;
-      mem_wdata_wb <= rs2_data_mem;
+      mem_wdata_wb <= amo_mem ? amo_new : rs2_data_mem;
+      amo_st_wb    <= amo_store;
     end else begin
       valid_wb     <= 1'b0;                    // held by a stall: already retired
     end
@@ -815,7 +893,7 @@ module brv32p_core #(
   assign retire_rd_we     = wb_wr_en && (rd_addr_wb != 5'd0);
   assign retire_rd_addr   = rd_addr_wb;
   assign retire_rd_wdata  = wb_rd_data;
-  assign retire_mem_we    = valid_wb && ctrl_wb[`CTRL_MEM_WR];
+  assign retire_mem_we    = valid_wb && (ctrl_wb[`CTRL_MEM_WR] || amo_st_wb);
   assign retire_mem_addr  = mem_addr_wb;
   assign retire_mem_wdata = mem_wdata_wb;
   assign retire_mem_width = ctrl_wb[`CTRL_MEM_WIDTH];

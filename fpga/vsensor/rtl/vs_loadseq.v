@@ -10,6 +10,7 @@
 //   sweep 3: duty += step cycles   (duty-cycle sweep)
 // Every wave edge is also the STEP output (step_q, one clk after the wave
 // register) and a pulse on step_rise/step_fall (for the capture trigger).
+// Minimum period 8 clocks and minimum high time 5 clocks (shorter values are raised to these).
 // Safety: hi and lo are clamped to SAFE_GROUPS (the largest group count the power
 // report allows, a build parameter), the load only runs while `allow` is high
 // (the interlock switch), and a reset or `allow` low stops it at once.
@@ -64,10 +65,19 @@ module vs_loadseq #(
     clampg = (n > SAFE_GROUPS) ? SAFE_GROUPS : n;
   endfunction
 
-  wire [31:0] period_eff = (period_cur < 32'd2) ? 32'd2 : period_cur;
-  wire [31:0] duty_eff   = (duty_cur >= period_eff) ? (period_eff - 32'd1) : duty_cur;
-  wire        last_cycle = (pc == period_eff - 32'd1);
-  wire        wave_nxt   = (pc + 32'd1 < duty_eff) ? 1'b1 : 1'b0;   // wave for the next position, within the period
+  // Derived values, registered every clock (they settle within 4 cycles of a change; a sweep changes them once per
+  // burst, so the comparisons below ignore the first 4 positions of a period, and period >= 8, duty >= 5 clocks):
+  reg [31:0] p_eff, d_eff, p_m1, d_m1;
+  reg        burst_end;
+  always @(posedge clk) begin
+    p_eff <= (period_cur < 32'd8) ? 32'd8 : period_cur;
+    d_eff <= (duty_cur < 32'd5) ? 32'd5 : ((duty_cur >= p_eff) ? (p_eff - 32'd1) : duty_cur);
+    p_m1  <= p_eff - 32'd1;
+    d_m1  <= d_eff - 32'd1;
+    burst_end <= (nper_cfg != 32'd0) && (np + 32'd1 >= nper_cfg);
+  end
+  wire        last_cycle = (pc == p_m1) && (pc >= 32'd7);
+  wire        fall_now   = (pc == d_m1) && (pc >= 32'd4);
 
   always @(posedge clk) begin
     step_rise <= 1'b0; step_fall <= 1'b0;
@@ -86,7 +96,7 @@ module vs_loadseq #(
       // advance one cycle
       if (last_cycle) begin
         pc <= 32'd0;
-        if (nper_cfg != 32'd0 && np + 32'd1 >= nper_cfg) begin
+        if (burst_end) begin
           // burst done
           np <= 32'd0; bursts_done <= bursts_done + 32'd1;
           if (sw_left != 32'd0) begin
@@ -109,7 +119,7 @@ module vs_loadseq #(
         end
       end else begin
         pc <= pc + 32'd1;
-        if (wave && !wave_nxt) begin wave <= 1'b0; grp_en <= therm(lo_cur); step_fall <= 1'b1; end
+        if (wave && fall_now) begin wave <= 1'b0; grp_en <= therm(lo_cur); step_fall <= 1'b1; end
       end
     end
   end

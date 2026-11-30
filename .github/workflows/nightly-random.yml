@@ -48,6 +48,10 @@ jobs:
         run: |
           SEED0=$(( $(date +%j | sed 's/^0*//') * 1000 ))
           SPIKE="$HOME/spike/bin/spike" TAG=nightly tests/random/run_random.sh "${{ github.event.inputs.count || 300 }}" "$SEED0" 120
+      - name: Random streams with the A extension (the amo block), 100 seeds
+        run: |
+          SEED0=$(( $(date +%j | sed 's/^0*//') * 1000 ))
+          AMO=1 TAG=nightlya BUILD="$PWD/tests/random/build-amo" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 100 "$SEED0" 120
       - name: Keep the night's numbers on the nightly-results branch (the site's results page reads them)
         if: always()
         run: |

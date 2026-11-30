@@ -12,7 +12,7 @@ import refmodels as ref
 from bench_util import Cover, M32, draw
 
 BASE_OPS = [ref.OP_LUI, ref.OP_AUIPC, ref.OP_JAL, ref.OP_JALR, ref.OP_BRANCH, ref.OP_LOAD, ref.OP_STORE,
-            ref.OP_IMM, ref.OP_REG, ref.OP_FENCE, ref.OP_SYSTEM]
+            ref.OP_IMM, ref.OP_REG, ref.OP_FENCE, ref.OP_SYSTEM, ref.OP_AMO]
 
 
 async def dec(dut, x):
@@ -46,6 +46,7 @@ async def base_formats(dut):
     cov.declare("m_ext", range(8))
     cov.declare("imm_sign", ["neg", "pos"])
     cov.declare("zk", ["reg", "imm"])
+    cov.declare("amo", ["lr", "sc"] + ["amo_f5_%02x" % f for f in ref.AMO_F5 if f not in (2, 3)] + ["aqrl", "bad_f3", "bad_f5", "lr_rs2"])
     cov.declare("ext_rule", [r[0] for r in ext.RULES])
     cov.declare("ext_illegal", ["custom0", "custom1", "reserved_opcode", "near_miss"])
     rnd = random.Random(31)
@@ -56,6 +57,12 @@ async def base_formats(dut):
     for f7, f3 in sorted(ref.ZK_REG): vecs.append((f7 << 25) | (3 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_REG)
     for i12, f3 in sorted(ref.ZK_IMM_12): vecs.append((i12 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_IMM)
     for f3 in range(8): vecs.append((1 << 25) | (3 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_REG)   # the M extension
+    # the A extension: every funct5 with every aq/rl pair, and the near misses (funct3, funct5, LR with rs2 != 0)
+    for f5 in range(32):
+        for aqrl in range(4):
+            for f3 in (2, 3, 0):
+                vecs.append((f5 << 27) | (aqrl << 25) | (3 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_AMO)
+                if f5 == 2: vecs.append((f5 << 27) | (aqrl << 25) | (0 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_AMO)
     for f3 in range(1, 8):
         for rs1 in (0, 1):
             vecs.append((0x015 << 20) | (rs1 << 15) | (f3 << 12) | (5 << 7) | ref.OP_SYSTEM)
@@ -70,6 +77,14 @@ async def base_formats(dut):
         if op == ref.OP_REG and (x >> 25) == 1: cov.hit("m_ext", f3)
         if op in (ref.OP_LOAD, ref.OP_IMM): cov.hit("imm_sign", "neg" if x >> 31 else "pos")
         if ref.is_zk(x): cov.hit("zk", "reg" if op == ref.OP_REG else "imm")
+        if op == ref.OP_AMO:
+            f5 = x >> 27
+            if f3 != 2: cov.hit("amo", "bad_f3")
+            elif f5 not in ref.AMO_F5: cov.hit("amo", "bad_f5")
+            elif f5 == 2 and (x >> 20) & 31: cov.hit("amo", "lr_rs2")
+            else:
+                cov.hit("amo", {2: "lr", 3: "sc"}.get(f5, "amo_f5_%02x" % f5))
+                if (x >> 25) & 3: cov.hit("amo", "aqrl")
         if op == ref.OP_SYSTEM:
             e = x >> 20
             if f3 == 0: cov.hit("system", {0: "ecall", 1: "ebreak", 0x302: "mret"}.get(e, "illegal_f3_0"))

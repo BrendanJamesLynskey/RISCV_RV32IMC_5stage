@@ -36,6 +36,10 @@ block-RAM frames, whichever assignment is tried), so either the assignment, the 
 `.mem` format is wrong. **Measured on the board (30 Nov 2026): an `updatemem` bitstream of the bring-up program
 prints nothing at all**, so the gap is real; until it is fixed, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
 
+**The loader (30 Nov 2026).** A UART loader in the boot ROM now takes programs without a new bitstream: the soak
+build (`board/soak/vivado_soak.sh`, SW14 up) runs thousands of random programs against Spike. See `doc/board_soak.md`.
+It does not replace the route above for a standalone demo (a program in the bitstream starts by itself).
+
 ## Start-up code: `.bss` is cleared
 
 The SRAM image (`updatemem`, the simulation's `+hex`) holds only text and data, so RAM that a program does

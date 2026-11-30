@@ -8,7 +8,7 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 
 | Category | Detail |
 |---|---|
-| **ISA** | RV32IMC — Base Integer, Multiply/Divide, Compressed — with the ratified scalar-crypto extensions **Zbkb**, **Zbkc**, **Zbkx**, **Zknh**, **Zkne** and **Zknd** ([doc/crypto_extensions.md](doc/crypto_extensions.md)), plus **Xbrvdsp**, its own DSP extension (multiply-accumulate into a 40-bit accumulator, address generators that load and step a pointer in one instruction (linear or bit-reversed), a hardware loop, saturating and packed-halves arithmetic, a packed GF(2⁸) multiply, and packed arithmetic mod q with NTT butterflies for ML-KEM; [doc/dsp_extension.md](doc/dsp_extension.md), [doc/finite_fields.md](doc/finite_fields.md), [doc/lattice_crypto.md](doc/lattice_crypto.md)) |
+| **ISA** | RV32IMAC — Base Integer, Multiply/Divide, Atomics (LR.W, SC.W and the nine AMO*.W for one hart; word reservation cleared by SC, traps and MRET; `misa` reads `0x40001105`; [doc/a_extension.md](doc/a_extension.md)), Compressed — with the ratified scalar-crypto extensions **Zbkb**, **Zbkc**, **Zbkx**, **Zknh**, **Zkne** and **Zknd** ([doc/crypto_extensions.md](doc/crypto_extensions.md)), plus **Xbrvdsp**, its own DSP extension (multiply-accumulate into a 40-bit accumulator, address generators that load and step a pointer in one instruction (linear or bit-reversed), a hardware loop, saturating and packed-halves arithmetic, a packed GF(2⁸) multiply, and packed arithmetic mod q with NTT butterflies for ML-KEM; [doc/dsp_extension.md](doc/dsp_extension.md), [doc/finite_fields.md](doc/finite_fields.md), [doc/lattice_crypto.md](doc/lattice_crypto.md)) |
 | **Pipeline** | 5-stage (IF / ID / EX / MEM / WB), in-order |
 | **Hazards** | Full data forwarding; load-use, mul-use and csr-use stalls; flush on misprediction |
 | **Branch prediction** | 2-bit saturating BHT + Branch Target Buffer (BTB) |
@@ -154,6 +154,7 @@ RISCV_RV32IMC_5stage/
 ├── board/stft_viewer.py, stft_frame_check.py, stft_frames.py, audio_bench.py   # STFT demo: live USB viewer, frame checker for the capture chain, stream decoder, UMC22 audio test bench (see doc/stft_demo.md)
 ├── board/sw/stft.c, stft_kernel.h, cqt.h   # STFT demo firmware (plain and Xbrvdsp kernels, CQT)
 ├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
+├── board/soak/                       # Board soak: UART loader ROM, random-program generator, soak.py (Spike comparison, JSONL log), replay.sh, KEM stress program (see doc/board_soak.md)
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
@@ -174,6 +175,7 @@ RISCV_RV32IMC_5stage/
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
+│   ├── board_soak.md                 # Long randomised runs on the board: the UART loader, programs checked against Spike, interrupts the architecture cannot see, what it cannot catch
 │   ├── kem_demo.md                   # ML-KEM-512 key exchange between the board and a laptop over the UART: the protocol, why it is framed, the cycles (simulation), the run on the board
 │   ├── vsensor.md                    # On-die supply sensor and load-step bench (phase 1: built and simulated, no board): design, timing exceptions, power per load level, what is not measured
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)

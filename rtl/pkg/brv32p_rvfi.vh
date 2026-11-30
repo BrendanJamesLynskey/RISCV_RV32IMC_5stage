@@ -76,6 +76,7 @@ always @(*) begin
     7'b1100011, 7'b0100011, 7'b0110011: begin use_rs1 = 1'b1; use_rs2 = 1'b1; end   // branches, stores, OP
     7'b1110011: use_rs1 = (ins_mem[14:12] == 3'b001 || ins_mem[14:12] == 3'b010 || ins_mem[14:12] == 3'b011);
     OP_CUSTOM0, OP_CUSTOM1: begin use_rs1 = 1'b1; use_rs2 = 1'b1; end
+    OP_AMO: begin use_rs1 = 1'b1; use_rs2 = 1'b1; end                  // LR (rs2 = x0), SC, AMO
     default: ;
   endcase
 end
@@ -127,8 +128,11 @@ end
 wire [1:0]  rv_w     = ctrl_wb[`CTRL_MEM_WIDTH];
 wire [1:0]  rv_lane  = mem_addr_wb[1:0];
 wire [3:0]  rv_bmask = (rv_w == 2'd0) ? 4'b0001 : (rv_w == 2'd1) ? 4'b0011 : 4'b1111;
-wire        rv_ld    = ctrl_wb[`CTRL_MEM_RD] && !rv_trap;
-wire        rv_st    = ctrl_wb[`CTRL_MEM_WR] && !rv_trap;
+// A extension: SC.W reads no memory; an AMO reads and writes the word; LR.W reads it; amo_st_wb marks the
+// A instructions that wrote (an SC that failed wrote nothing). rd_wdata is the old word (AMO, LR) or the SC status.
+wire        rv_sc    = ctrl_wb[`CTRL_MEM_RD] && raw_wb[6:0] == OP_AMO && raw_wb[31:27] == 5'b00011;
+wire        rv_ld    = ctrl_wb[`CTRL_MEM_RD] && !rv_sc && !rv_trap;
+wire        rv_st    = (ctrl_wb[`CTRL_MEM_WR] || amo_st_wb) && !rv_trap;
 wire [31:0] rv_dmask = {{8{rv_bmask[3]}}, {8{rv_bmask[2]}}, {8{rv_bmask[1]}}, {8{rv_bmask[0]}}};
 wire        rv_rd_we = ctrl_wb[`CTRL_REG_WR] && !rv_trap && rd_addr_wb != 5'b0;
 

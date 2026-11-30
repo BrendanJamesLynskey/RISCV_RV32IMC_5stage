@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr).
+"""Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr, and A on request).
 
-Usage: gen_random.py <seed> [blocks] [--irq] > test.S
+Usage: gen_random.py <seed> [blocks] [amo] [--irq] > test.S
 
 With --irq (stage V4) the same program carries an interrupt environment: a handler for the timer and the
 external interrupt, and an initialisation block that runs only when a flag word in memory is non-zero. Spike
 and the plain run leave the flag at 0, so for them the program is the V2 program plus a few instructions; the
 UVM bench patches the flag, the timer periods and the enables into memory before the run (tests/uvm). The
 handler keeps x29-x31 to itself and never touches the program's registers.
+
+With amo, A-extension blocks are added (LR/SC pairs and AMOs). amo and --irq are not combined: a trap clears
+the reservation on the core and not in Spike, so an interrupt between an LR and its SC would differ from Spike.
 
 A small generator of our own (riscv-dv's pygen does not target a core with a
 bare trap environment like this one, and needs a Python 3 stack that is not
@@ -21,6 +24,9 @@ each of one category, chosen with weights:
   rvc      explicit compressed instructions, branches into and out of 16-bit code
   csr      csrrw/csrrs/csrrc (and the immediate forms) on mscratch
   trap     ecall, ebreak, a misaligned load, an illegal word: the handler skips the instruction
+  amo      (only with the third argument "amo"; the seeds without it are unchanged) LR/SC pairs,
+           failing SCs, every AMO operation with the register forms, AMOs next to loads, stores and
+           dependent instructions, misaligned A accesses; needs rv32imac on both sides
 
 Every program ends by writing 1 to tohost (RVTEST_PASS). Control flow is
 forward-only apart from loops with a dedicated counter, so every program stops.
@@ -43,8 +49,13 @@ BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks, irq=False):
+    def __init__(self, seed, blocks, amo=False, irq=False):
+        if amo and irq:
+            raise SystemExit("gen_random.py: amo and --irq are not combined (a trap clears the reservation on the core, not in Spike)")
+        self.amo = amo
         self.irq = irq
+        if amo:
+            self.CATS = self.CATS + [("amo", 4)]
         self.r = random.Random(seed)
         self.blocks = blocks
         self.n = 0
@@ -59,6 +70,13 @@ class Gen:
 
     def reg(self):
         return f"x{self.r.choice(POOL)}"
+
+    def regx(self, *excl):
+        """A pool register that is not one of excl"""
+        while True:
+            x = self.reg()
+            if x not in excl:
+                return x
 
     def creg(self):
         return f"x{self.r.choice(CPOOL)}"
@@ -218,6 +236,71 @@ class Gen:
         self.e(".option pop")
         self.e(f"add {self.reg()}, {self.reg()}, {self.reg()}")
 
+    AMO_OPS = ["amoswap.w", "amoadd.w", "amoxor.w", "amoand.w", "amoor.w", "amomin.w", "amomax.w", "amominu.w", "amomaxu.w"]
+    AQRL = ["", "", "", ".aq", ".rl", ".aqrl"]
+
+    def aword(self):
+        return self.r.randrange(0, BUF_WORDS * 4, 4)
+
+    def b_amo(self):
+        """A-extension traffic. An LR is always closed by an SC in the same block, and nothing that
+        can trap sits between them, so the reservation is clear at the end of every block (the core
+        clears it on a trap and Spike does not; the generator avoids depending on that)."""
+        for _ in range(self.r.randint(2, 5)):
+            k = self.r.random()
+            p = self.reg()
+            self.e(f"addi {p}, x8, {self.aword()}")
+            if k < 0.45:                                       # an AMO, register forms and neighbours
+                op = self.r.choice(self.AMO_OPS) + self.r.choice(self.AQRL)
+                rd = self.r.choice([self.reg(), self.reg(), "x0", p])
+                rs2 = self.r.choice([self.reg(), rd if rd != "x0" else self.reg(), p])
+                f = self.r.random()
+                if f < 0.25:
+                    self.e(f"sw {self.reg()}, {self.aword()}(x8)")          # store, maybe to the same word, just before
+                elif f < 0.4:
+                    self.e(f"lw {self.regx(p)}, {self.aword()}(x8)")        # a load whose result a later instruction may use
+                self.e(f"{op} {rd}, {rs2}, ({p})")
+                g = self.r.random()
+                if rd == p:
+                    pass                                                    # p now holds the old data, not an address
+                elif g < 0.35:
+                    self.e(f"add {self.reg()}, {rd}, {self.reg()}")         # dependent use right after
+                elif g < 0.5:
+                    self.e(f"lw {self.reg()}, 0({p})")                      # load of the word just written
+                elif g < 0.6:
+                    self.e(f"sw {rd}, {self.aword()}(x8)")                  # result as store data
+                elif g < 0.7:
+                    self.e("c.nop")                                         # a 16-bit instruction: the next 32-bit one straddles
+            elif k < 0.8:                                      # an LR/SC pair, with ALU work between or none
+                q = p
+                if self.r.random() < 0.3:                       # SC to another word: fails
+                    q = self.regx(p)
+                    self.e(f"addi {q}, x8, {self.aword()}")
+                keep = (p, q)                                   # the pointers must survive until the SC
+                rd, rs, rr = self.regx(*keep), self.regx(*keep), self.reg()
+                self.e(f"lr.w{self.r.choice(self.AQRL)} {rd}, ({p})")
+                if self.r.random() < 0.7:
+                    self.e(f"{self.r.choice(['add', 'xor', 'sub', 'or'])} {rs}, {rd}, {self.reg()}")
+                if self.r.random() < 0.25:
+                    self.e(f"{self.r.choice(self.AMO_OPS)} {self.regx(*keep)}, {self.reg()}, ({p})")   # an AMO in between
+                self.e(f"sc.w{self.r.choice(self.AQRL)} {rr}, {rs}, ({q})")
+                if self.r.random() < 0.5:
+                    self.e(f"add {self.reg()}, {rr}, {self.reg()}")         # use of the SC result
+            elif k < 0.9:                                      # an SC with no reservation (every LR is closed): fails
+                self.e(f"sc.w {self.reg()}, {self.reg()}, ({p})")
+            else:                                              # a misaligned A access: traps, the handler skips it
+                self.e(".option push")
+                self.e(".option norvc")
+                self.e(f"addi {p}, x8, {self.aword() + self.r.choice([1, 2, 3])}")
+                form = self.r.random()
+                if form < 0.3:
+                    self.e(f"lr.w {self.reg()}, ({p})")
+                elif form < 0.5:
+                    self.e(f"sc.w {self.reg()}, {self.reg()}, ({p})")
+                else:
+                    self.e(f"{self.r.choice(self.AMO_OPS)} {self.reg()}, {self.reg()}, ({p})")
+                self.e(".option pop")
+
     def irq_init(self):
         """Runs only if irq_ctx[8] != 0: timer and GPIO interrupt enables. Between the two labels the bench's
         scoreboard does not compare with Spike (Spike skips the block)."""
@@ -358,4 +441,4 @@ if __name__ == "__main__":
     seed = int(sys.argv[1])
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
     blocks = int(args[0]) if args else 60
-    sys.stdout.write(Gen(seed, blocks, "--irq" in sys.argv).program())
+    sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv).program())

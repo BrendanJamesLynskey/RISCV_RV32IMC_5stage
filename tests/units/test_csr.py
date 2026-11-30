@@ -9,12 +9,13 @@ from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
 from bench_util import Cover, EDGE32, M32
 
 MSTATUS, MIE, MTVEC, MSCRATCH, MEPC, MCAUSE, MTVAL, MIP = 0x300, 0x304, 0x305, 0x340, 0x341, 0x342, 0x343, 0x344
+MISA = 0x301     # read-only: MXL 32, extensions A, C, I, M
 MCYCLE, MINSTRET, MCYCLEH, MINSTRETH, MCOUNTINHIBIT = 0xB00, 0xB02, 0xB80, 0xB82, 0x320
 CYCLE, INSTRET, CYCLEH, INSTRETH, MHARTID, SEED = 0xC00, 0xC02, 0xC80, 0xC82, 0xF14, 0x015
 HPMC = [0xB03 + i for i in range(14)]; HPMCH = [0xB83 + i for i in range(14)]; HPME = [0x323 + i for i in range(14)]
 UHPMC = [0xC03 + i for i in range(14)]
 ADDRS = [MSTATUS, MIE, MTVEC, MSCRATCH, MEPC, MCAUSE, MTVAL, MIP, MCYCLE, MINSTRET, MCYCLEH, MINSTRETH, MCOUNTINHIBIT, CYCLE,
-         INSTRET, CYCLEH, INSTRETH, MHARTID, SEED, 0x7C0, 0xB0F] + HPMC + HPMCH + HPME + UHPMC
+         INSTRET, CYCLEH, INSTRETH, MHARTID, SEED, MISA, 0x7C0, 0xB0F] + HPMC + HPMCH + HPME + UHPMC
 
 
 class Model:
@@ -40,6 +41,7 @@ class Model:
         if a in (MCYCLEH, CYCLEH): return r["mcycle"] >> 32
         if a in (MINSTRETH, INSTRETH): return r["minstret"] >> 32
         if a == MHARTID: return 0
+        if a == MISA: return 0x40001105
         if a == SEED: return seed
         if a == MCOUNTINHIBIT: return r["inhibit"]
         n = a & 31
@@ -119,12 +121,12 @@ async def csr_random_against_model(dut):
     cocotb.start_soon(Clock(dut.clk, 10, "ns").start())
     cov = Cover("csr")
     cov.declare("csr", ["mstatus", "mie", "mtvec", "mscratch", "mepc", "mcause", "mtval", "mip", "mcycle", "minstret", "mcycleh",
-                        "minstreth", "mcountinhibit", "user_alias_write", "hpmcounter", "hpmcounterh", "hpmevent", "seed", "mhartid", "unknown"])
+                        "minstreth", "mcountinhibit", "user_alias_write", "hpmcounter", "hpmcounterh", "hpmevent", "seed", "mhartid", "misa", "unknown"])
     cov.declare("op", ["csrrw", "csrrs", "csrrc"])
     cov.declare("event", ["trap", "mret", "irq_pending_ext", "irq_pending_timer", "irq_both_ext_wins", "csrw_mstatus_with_mret", "csrw_mepc_with_mret",
                           "trap_and_csr_same_cycle", "inhibit_cycle", "inhibit_instret", "hpm_count", "hpm_inhibited", "hpm_event_reassign"])
     names = {MSTATUS: "mstatus", MIE: "mie", MTVEC: "mtvec", MSCRATCH: "mscratch", MEPC: "mepc", MCAUSE: "mcause", MTVAL: "mtval", MIP: "mip",
-             MCYCLE: "mcycle", MINSTRET: "minstret", MCYCLEH: "mcycleh", MINSTRETH: "minstreth", MCOUNTINHIBIT: "mcountinhibit", MHARTID: "mhartid", SEED: "seed"}
+             MCYCLE: "mcycle", MINSTRET: "minstret", MCYCLEH: "mcycleh", MINSTRETH: "minstreth", MCOUNTINHIBIT: "mcountinhibit", MHARTID: "mhartid", SEED: "seed", MISA: "misa"}
     m = Model()
     dut.rst_n.value = 0
     for s in ("csr_en", "csr_addr", "csr_op", "csr_wdata", "trap_enter", "trap_cause", "trap_val", "trap_pc", "mret", "ext_irq", "timer_irq",
@@ -134,7 +136,7 @@ async def csr_random_against_model(dut):
     await FallingEdge(dut.clk)
     dut.rst_n.value = 1
     rnd = random.Random(61)
-    hot = [MSTATUS, MIE, MTVEC, MSCRATCH, MEPC, MCAUSE, MTVAL, MIP, MCOUNTINHIBIT, MCYCLE, MINSTRETH, HPME[0], HPME[5], HPMC[0], HPMC[5], HPMCH[3], MCYCLEH, CYCLE, SEED]
+    hot = [MSTATUS, MIE, MTVEC, MSCRATCH, MEPC, MCAUSE, MTVAL, MIP, MCOUNTINHIBIT, MCYCLE, MINSTRETH, HPME[0], HPME[5], HPMC[0], HPMC[5], HPMCH[3], MCYCLEH, CYCLE, SEED, MISA]
     for cyc in range(30000):
         i = rand_inputs(rnd, hot)
         if cyc % 997 == 0: i["en"], i["addr"], i["op"], i["wdata"] = 1, MCOUNTINHIBIT, 1, 0      # let the counters run now and then

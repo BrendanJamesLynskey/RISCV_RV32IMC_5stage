@@ -1,0 +1,138 @@
+# Board soak: randomised programs on the Nexys A7, checked against Spike
+
+A soak runs thousands of constrained-random programs on the real core, on the board, for hours or days, and
+compares each program's result with Spike's. It needs no new bitstream per program: a loader in the boot ROM takes
+each program over the UART. (The `updatemem` route does not work, `doc/board_bringup.md`, so before this every
+program cost an 11-minute build.)
+
+## The pieces
+
+| Piece | Where | What it does |
+|---|---|---|
+| Loader ROM | `board/soak/rom/` (`soak_crt.S`, `soak_rom.c`, `link_rom.ld`), `board/soak/build_rom.sh` | First 16 KB of the SRAM image (4.8 KB used). Receives a program, runs it, reports. |
+| Board configuration | `rtl/board/nexys_a7_top.v` parameters `SOAK_BREAK_RESET`, `DASH_EN` | Both default off/on as before: every other build is unchanged. `SOAK_BREAK_RESET=1` lets the host reset the SoC with a serial BREAK. `DASH_EN=0` leaves the dashboard out (the simulations only). |
+| Program generator | `board/soak/gen_soak.py` (blocks from `tests/random/gen_random.py`) | One seed gives one program, in one of seven configurations. |
+| Host | `board/soak/soak.py` | The loop, Spike, the comparison, the JSONL log, the summary. `--sim` runs it on the board top level in Icarus. |
+| Replay | `board/soak/replay.sh`, `replay.py` | Rebuilds a logged program and runs it again in simulation. |
+| Simulation | `board/soak/tb_soak.v`, `sim_soak.sh` | The board top level with the host on the UART (files, as `fpga/kem`). |
+| Stress firmware | `board/soak/kem_kat.c` (`soak.py --kem N`) | The ML-KEM-512 known-answer test under interrupts, self-checking. |
+
+## Switches
+
+SW14 up: the ROM waits for programs over the UART (**the soak**). SW14 down: the ROM prints one line and idles.
+SW15 stays the banner switch (`doc/board_bringup.md`). The ROM reads SW14 once, at reset: change it, then press
+CPU_RESET.
+
+## The loader protocol
+
+The frames of `fpga/kem` (`0xC3 | type | len u16 | payload | CRC-16`, `host.py`'s `crc16` and `frame` are reused).
+Strictly lock-step: the ROM has one byte of receive buffer.
+
+| Request | Reply | |
+|---|---|---|
+| `0x00` PING | `0x80` HELLO | `'S'`, version, ROM hash ok, SW14, SRAM KB. The ROM also sends one at reset. |
+| `0x10` LOAD addr, bytes (up to 1 KB) | `0x90` ACK | Writes the SRAM at 0x8000_4000 to 0x8002_0000. |
+| `0x11` RUN entry, exception handler, signature address, signature words, interrupt seed, interrupt minimum, interrupt mask, cycle budget | `0x91` RESULT | FENCE.I, then jumps to the entry. |
+| `0x12` PEEK, `0x13` LED, `0x14` BAUD | | Debug read, set LEDs and display, switch the UART divisor. |
+
+RESULT: status (0 done, 1 hang, 2 trap inside the ROM), whether the ROM's own text still hashes as at boot, cycles,
+instructions retired, interrupts taken, the signature hash, the pc at a hang, 14 event-counter deltas (below) and the
+signature words themselves. Bad CRC, unknown type, bad length and out-of-range addresses are NAKs.
+
+The bitstream's UART runs at 115200 baud. `soak.py` then sends BAUD and moves both ends to 921600 (divisor 53,
+0.5 % error: inside the tolerance of 8N1); after a reset it starts again at 115200. `--baud 0` stays at 115200.
+
+## A program
+
+`gen_soak.py` writes a program that runs at 0x8000_4000 (the ROM is below it, so the link addresses, and with them
+every `auipc` result, are the same in Spike and on the board):
+
+1. every register x1..x31 except the buffer base x8 gets a corner value;
+2. `blocks` random blocks (arithmetic, dependent chains, loads and stores of every width, branches, compressed
+   instructions, CSR accesses to `mscratch`, ecall/ebreak/misaligned/illegal traps that its own handler skips) run
+   `reps` times over (outer loop on x27: the run is long enough for interrupts to land, the upload stays small);
+3. interrupts off; x1..x31 and `mscratch` are stored after the 64-word data buffer;
+4. `j ROM_DONE`.
+
+The signature is those 96 words (the 64 buffer words and 32 registers). The ROM hashes them (`sig_hash`) and sends
+the words too, so a mismatch names the register. Spike runs the same program with a stub in place of the ROM that
+prints the 96 words through its host interface (`board/soak/stub_spike.S`).
+
+Configurations (`gen_soak.CONFIGS`, chosen by seed): `mixed`, `alu`, `mem`, `branch`, `div` (multiply and divide
+heavy), `rvc` (compressed heavy), `csr` (CSR and traps). The A extension block exists only on the `a-extension`
+branch (PR #60); `gen_soak` adds an `amo` configuration when the generator has `b_amo`, and not before.
+
+## Interrupts that the architecture cannot see
+
+The machine timer fires at pseudo-random intervals: xorshift32 seeded by `irq_seed`, period
+`irq_min + (state & irq_mask)` cycles, the seed derived from the program's seed and logged (`irq_seed`, `irq_min`,
+`irq_mask`). About 70 % of programs run with interrupts (`--irq-fraction`).
+
+* mtvec points into the ROM. An exception (the generator's trap blocks) goes straight on to the program's handler
+  through a `j` that the ROM patched at RUN (a jump needs no register). An interrupt saves **every register** in
+  scratch RAM, runs the C handler on its own stack, restores the registers, `mepc`, `mcause` and `mtval`, and `mret`s.
+  `mscratch` and `mstatus` are not touched. The interrupt count lives in the ROM's scratch, outside the signature.
+* The scratch (0x400..0x7FF) is reached only through the low alias of the SRAM (`sw x5, 0x400(x0)`, no register
+  needed to form the address), and the ROM never uses the 0x8000_04xx name of the same words: the data cache is
+  write-through and tagged by full address, so one name per word keeps it coherent.
+* So the signature must equal Spike's, which takes no interrupts.
+
+## Watchdog and reset
+
+With no interrupt seed the timer fires once, at the cycle budget; with a seed, the same handler checks the budget at
+every interrupt. Past it, the ROM sends a HANG RESULT with the pc and returns to the loader. If the core is
+wedged so that no interrupt is taken, the host times out and sends a serial BREAK: the soak build resets the SoC when
+the receive line stays low for 2^20 clocks (21 ms). That is the only reset a program can reach without JTAG; the
+clock, the MMCM and the buttons are not touched, and the SRAM keeps its contents. If the ROM's text was damaged (a
+misbehaving core could scribble on it), `rom_ok` in RESULT says so, and only a new bitstream restores it.
+
+## Coverage
+
+At the end of each program the ROM reads `mhpmcounter3..16` (events 1..14 of `doc/performance_counters.md`) and
+reports the difference from the start: load-use, multiply-use and CSR-use bubbles, multiply/divide busy,
+mispredict flush, trap/MRET/FENCE.I cycles, I- and D-cache miss cycles, straddles, other, retired and mispredicted
+conditional branches, I- and D-cache stalls begun. `soak.py` sums them and prints them per 1000 instructions in the
+summary, with the interrupts taken, so a soak says what it exercised. The numbers include the ROM's own few hundred
+cycles of start and end and the interrupt handlers, and are not compared with Spike (Spike reads the counters as 0).
+
+## What a pass checks, and what it cannot
+
+Checks: the architectural result of the whole program (all 31 registers, `mscratch` and the stored data) on the real
+FPGA build, over minutes of continuous running; the pipeline under cache misses, mispredicts and forwarding
+patterns that the generator reaches; the trap path; and that a timer interrupt at any point leaves no trace.
+
+Cannot catch:
+
+* **A bug shared with Spike.** The expected value is Spike's: if the core and Spike agree on a wrong reading of the
+  specification, the soak passes. (The ISA tests, riscv-formal and the lockstep runs share the limit.)
+* **Deliberate differences from Spike.** Spike has no timer and counts one cycle per instruction, so counters are not
+  compared, and a program that reads `mcycle` or the timer could not be in the signature (the generator never does).
+  The core does not implement everything Spike does (no user mode, no `time`); the generator avoids what differs.
+* **Anything outside the generator.** Only RV32IMC and Zicsr, machine mode, loads and stores to one 256-byte buffer
+  (the generator does not exercise the peripherals, wide address ranges, or instruction fetch from other pages), and the
+  arithmetic extensions (Xbrvdsp, Zk) are not in it.
+* **What the signature does not show.** Only the final registers, `mscratch` and the buffer: a wrong value that is
+  overwritten before the end is invisible (the lockstep run in `replay.sh` catches those, in simulation).
+* **Build-specific timing** is covered in the sense that a timing failure in this bitstream shows up as a wrong
+  result, but only while the board is at the temperature and voltage of the run. Nothing here is a margin test, and a
+  different bitstream (different placement) is a different experiment.
+* **The loader's own correctness** is part of what is tested (a corrupt upload is caught by the CRC, and the ROM
+  hash is checked at every result), but a failure there is reported as a mismatch of the program that exposed it.
+* **Dashboard**: the simulations leave it out (`DASH_EN=0`); the bitstream keeps it, and it does not touch the core.
+
+## Replay
+
+`board/soak/replay.sh <log line | record.jsonl | soak_fail/seedN>` rebuilds the program from seed and generator
+configuration, then (1) runs Spike, (2) runs the program on the bare core (`tests/isa/tb_isa.v`, no ROM, no
+interrupts) in lockstep with Spike, instruction by instruction, (3) runs it on the board top level through the
+loader with the logged interrupt seed. A failure's directory holds the assembly, the ELFs, both signatures and the log line.
+
+## Running it
+
+Build and run in simulation (Icarus; only while `uptime` shows a load under 6):
+
+    board/soak/sim_soak.sh
+    board/soak/soak.py --sim --count 12 --log /tmp/sim.jsonl
+
+Bitstream: `board/soak/vivado_soak.sh` (one full Vivado run; take a heavy slot first) writes `build/soak/nexys_a7.bit`.
+On the board (the main session's steps): see the report that came with the pull request, and `board/soak/soak.py --help`.

@@ -36,7 +36,12 @@
     <div class="stat"><div class="n">{{fact:pwr}}</div><div class="l">Vectorless power at 100 MHz (default toggle rates): good for comparing builds, not a program's power.</div></div>
     <div class="stat"><div class="n">{{fact:isa}} tests</div><div class="l">ISA tests compared instruction by instruction with Spike in CI, on every push.</div></div>
   </div>
-  <p><span class="badge">IN PROGRESS</span> Board run on a Nexys A7-100T with CoreMark and cycle counts matched to simulation; a faster clock (the two-stage fetch is merged and did not move it; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core. No board number is shown until it is measured.</p>
+  <figure class="board-photo">
+    <img src="img/board_nexys_a7.jpg" srcset="img/board_nexys_a7_800.jpg 800w, img/board_nexys_a7.jpg 1600w" sizes="(max-width: 900px) 100vw, 860px" width="1600" height="1200" decoding="async" alt="The Nexys A7-100T board running BRV32P: the seven-segment display reads brU32P, the two RGB LEDs are green, and the DONE LED and eight user LEDs are lit.">
+    <figcaption>BRV32P on a Nexys A7-100T (AMD Artix-7 XC7A100T), photographed on 30 Nov 2026. The secure-boot ROM has verified the application and started it (the two green RGB LEDs). Switch 15 puts the core's name, BRV32P, on the display; it reads <code>brU32P</code> because a seven-segment digit cannot draw a capital B, R or V.</figcaption>
+  </figure>
+  <p><span class="badge">MEASURED ON THE BOARD</span> At 50 MHz on this board (30 Nov 2026): the bring-up benchmarks and ML-KEM-512 KeyGen, Encaps and Decaps take exactly the cycles the simulation of the same build predicts, and secure boot refuses an image with one byte changed. Details in <a href="{{repo}}/blob/main/doc/board_bringup.md">doc/board_bringup.md</a> and <a href="{{repo}}/blob/main/doc/kem_demo.md">doc/kem_demo.md</a>.</p>
+  <p><span class="badge">IN PROGRESS</span> CoreMark on the board; a faster clock (the two-stage fetch is merged and did not move it; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core.</p>
 </div></section>
 
 <section id="spec" class="keysec"><div class="wrap">

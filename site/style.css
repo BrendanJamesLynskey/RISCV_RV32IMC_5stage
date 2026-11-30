@@ -185,3 +185,8 @@ details.dr details{background:var(--bg)}
 .dr-ctl{display:flex;gap:8px;margin:14px 0 0}
 .dr-ctl button{font-size:14px}
 @media print{.dr-ctl{display:none}}
+
+/* Board photo in the hero */
+.board-photo{margin:20px 0 8px}
+.board-photo img{display:block;width:100%;max-width:860px;height:auto;border:1px solid var(--line);border-radius:8px}
+.board-photo figcaption{max-width:860px;margin-top:8px;font-size:.9rem;color:var(--mut)}

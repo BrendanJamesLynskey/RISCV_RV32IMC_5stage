@@ -70,6 +70,7 @@ class SoakGen(G.Gen):
             o.append("        .section .text.init")
             o.append("        .globl _start")
             o.append("_start:")
+            self.e("csrw mscratch, x0")                 # CSR state persists between programs: start from the reset value
             self.e("la x8, rnd_buf")
             for x in range(1, 32):
                 if x != 8:

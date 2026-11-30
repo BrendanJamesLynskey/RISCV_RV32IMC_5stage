@@ -32,8 +32,8 @@ module tb_soak;
     .UART_TXD_IN(uart_rx & ~brk_hold), .UART_RXD_OUT(uart_tx));
 
   // the UART's bit time follows the divisor the ROM sets (T_BAUD): read it from the peripheral
-  integer bitns;
-  always @(*) bitns = (dut.u_soc.u_uart.clk_div + 1) * 20;
+  integer bitns = (`DIV + 1) * 20;
+  always @(dut.u_soc.u_uart.clk_div) if (^dut.u_soc.u_uart.clk_div !== 1'bx) bitns = (dut.u_soc.u_uart.clk_div + 1) * 20;
   integer ntx = 0, pos = 0, ftx, frx, c, k, kr, fbk;
   reg [7:0] b;
   reg [1023:0] rxname, txname, brkname;
@@ -83,6 +83,12 @@ module tb_soak;
     end
   end
 
+`ifdef DBG
+  integer npc = 0;
+  always @(posedge dut.u_soc.clk) if (dut.u_soc.u_core.valid_wb && npc < `DBG) begin
+    $display("pc %h", dut.u_soc.u_core.pc_wb); npc = npc + 1; end
+  always @(dut.u_soc.gpio_out) $display("[tb] t=%0t gpio_out=%h", $time, dut.u_soc.gpio_out);
+`endif
   integer maxcyc;
   initial begin
     if (!$value$plusargs("maxcycles=%d", maxcyc)) maxcyc = 400000000;

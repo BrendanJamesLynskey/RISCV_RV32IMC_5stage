@@ -149,6 +149,10 @@ both change the netlist. What was simulated, what the LEDs, display and UART sho
 in `doc/secure_boot.md` ("On the Nexys A7 board"). Load with `vivado -mode batch -source board/program_sram.tcl
 -tclargs build/secboot_good/nexys_a7.bit` (no flash writes), press CPU_RESET to run the ROM again. Board result: pending.
 
+Vivado 2025.2 (30 Nov 2026, one thread, about 15 minutes each, same RTL and the same `FUSE_HASH`; only the SRAM image differs):
+timing met in both (WNS +0.349 ns, WHS +0.049 ns, no failing endpoints), 14,895 LUTs (23.5 %), 34 block-RAM tiles (25.2 %).
+Bitstreams: `build/secboot_good/nexys_a7.bit`, `build/secboot_tampered/nexys_a7.bit` (3.8 MB each; `build/` is not committed).
+
 ### Banner mode (for the photo)
 
 SW15 up: all eight 7-segment digits show the static banner ` brU32P ` (V is drawn as U), each digit refreshed at

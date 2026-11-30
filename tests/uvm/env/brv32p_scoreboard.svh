@@ -211,7 +211,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
         open_obs.prev_cls = (prev != null) ? prev.cls : IC_ALU;
         open_obs.nested = (stack.size() > 0);
         open_obs.after_mret = (prev != null && prev.cls == IC_MRET);
-        open_obs.other_pending = (tk.line == CAUSE_EXT) ? 0 : ext_pending_at(tk.cycle, 4, 1);
+        open_obs.other_pending = tk.other_line;
         open_obs.mepc_half = cx.mepc[1];
         open_obs.bursty = (since_ret < 40);
         if (stack.size() > n_nested_max) n_nested_max = stack.size();

@@ -32,6 +32,7 @@ class irq_event extends uvm_object;
   longint unsigned cycle;
   icause_e line;
   bit      meie;       // TAKE: mie[11] at that moment
+  bit      other_line; // TAKE: the other source's line was also asserted and enabled
   function new(string name = "irq_event"); super.new(name); endfunction
 endclass
 
@@ -102,7 +103,7 @@ class irq_obs extends uvm_object;
   bit      resume_valid;     // 0: another interrupt came first
   bit      nested;           // taken inside another handler
   bit      after_mret;       // taken right after an mret (a pending request waiting for MIE)
-  bit      other_pending;    // the other source was also asserted
+  bit      other_pending;    // the other source's line was also asserted (and enabled) when it was taken
   bit      mepc_half;        // the return address is not word aligned
   bit      bursty;           // less than 40 retired instructions since the previous interrupt returned
   function new(string name = "irq_obs"); super.new(name); endfunction

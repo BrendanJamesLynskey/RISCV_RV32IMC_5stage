@@ -31,7 +31,7 @@ class brv32p_cov extends uvm_component;
   endfunction
   // classes the interrupt cross leaves out: an interrupt cannot follow a trap or sit before the pass sequence's fence
   static function bit prev_valid(iclass_e c);  return !(c inside {IC_TRAP, IC_FENCE}); endfunction
-  static function bit res_valid(iclass_e c);   return !(c inside {IC_FENCE}); endfunction
+  static function bit res_valid(iclass_e c);   return !(c inside {IC_FENCE, IC_MRET}); endfunction   // an mret runs with interrupts off
 
   covergroup cg_instr;
     option.per_instance = 1;
@@ -45,7 +45,7 @@ class brv32p_cov extends uvm_component;
   covergroup cg_irq_res;
     option.per_instance = 1;
     cp_cause: coverpoint s_cause;
-    cp_res:   coverpoint s_res  { ignore_bins none = {IC_FENCE}; }
+    cp_res:   coverpoint s_res  { ignore_bins none = {IC_FENCE, IC_MRET}; }
     x_cause_res:  cross cp_cause, cp_res;
   endgroup
 

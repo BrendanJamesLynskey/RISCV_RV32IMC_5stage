@@ -1,0 +1,19 @@
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(18601) @ 0: reporter [UVM/RELNOTES] 
+----------------------------------------------------------------
+----------------------------------------------------------------
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(18648) @ 0: reporter [NO_DPI_TSTNAME] UVM_NO_DPI defined--getting UVM_TESTNAME directly, without DPI
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(20867) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(131) @ 0: uvm_test_top.env.sb [SB] reference: 1391 Spike records from /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.ref; tohost=80002000 mtvec=800011b0 init=[80000048,80000080) ctx=80002050
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_seqs.svh(80) @ 0: reporter@@vs [VSEQ] plan: kind=PLAN_NONE nested=1/1 periods=13 x 427..948 ext=15 react=0 gap<=1764 wait_profile=2
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_agents.svh(210) @ 1000: uvm_test_top.env.prog.drv [PROG] loaded /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/build/progs/p5.hex; irq 0 mie=000 nested=1 periods=0
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(19968) @ 274145000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_cov.svh(127) @ 274145000: uvm_test_top.env.cov [COV] mirrored bins hit 40 of 123; covergroups: instr 87.0% irq 0.0% irq_resume 0.0% mem 25.0%
+UVM_INFO /home/brendan/Claude_sandbox/_wt_v4/tests/uvm/env/brv32p_scoreboard.svh(357) @ 274145000: uvm_test_top.env.sb [SB_SUMMARY] program=1400 compared_with_spike=1391 init=0 handler=0 traps=9 timer_irqs=0 ext_irqs=0 nested=0 max_depth=1 loads=117 stores=85 scoreboard_errors=0 finished=1
+UVM_INFO /opt/Xilinx//2025.2/Vivado/data/system_verilog/uvm_1.2/xlnx_uvm_package.sv(13673) @ 274145000: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+** Report counts by severity
+UVM_INFO :   10
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

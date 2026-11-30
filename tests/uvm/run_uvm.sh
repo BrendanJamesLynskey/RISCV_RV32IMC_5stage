@@ -21,7 +21,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 XSIM_BIN="${XSIM_BIN:-/opt/Xilinx/2025.2/Vivado/bin}"
 SPIKE="${SPIKE:-$HOME/.local/opt/spike/bin/spike}"
 CROSS="${CROSS:-riscv64-unknown-elf-}"
-SEEDS="1 2 3 4 5 6"
+SEEDS="1 2 3 4 5 6 7 8"
 TESTS="t_plain t_waits t_irq_timer t_irq_ext t_irq_nested t_irq_storm t_irq_rand"
 BLOCKS=150
 OUT="$HERE/build"
@@ -41,6 +41,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 mkdir -p "$OUT/progs" "$OUT/runs"
+rm -f "$OUT"/runs/*      # xsim keeps a .backup.log of every log it overwrites; old runs would be recorded
 export PATH="$XSIM_BIN:$PATH"
 MARCH=rv32imc_zicsr_zifencei
 

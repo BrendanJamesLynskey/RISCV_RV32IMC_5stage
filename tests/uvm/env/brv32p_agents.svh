@@ -113,6 +113,7 @@ class irq_monitor extends uvm_monitor;
       if (vif.rst_n && vif.cb.irq_take === 1'b1) begin
         ev = irq_event::type_id::create("ev");
         ev.kind = irq_event::TAKE; ev.cycle = cycle; ev.meie = vif.cb.mie_meie;
+        ev.other_line = (ev.line == CAUSE_EXT) ? (vif.cb.core_timer_irq === 1'b1 && vif.cb.mie_mtie === 1'b1) : (vif.cb.core_ext_irq === 1'b1 && vif.cb.mie_meie === 1'b1);
         ev.line = (vif.cb.irq_code == 5'd11) ? CAUSE_EXT : CAUSE_TIMER;
         ap.write(ev);
       end

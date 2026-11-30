@@ -19,7 +19,7 @@ checked yet, with the stage that will).
 | Forwarding and hazards | `test_hazard.py`; every ISA test's pipeline-trace check; random `chain` | hazard bench: 10 forwarding, 7 stall, 4 flush bins; covtrace `fwd` 45 of 52, `stall` 28 of 33 | closed |
 | CSR file, `mcycle`, `minstret`, `mhpm*`, `mcountinhibit` | `test_csr.py` (30,000 cycles against a model); directed `csrw_mret`, `csr_counters`, `hpm`; counter replay `hpm_check.py`; random `csr` block | csr bench: 20 CSRs, 3 ops, 13 events (mret with a CSR write, trap with a CSR write, inhibit, event reassignment) | done: `mstatus.MPP` reads M (bug 5, fixed; `tests/directed/mstatus_mpp.S`) |
 | Traps and exceptions | directed `misaligned`, `csrw_mret`; random `trap` blocks (ecall, ebreak, misaligned, illegal); riscv-formal `causal`, `liveness` | covtrace `trap` 6 of 7 | closed |
-| Interrupts: timer, external, nested | directed `timer_irq`, `dsp_irq` (self-checking: Spike has no timer); FreeRTOS tick on RTL and model | none for external or nested | **open**: the interrupt agent of V4 (SV UVM) |
+| Interrupts: timer, external, nested | directed `timer_irq`, `dsp_irq` (self-checking: Spike has no timer); FreeRTOS tick on RTL and model | UVM bench (V4): timer, external, nested bins in `brv32p_cov` | done in the UVM bench (local, xsim): 1,164 interrupts (677 timer, 487 external, 59 nested) checked against Spike; not in CI ([04-uvm.md](04-uvm.md)) |
 | Data cache | pyuvm environment (section 3 of `03-cocotb-pyuvm.md`); SVA proof of one tracked word against flat memory (bounded); directed `periph_uncached`; cache sweeps | 56 bins: hit, miss, eviction (under hold, slow memory, back to back), uncached, bypass, LRU | closed (REQ-MEM-3) |
 | Instruction cache | directed `fence_i_warm`, `fence_i_fill`; ISA tests (every fetch goes through it) | covtrace `cache`: instruction-cache misses | partial: no proof, no environment of its own |
 | AXI fabric | SVA proof, unbounded (`abc pdr`); the AXI monitor of the pyuvm environment (no X on VALID, AW with W, one read open) | none | closed |
@@ -36,7 +36,7 @@ checked yet, with the stage that will).
 | V1 | riscv-formal on the retire stream (76 checks), SVA proofs of the fabric and the D-cache | [01-formal.md](01-formal.md) |
 | V2 | random programs in lockstep with Spike (40 per pull request, 300 nightly), coverage from the pipeline traces | [02-random-and-coverage.md](02-random-and-coverage.md) |
 | V3 | six unit benches with models and bins, the D-cache pyuvm environment, mutation testing, cache events in the trace, the nightly page | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md) |
-| V4 | SystemVerilog UVM in xsim: the interrupt agent, a per-retirement Spike comparison, the same cache environment in SV | stage V4 (local only: xsim needs Vivado) |
+| V4 | SystemVerilog UVM in xsim: the interrupt agent, a per-retirement Spike comparison, the same cache environment in SV | [04-uvm.md](04-uvm.md) (local only: xsim needs Vivado) |
 
 ## 3. Sign-off
 
@@ -54,6 +54,7 @@ A stage is signed off when every row's threshold is met; a row that is not is a 
 | V3 | mutation check | at least 90% killed per block, every survivor explained | 104 of 108 (96%); the 4 survivors are equivalent faults, explained |
 | V3 | REQ-MEM-3, eviction under load | at least 100 evictions in a run with slow memory and hold, all checked | 483 evictions in one run |
 | V3 | nightly | the nightly workflow's numbers are published | `site/data/nightly_history.json`, first scheduled run pending |
-| V4 | UVM environment, interrupt coverage | not yet | open |
+| V4 | UVM regression (8 programs x 7 tests) | 100% of runs pass, no scoreboard mismatch | 56 of 56; 72,086 instructions compared with Spike (local only) |
+| V4 | UVM mirrored coverage | every reachable bin hit, every empty bin listed | 104 of 126; the 22 empty bins listed in `tests/uvm/logs/coverage_report.md` (generator constraints): **gap** |
 
 The sign-off figures are read from the logs named in the stage's document; none is an estimate.

@@ -1,0 +1,22 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Mon Nov 30 01:30:31 2026
+| Host         : bren-ubuntu24-04 running 64-bit Ubuntu 24.04.4 LTS
+| Command      : report_exceptions -file exceptions.rpt
+| Design       : vsensor_board
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Exceptions Report
+
+Position  From                                                  Through         To                                                                              Setup           Hold            Status                           
+--------  ----------------------------------------------------  --------------  ------------------------------------------------------------------------------  --------------  --------------  ---------------------------------
+2         [get_cells -hier -filter {NAME =~ *u_dl/launch_reg}]  *               [get_cells -hier -filter {NAME =~ *u_dl/tap_q_reg[*] || NAME =~ *u_dl/lq_reg}]  max_dpo=8       -               
+3         [get_cells -hier -filter {NAME =~ *u_dl/launch_reg}]  *               [get_cells -hier -filter {NAME =~ *u_dl/tap_q_reg[*] || NAME =~ *u_dl/lq_reg}]  -               false           
+4         *                                                     *               [get_cells -hier -filter {NAME =~ *u_ro/s1_reg}]                                false           false           
+5         [get_ports {SW0 BTNC CPU_RESETN UART_TXD_IN}]         *               *                                                                               false           false           
+6         *                                                     *               [get_ports {{LED[*]} UART_RXD_OUT TRIG STEP}]                                   false           false           Partially overridden path by FP 5
+

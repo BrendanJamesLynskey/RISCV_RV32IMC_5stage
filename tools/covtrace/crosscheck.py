@@ -9,6 +9,7 @@ Runs covtrace --json, then recounts from the same files in Python, with no share
   - every stall and flush cell: cycles with both the cause and the stage signal high;
   - every trap cell: trap_enter cycles by cause;
   - the value bins sum to the pipe trace's data write-backs (rd_we set, jump link writes left out);
+  - every cache cell (when the trace carries the cache-event fields): hit, miss, evict, uncached by load/store, and icache misses;
   - tests/bench/cpi_breakdown.py's retired count, when --cpi is given a path to it (single trace).
 Exits 1 on any difference.
 """
@@ -21,6 +22,7 @@ COLS = ("cycle pc_if fetch_valid straddle imem_stall pred_taken valid_id pc_id r
         "fwd_rs1 fwd_rs2 valid_mem pc_mem raw_mem rd_mem dmem_rd dmem_wr dmem_stall valid_wb pc_wb raw_wb rd_we rd_wb rd_data "
         "stall_if stall_id stall_ex flush_id flush_ex flush_mem mem_stall load_use muldiv_busy mispredict trap_enter exc_mem "
         "irq_take mret fencei trap_cause mul_use csr_use").split()
+CACHE_COLS = "fetch_wait ic_miss dc_hit dc_miss dc_evict dc_unc dc_store".split()
 STALL = ["imem_stall", "load_use", "mul_use", "csr_use", "muldiv_busy", "mem_stall"]
 FLUSH = ["mispredict", "trap_enter", "mret", "fencei", "irq_take"]
 TRAPS = {2: "illegal_instruction", 3: "breakpoint", 4: "load_misaligned", 6: "store_misaligned", 11: "ecall_m",
@@ -45,6 +47,16 @@ def recount(pipe, trace):
         if len(t) < len(COLS):
             continue
         r = dict(zip(COLS, t))
+        if len(t) >= len(COLS) + len(CACHE_COLS):      # a trace with cache events (fetch_wait precedes them)
+            r.update(zip(CACHE_COLS, t[len(COLS):]))
+            c = {k: int(r[k]) for k in CACHE_COLS}
+            acc = "store" if c["dc_store"] else "load"
+            n["cache_lines"] += 1
+            n[f"cache hit x {acc}"] += c["dc_hit"]
+            n[f"cache uncached x {acc}"] += c["dc_unc"]
+            n[f"cache {'evict' if c['dc_evict'] else 'miss'} x {acc}"] += c["dc_miss"]
+            n["cache icache miss"] += c["ic_miss"]
+
         v = {k: int(r[k]) for k in COLS if k not in ("pc_if", "pc_id", "raw_id", "pc_ex", "raw_ex", "pc_mem", "raw_mem",
                                                        "pc_wb", "raw_wb", "rd_data", "trap_cause")}
         n["cycles"] += 1
@@ -88,6 +100,10 @@ def main():
             got["stall " + k] = v
         for k, v in c["sets"]["trap"].items():
             got["trap " + k] = v
+        if n["cache_lines"]:
+            got["cache_lines"] = n["cache_lines"]
+            for k, v in c["sets"]["cache"].items():
+                got["cache " + k] = v
         want = {k: v for k, v in n.items() if k != "trace_lines"}
         for k in set(want) | set(got):
             if want.get(k, 0) != got.get(k, 0):

@@ -1,20 +1,22 @@
 | bin set | directed | isa | random | all |
 |---|---|---|---|---|
-| branch | 8/12 | 11/12 | 10/12 | 11/12 (91.7%) |
-| fwd | 31/52 | 40/52 | 39/52 | 45/52 (86.5%) |
+| branch | 9/12 | 11/12 | 10/12 | 11/12 (91.7%) |
+| cache | 9/9 | 5/9 | 5/9 | 9/9 (100.0%) |
+| fwd | 33/52 | 40/52 | 39/52 | 45/52 (86.5%) |
 | stall | 23/33 | 17/33 | 22/33 | 28/33 (84.8%) |
-| trap | 4/7 | 0/7 | 5/7 | 6/7 (85.7%) |
-| value | 23/54 | 36/54 | 49/54 | 50/54 (92.6%) |
-| cache hit/miss/evict x access | no data | no data |
+| trap | 5/7 | 0/7 | 5/7 | 6/7 (85.7%) |
+| value | 24/54 | 36/54 | 49/54 | 50/54 (92.6%) |
 
-directed: 171179 cycles, 129199 retired
+directed: 390367 cycles, 250535 retired
 
-isa: 107480 cycles, 28295 retired
+isa: 109523 cycles, 28295 retired
 
-random: 137897 cycles, 23870 retired
+random: 139135 cycles, 23870 retired
 
 empty cells in branch (1):
   c.jalr x predicted
+
+empty cells in cache (0):
 
 empty cells in fwd (7):
   ex_mem.rs2 x c.branch

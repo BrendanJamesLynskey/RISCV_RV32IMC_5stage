@@ -56,3 +56,25 @@ fn merge_adds() {
     a.merge(&b);
     assert_eq!(a.sets["value"]["alu x one"], 2);
 }
+
+fn cache_line(fields: &str) -> String {
+    // 47 fields of the original model, fetch_wait, then ic_miss dc_hit dc_miss dc_evict dc_unc dc_store
+    format!("{} 0 {fields}", ["0"; 47].join(" "))
+}
+
+#[test]
+fn cache_cells_need_the_cache_fields() {
+    let mut c = Cov::new();
+    assert!(c.line(&cache_line("0 1 0 0 0 0"))); // load hit
+    assert!(c.line(&cache_line("0 1 0 0 0 1"))); // store hit
+    assert!(c.line(&cache_line("0 0 1 0 0 0"))); // load miss
+    assert!(c.line(&cache_line("0 0 1 1 0 1"))); // store miss that evicts
+    assert!(c.line(&cache_line("0 0 0 0 1 0"))); // uncached load
+    assert!(c.line(&cache_line("1 0 0 0 0 0"))); // instruction-cache miss
+    assert_eq!(c.cache_lines, 6);
+    assert_eq!(c.closure("cache"), (6, 9));
+    // an older trace line (no cache fields) leaves the set at "no data"
+    let mut o = Cov::new();
+    assert!(o.line(&["0"; 48].join(" ")));
+    assert_eq!(o.cache_lines, 0);
+}

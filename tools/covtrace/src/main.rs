@@ -43,18 +43,21 @@ fn main() {
             .values()
             .map(|c| {
                 let (h, n) = c.closure(s);
-                format!("{h}/{n}")
+                if *s == "cache" && c.cache_lines == 0 { "no data".to_string() } else { format!("{h}/{n}") }
             })
             .collect();
         let (h, n) = all.closure(s);
-        println!("| {s} | {} | {h}/{n} ({:.1}%) |", cells.join(" | "), 100.0 * h as f64 / n as f64);
+        if *s == "cache" && all.cache_lines == 0 {
+            println!("| {s} | {} | no data |", cells.join(" | "));
+        } else {
+            println!("| {s} | {} | {h}/{n} ({:.1}%) |", cells.join(" | "), 100.0 * h as f64 / n as f64);
+        }
     }
-    println!("| cache hit/miss/evict x access | no data | no data |");
     for (n, c) in &srcs {
         println!("\n{n}: {} cycles, {} retired", c.cycles, c.retired);
     }
     if holes {
-        for s in &sets {
+        for s in sets.iter().filter(|s| **s != "cache" || all.cache_lines > 0) {
             let empty: Vec<&String> = all.sets[s].iter().filter(|(_, v)| **v == 0).map(|(k, _)| k).collect();
             println!("\nempty cells in {s} ({}):", empty.len());
             for k in empty {

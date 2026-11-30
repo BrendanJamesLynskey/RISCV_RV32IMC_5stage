@@ -93,6 +93,7 @@
     <details><summary>What the figure shows</summary><p>One write through the real <code>axi_interconnect.v</code> into a plain slave that is always ready on AW and W (<code>site/bugs/tb_axi_write.v</code>, Icarus Verilog). The upper panel is the fabric before commit cb56933; the slave accepts the one write six times. The lower panel is the fabric now: once. The withdrawn read address is the other half of the same fix and is described in the <a href="{{repo}}/blob/main/doc/verification/01-formal.md">V1 write-up</a>; it is not drawn here. Regenerate with <code>site/bugs.py axi</code>.</p></details>
   </article>
   </div>
+  <p class="lead">Two more, found later by the unit benches and not animated: the core expanded 1,633 reserved compressed encodings instead of raising illegal instruction, and <code>mstatus.MPP</code> read 0 where a machine-mode-only hart must read <code>0b11</code>. Spike lockstep had never executed a reserved encoding, and no test read <code>MPP</code>. Both are fixed, with <code>tests/rvc_reserved/run_rvc_reserved.sh</code>, <code>tests/directed/rvc_reserved.S</code> and <code>tests/directed/mstatus_mpp.S</code> failing on the old core, and every Spike run now uses <code>--priv=m</code> (<a href="{{repo}}/blob/main/README.md">README, Bugs found and fixed</a>).</p>
   <p class="src">Sources: <a href="{{repo}}/blob/main/README.md">README, found by formal verification and by random streams</a>; the fixes are commits cb56933 and 578da57. Each fix keeps a failing test: <code>tests/directed/csrw_mret.S</code> fails on the old core, and the formal checks fail on the old RTL.</p>
 </div></section>
 
@@ -200,6 +201,7 @@
     <li><b>Random streams</b> in lockstep with Spike, and <b>functional coverage</b> from the traces (Rust, <code>tools/covtrace</code>).</li>
     <li><b>Formal:</b> riscv-formal on the retire stream, and SVA proofs of the bus fabric, the D-cache and the secure-boot gate (sby).</li>
     <li><b>Unit and SoC benches:</b> the SoC testbench and the cocotb bench, plus the video, audio and dashboard benches.</li>
+    <li><b>Block benches with models:</b> the ALU, divider, decoder, compressed-instruction expander, hazard unit and CSR file, each against a Python model with Hypothesis stimulus and coverage bins; and a pyuvm environment around the data cache and the bus. <b>Mutation testing</b> checks that these benches can fail: {{fact:kill}} seeded faults are caught.</li>
     <li><b>Second implementation:</b> one ELF on QEMU and on the RTL.</li>
     <li><b>Constant-time cycle tests</b> for the Zkt requirement (the check that is merged: AES and syndromes through one call, two inputs).</li>
     <li><b>Board run:</b> pending. Nothing on this page is a board measurement.</li>
@@ -211,6 +213,9 @@
       <tr><td>Spike lockstep, every instruction</td><td>Each retired instruction's register write and memory access equal the reference model's, over the {{fact:isa}} ISA tests and six whole ML-KEM runs</td><td>Timing, interrupts that Spike does not model, and any program not run</td></tr>
       <tr><td>Pipeline-trace check</td><td>Every cycle, each stage holds the instruction the pipeline registers' rules say it should, and the retirement order equals the lockstep log</td><td>That the rules are the right ones; it checks the trace against the RTL, not against a specification</td></tr>
       <tr><td>Directed tests</td><td>FENCE.I on cached code, misaligned traps, interrupts, each extension against software</td><td>Combinations nobody wrote down</td></tr>
+      <tr><td>Block benches against Python models (cocotb, Hypothesis)</td><td>Each of six blocks equals its model on thousands of vectors, every one of the 49,152 compressed encodings included, and every declared coverage bin is hit</td><td>The multiplier (inline in the core, not a block of its own); that the model is right where it and the RTL share an author's understanding</td></tr>
+      <tr><td>pyuvm environment on the D-cache and the AXI fabric</td><td>Loads return what a flat memory holds under random, eviction-storm and peripheral-bypass traffic with slow memory and the core holding MEM; fills and evictions follow the LRU policy; no store is lost</td><td>The I-cache; other cache sizes than the two run (4 and 64 sets)</td></tr>
+      <tr><td>Mutation testing of the benches</td><td>{{fact:kill}} seeded faults in seven blocks make a bench fail; each survivor is explained</td><td>Faults nobody seeded</td></tr>
       <tr><td>Verilator lint, SoC testbenches</td><td>Structural cleanliness; the bus, UART, timer and GPIO behave</td><td>Anything about the core's arithmetic</td></tr>
       <tr><td>Out-of-context Vivado run</td><td>It maps, routes and meets or misses a clock</td><td>Behaviour on the board</td></tr>
       <tr><td>QEMU model (<a href="https://github.com/BrendanJamesLynskey/QEMU_BRV32P">QEMU_BRV32P</a>, GPL-2.0)</td><td>One ELF gives the same result on QEMU and the RTL</td><td>Cycle counts</td></tr>
@@ -225,6 +230,7 @@
     <li><b>Pipeline-trace check</b><span>every stage, every cycle, against the RTL's own rules</span></li>
     <li><b>QEMU model</b><span>one ELF, same result on a second implementation</span></li>
     <li><b>Random streams</b><span>40 programs of mixed hazards, traps and CSR traffic, in lockstep with Spike</span></li>
+    <li><b>Block benches, cache environment, mutants</b><span>each block against a model; the D-cache under load; the benches shown able to fail</span></li>
     <li><b>Formal proofs</b><span>the retire stream for every input to a depth; the bus fabric unbounded</span></li>
     <li class="todo"><b>Board run</b><span>cycle counts equal to simulation: in progress</span></li>
   </ol>
@@ -238,22 +244,28 @@
       <tr><td>riscv-formal on the retire stream, CI subset</td><td>{{fact:formal}} checks pass: 70 instruction checks (RV32I, M, C) and <code>reg</code>, <code>pc_fwd</code>, <code>pc_bwd</code>, <code>causal</code>, <code>unique</code>, <code>liveness</code></td><td>Depth 12 for instructions, 14 for the others, 28 for liveness. The full-depth run (20 to 40) was <b>not</b> run. Multiply and divide are stand-ins, not proved</td></tr>
       <tr><td>AXI fabric, VALID/READY and routing</td><td>Pass, {{fact:pdr}}</td><td>Unbounded (<code>abc pdr</code>); also BMC to depth 30</td></tr>
       <tr><td>D-cache against a flat memory, one tracked word</td><td>Pass</td><td>Bounded: {{fact:dcbmc}}. Depth 14 did not finish in 25 minutes. Not the I-cache</td></tr>
+      <tr><td>Block benches and the D-cache environment</td><td>34 of 34 tests pass; {{fact:unitbins}} coverage bins hit; eviction under load: {{fact:evict}}</td><td>Python models written from the specification; a 4-set cache for frequent evictions, and the shipped 64 sets</td></tr>
+      <tr><td>Mutation check</td><td>{{fact:kill}} seeded faults caught; the survivors change nothing visible at the block's pins</td><td>Faults nobody seeded</td></tr>
       <tr><td>Random streams against Spike</td><td>{{fact:randseeds}} seeds, every instruction compared</td><td>Fixed seeds: a draw, not a proof; interrupts are not driven yet</td></tr>
     </tbody>
   </table></div>
-  <p class="src">Source: <a href="{{repo}}/blob/main/doc/verification/01-formal.md">doc/verification/01-formal.md</a>, <a href="{{repo}}/blob/main/doc/verification/02-random-and-coverage.md">02-random-and-coverage.md</a>. The depth is the honest part of a bounded check: it holds for that many cycles and says nothing about the next one.</p>
+  <p class="src">Source: <a href="{{repo}}/blob/main/doc/verification/01-formal.md">doc/verification/01-formal.md</a>, <a href="{{repo}}/blob/main/doc/verification/02-random-and-coverage.md">02-random-and-coverage.md</a>, <a href="{{repo}}/blob/main/doc/verification/03-cocotb-pyuvm.md">03-cocotb-pyuvm.md</a>, with the plan and sign-off table in <a href="{{repo}}/blob/main/doc/verification/testplan.md">testplan.md</a>. The depth is the honest part of a bounded check: it holds for that many cycles and says nothing about the next one.</p>
   <h3>Coverage from the pipeline traces, with the empty cells</h3>
-  <p>Each bin set is a cross of two small enumerations (for example forwarding source and operand against consumer class). The cells counted are hit at least once, by the directed tests, the ISA suite, 40 random programs, and all together (<code>tools/covtrace</code>, read from the <code>+pipe=</code> traces). The cache row says "no data" because the trace does not carry cache events; that is a hole in the model, not in the tests. A hit cell was not necessarily checked: only lockstep checks.</p>
+  <p>Each bin set is a cross of two small enumerations (for example forwarding source and operand against consumer class). The cells counted are hit at least once, by the directed tests, the ISA suite, 40 random programs, and all together (<code>tools/covtrace</code>, read from the <code>+pipe=</code> traces). The cache row crosses hit, miss, eviction and uncached with load and store, from cache events the trace now carries. A hit cell was not necessarily checked: only lockstep checks.</p>
   <div class="tw covt" tabindex="0" role="region" aria-label="Coverage table, scrolls sideways">{{covtable}}</div>
   <p class="src">Source: <a href="{{repo}}/blob/main/tests/random/logs/coverage_tables.txt">tests/random/logs/coverage_tables.txt</a>. Some empty cells cannot be reached by design; others are the next constraint to write.</p>
+  <h3>Nightly results</h3>
+  <p>Each night a workflow runs the block benches, the cache environment at two sizes and the mutation check, and another runs a large random batch against Spike. Each keeps its numbers; this table and chart are built from them (<code>tests/regress/collect_history.py</code>, then <code>site/build.py</code>). A blank is a number that run did not produce, not a zero.</p>
+  {{nightly}}
+  <p class="src">Source: <a href="{{repo}}/blob/main/site/data/nightly_history.json">site/data/nightly_history.json</a>. The first row is a local run on the day the workflows were added; the scheduled runs extend it.</p>
   <h3>Board-side work, simulation and tool results only</h3>
   <p>The performance counters equal a replay of the pipeline trace {{fact:hpm}} at every marker, on two programs (<a href="{{repo}}/blob/main/doc/performance_counters.md">doc/performance_counters.md</a>). The board build's tool power estimate is {{fact:boardpwr}} against the 2.0 W limit, a Vivado estimate at 40 C and not a measurement. The full build with the video dashboard meets timing on both clocks (core WNS +0.572 ns at 50 MHz, pixel WNS +1.332 ns at 74.25 MHz) at a 0.411 W estimate; a first attempt had failed on a wrongly named clock constraint, not on the logic (<a href="{{repo}}/blob/main/doc/board_bringup.md">doc/board_bringup.md</a>). The audio and secure-boot demonstrations were run in simulation only.</p>
   <h3>What is not covered</h3>
   <ul>
     <li>Anything on the board: counts equal to simulation, power measured, audio heard. <span class="badge">IN PROGRESS</span></li>
-    <li>The GPIO interrupt, nested interrupts, and D-cache eviction under load (<code>REQ-INT-4</code>, <code>REQ-MEM-3</code>).</li>
+    <li>The GPIO interrupt and nested interrupts (<code>REQ-INT-4</code>).</li>
     <li>The I-cache has no proof; the D-cache proof tracks one word to a bounded depth; multiply and divide are stand-ins in the formal run; the full-depth formal run was not made.</li>
-    <li>Timing and interrupts that Spike does not model; cache events in the coverage model; Linux on the RTL, which needs an MMU the core does not have.</li>
+    <li>Timing and interrupts that Spike does not model; Linux on the RTL, which needs an MMU the core does not have.</li>
     <li>A check shows the design equals its reference. It does not show the reference, or this specification, is the right one.</li>
   </ul>
   <h3 id="traceability">Traceability: requirement, check, result, evidence</h3>

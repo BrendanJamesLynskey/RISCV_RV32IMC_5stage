@@ -14,6 +14,9 @@ on:
 env:
   SPIKE_REV: fb225a5f5e50d889305b8ef6e53c2b66d9e765f7
 
+permissions:
+  contents: write
+
 jobs:
   random:
     name: Random streams, large batch
@@ -45,6 +48,18 @@ jobs:
         run: |
           SEED0=$(( $(date +%j | sed 's/^0*//') * 1000 ))
           SPIKE="$HOME/spike/bin/spike" TAG=nightly tests/random/run_random.sh "${{ github.event.inputs.count || 300 }}" "$SEED0" 120
+      - name: Keep the night's numbers on the nightly-results branch (the site's results page reads them)
+        if: always()
+        run: |
+          python3 tests/regress/summarise.py --random tests/random/build/results.txt --out summary.json
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          D=$(date -u +%F)
+          git fetch origin nightly-results:nightly-results || git branch nightly-results $(git commit-tree "$(git hash-object -t tree /dev/null)" -m "nightly results")
+          git worktree add /tmp/nr nightly-results
+          mkdir -p /tmp/nr/history
+          cp summary.json "/tmp/nr/history/$D-random.json"
+          cd /tmp/nr && git add history && git commit -m "nightly random $D" && git push origin nightly-results || true
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4

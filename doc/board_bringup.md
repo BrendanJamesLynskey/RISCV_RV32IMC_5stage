@@ -50,8 +50,9 @@ Cycle counts: the clearing code is in its own section (`.crt_bss`, linked after 
 it where it called `main`, so every program address is the same as before and the cycles measured **between
 marks** do not change. Only the start-up before the first mark grows, by one store and three instructions per
 word of `.bss` (4 cycles a word: about 1,000 cycles for the audio firmware), so a total cycle count (the
-`RESULT PASS n cycles` line, the board's end-of-run total) is larger by that much. `tohost`/trap behaviour is
-unchanged.
+`RESULT PASS n cycles` line, the board's end-of-run total) is larger by that much. The secure-boot ROM's
+numbers (`doc/secure_boot.md`: 49,981 cycles for the 1 KB image, between marks) were re-measured and are identical.
+`tohost`/trap behaviour is unchanged.
 
 ## The bring-up ladder
 

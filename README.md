@@ -617,16 +617,10 @@ Each topic has public teaching material in the same account; this core is the wo
 
 | Topic | Material |
 |---|---|
-| ISA, privilege, extensions | [RISC-V, parts 01 to 05](https://github.com/BrendanJamesLynskey/Interview_RISC_V) |
-| Pipeline, hazards, prediction, caches | [Computer architecture](https://github.com/BrendanJamesLynskey/Interview_Computer_Architecture) |
-| Timing closure, Fmax | [FPGA design](https://github.com/BrendanJamesLynskey/Interview_FPGA) |
 | The AXI bus | [AMBA](https://github.com/BrendanJamesLynskey/AMBA), [AXI4 crossbar](https://github.com/BrendanJamesLynskey/AXI4_Crossbar) |
 | Coherence (one hart here, for contrast) | [MESI cache controller](https://github.com/BrendanJamesLynskey/Cache_Controller_MESI) |
-| Verification | [SystemVerilog](https://github.com/BrendanJamesLynskey/Interview_SystemVerilog), [software testing](https://github.com/BrendanJamesLynskey/Interview_Software_Testing) |
-| The extensions | [DSP](https://github.com/BrendanJamesLynskey/Interview_DSP), [cryptography](https://github.com/BrendanJamesLynskey/Interview_Cryptography) |
 | The same flow on another ISA | [AArch64 bare metal](https://github.com/BrendanJamesLynskey/AArch64_Bare_Metal) |
-| Software tiers, Linux later | [MMU](https://github.com/BrendanJamesLynskey/MMU), [PLIC](https://github.com/BrendanJamesLynskey/RISCV_PLIC), [SoC](https://github.com/BrendanJamesLynskey/RISCV_SoC), [embedded systems](https://github.com/BrendanJamesLynskey/Interview_Embedded_Systems) |
-| All of it | [The hub](https://github.com/BrendanJamesLynskey/Interview_Prep_Hub) |
+| Software tiers, Linux later | [MMU](https://github.com/BrendanJamesLynskey/MMU), [PLIC](https://github.com/BrendanJamesLynskey/RISCV_PLIC), [SoC](https://github.com/BrendanJamesLynskey/RISCV_SoC) |
 
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),

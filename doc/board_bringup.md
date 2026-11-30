@@ -34,6 +34,25 @@ block-RAM frames, whichever assignment is tried), so either the assignment, the 
 `.mem` format is wrong. Until a board run shows a program from `updatemem` printing the same counts as the
 simulation, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
 
+## Start-up code: `.bss` is cleared
+
+The SRAM image (`updatemem`, the simulation's `+hex`) holds only text and data, so RAM that a program does
+not write starts as whatever the block RAMs power up with, not as zero. Spike zero-fills memory, which hid
+this: the audio firmware and the KEM firmware each read a static before writing it and still agreed with
+Spike. `tests/bench/crt.S` (the start-up of every board program, bench and the audio/KEM firmware) and
+`fpga/secboot/secboot_crt.S` now clear `.bss` before `main`, between the linker-script symbols `__bss_start`
+and `__bss_end` (`link.ld`, `link_kem.ld`, `link_board.ld`, `link_rom.ld`; the RTOS demo's own `start.S` already
+did). The explicit initialisations in `fpga/kem/kem_board.c` and `fpga/audio/fw/audio_fir.c` may stay; they are
+no longer needed (checked: the audio firmware with its `hs[0]` and pad initialisations removed passes in
+lockstep with Spike).
+
+Cycle counts: the clearing code is in its own section (`.crt_bss`, linked after `.rodata`) and `_start` calls
+it where it called `main`, so every program address is the same as before and the cycles measured **between
+marks** do not change. Only the start-up before the first mark grows, by one store and three instructions per
+word of `.bss` (4 cycles a word: about 1,000 cycles for the audio firmware), so a total cycle count (the
+`RESULT PASS n cycles` line, the board's end-of-run total) is larger by that much. `tohost`/trap behaviour is
+unchanged.
+
 ## The bring-up ladder
 
 Stop at the first rung that fails.

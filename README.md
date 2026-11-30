@@ -157,7 +157,9 @@ RISCV_RV32IMC_5stage/
 │   ├── lint.sh                       # Verilator -Wall lint
 │   ├── pipeview.py                   # Pipeline trace: check, diagrams, JSON for animation
 │   └── lint_waivers.vlt              # The waived rules, each with its reason
-├── .github/workflows/ci.yml          # CI: ISA + lockstep + pipeline trace, testbenches, lint, ML-KEM-512 on the core
+├── .github/workflows/ci.yml          # CI on every push: ISA + lockstep + pipeline trace, testbenches, lint, random streams, RTOS
+├── .github/workflows/ci-mlkem.yml      # CI: ML-KEM-512 on the core and constant-time Decaps; nightly and when the RTL or tests/bench change
+├── .github/workflows/ci-formal.yml      # CI: formal subset and SVA proofs; nightly and when the RTL or tests/formal change
 ├── doc/
 │   ├── BRV32P_Design_Report.md       # Detailed micro-architecture write-up
 │   ├── pipeline_trace.md             # The pipeline trace, its checking, and real diagrams

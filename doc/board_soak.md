@@ -59,8 +59,8 @@ the words too, so a mismatch names the register. Spike runs the same program wit
 prints the 96 words through its host interface (`board/soak/stub_spike.S`).
 
 Configurations (`gen_soak.CONFIGS`, chosen by seed): `mixed`, `alu`, `mem`, `branch`, `div` (multiply and divide
-heavy), `rvc` (compressed heavy), `csr` (CSR and traps). The A extension block exists only on the `a-extension`
-branch (PR #60); `gen_soak` adds an `amo` configuration when the generator has `b_amo`, and not before.
+heavy), `rvc` (compressed heavy), `csr` (CSR and traps) and `amo` (A extension: LR/SC and AMOs; no trap blocks and no
+timer interrupts, because a trap clears the reservation on the core and not in Spike; the programs are built for `rv32imac`).
 
 ## Interrupts that the architecture cannot see
 
@@ -126,6 +126,28 @@ Cannot catch:
 configuration, then (1) runs Spike, (2) runs the program on the bare core (`tests/isa/tb_isa.v`, no ROM, no
 interrupts) in lockstep with Spike, instruction by instruction, (3) runs it on the board top level through the
 loader with the logged interrupt seed. A failure's directory holds the assembly, the ELFs, both signatures and the log line.
+
+## Found by the board soak: a stale branch prediction lost a divide
+
+First board runs (seeds 1-120, 17 mismatches, the same 17 on a second run after a fresh load) found a core bug that
+no earlier test reached, because it needs predictor state left by an earlier program.
+
+* **Symptom.** A program passed alone and failed after others (seed 78 passed alone, as 77,78, failed as 76,77,78), with
+  no interrupt, one byte of the signature wrong: `div x6, x13, x17` had not written x6, and the store of x6 stored the old value.
+* **Reproduced in simulation** (`soak.py --sim --seed0 76 --count 3 --max-reps 100000 --max-blocks 1000 --board-irq`: the
+  board's program sizes and interrupt settings; about 25 minutes in Icarus): seed 78 mismatched in the same word with the same
+  values as on the board. The `--sim` defaults (2 repeats, 30 blocks, slower interrupts) do not reach the state.
+* **Cause.** The branch predictor (BTB entries and 2-bit counters) is not reset between programs. A program's code at an
+  address where an earlier program had a taken branch gets a "taken" prediction for a divide. `branch_mispredict_ex` counts
+  a taken prediction on a non-branch as a mispredict and flushes. The flush also cleared the EX register on the first cycle
+  of the divide, while the divider holds the instruction in EX (`stall_ex`, `valid_mem <= valid_ex && !stall_ex`): the divide
+  never reached MEM and never retired. `rtl/core/brv32p_core.v`, `branch_mispredict_ex`.
+* **Fix.** The mispredict of a non-branch is not taken while `muldiv_busy`; it fires on the cycle the divide leaves EX.
+* **Result.** With the fix, seeds 76, 77, 78 in one simulation all match (before: 78 mismatched). The ISA and directed suites (141 of 147 pass, 3 not applicable; the other 6 are the Xbrvdsp tests whose Spike plugin is not built here, and they pass without lockstep), 40 random streams and 20 with the A extension pass in lockstep.
+* **Test.** `tests/directed/btb_alias_div.S` trains a taken branch at one address, overwrites it with `div`, `divu`, `rem`,
+  `remu` in turn (FENCE.I after each) and checks the results; it fails on the core before the fix.
+* **Why Spike, lockstep and the cold replay did not see it:** they start from an empty predictor. The soak sees what
+  earlier programs left behind, which is the part of the machine state a single-program test never has.
 
 ## Results (30 Nov 2026, simulation and tools; not yet on the board)
 

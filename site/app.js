@@ -20,10 +20,15 @@
     return e;
   }
   function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var pendingVisible = [];
   function onVisible(node, fn, margin) {
     if (!("IntersectionObserver" in window)) { fn(); return; }
-    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin || "400px" });
-    io.observe(node);
+    var rec = { fn: fn, io: null, done: false };
+    function run() { if (rec.done) return; rec.done = true; rec.io.disconnect(); fn(); }
+    rec.run = run;
+    rec.io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) run(); }, { rootMargin: margin || "400px" });
+    rec.io.observe(node);
+    pendingVisible.push(rec);
   }
   function onResize(node, fn) {
     var w = node.clientWidth, t = 0;
@@ -701,5 +706,55 @@
   var cv = $("#cov"); if (cv) onVisible(cv, function () { Coverage(cv); });
   var lad = $("#ladder"); if (lad) onVisible(lad, function () { lad.classList.add("go"); }, "0px");
   var ca = $("#cache-fig"); if (ca) onVisible(ca, function () { new CacheChart(ca); });
+
+  /* ---------- drawers (details.dr): deep links, expand/collapse all, print ---------- */
+  function openAncestors(el) {
+    var opened = false;
+    for (var n = el; n; n = n.parentElement) {
+      if (n.tagName === "DETAILS" && !n.open) { n.open = true; opened = true; }
+    }
+    return opened;
+  }
+  function hashTarget() {
+    var id = location.hash.slice(1);
+    if (!id) return null;
+    try { id = decodeURIComponent(id); } catch (e) { /* keep raw */ }
+    return document.getElementById(id);
+  }
+  function goHash() {
+    var t = hashTarget();
+    if (!t) return;
+    openAncestors(t);
+    // the drawer's figures draw when it opens; scroll once the layout has settled
+    var go = function () { t.scrollIntoView({ behavior: "instant", block: "start" }); };
+    requestAnimationFrame(function () { requestAnimationFrame(go); });
+    setTimeout(go, 600); // figures above the target draw as they come into range and shift the layout
+  }
+  window.addEventListener("hashchange", goHash);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute("href").length < 2) return;
+    var t = document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+    if (t) { openAncestors(t); if (location.hash === a.getAttribute("href")) goHash(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("section"), function (sec) {
+    var ds = sec.querySelectorAll("details.dr");
+    if (ds.length < 3) return;
+    var bar = h("p", { "class": "dr-ctl" });
+    [["Expand all", true], ["Collapse all", false]].forEach(function (b) {
+      var btn = h("button", { type: "button", "aria-label": b[0] + " drawers in this section", text: b[0] });
+      btn.addEventListener("click", function () { Array.prototype.forEach.call(sec.querySelectorAll("details.dr"), function (d) { d.open = b[1]; }); });
+      bar.appendChild(btn);
+    });
+    ds[0].parentNode.insertBefore(bar, ds[0]);
+  });
+  var printed = [];
+  window.addEventListener("beforeprint", function () {
+    printed = [];
+    Array.prototype.forEach.call(document.querySelectorAll("details"), function (d) { if (!d.open) { printed.push(d); d.open = true; } });
+    pendingVisible.forEach(function (r) { if (!r.done) r.run(); });
+  });
+  window.addEventListener("afterprint", function () { printed.forEach(function (d) { d.open = false; }); printed = []; });
+  goHash();
   window.BRV_READY = true;
 })();

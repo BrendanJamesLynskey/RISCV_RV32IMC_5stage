@@ -107,6 +107,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass; each unit bench compares its block with a Python model and closes its declared coverage bins. | Met |
 | REQ-VER-7 | The benches are able to fail: each detects seeded faults in the block it checks. | At least 90% of the seeded faults in each block are killed, and every survivor is explained. | Met |
 | REQ-VER-6 | Every number published is read from a document in the repository. | The site build fails if a quoted figure is not in the document it cites. | Met |
+| REQ-VER-8 | Interrupts arrive at random times and the retire stream, every interrupt entry and return, and the absence of lost interrupts are checked, with the memory timing varied. | A UVM 1.2 regression in xsim passes (56 of 56 runs) and its logs are committed; it is local only, as CI has no Vivado. | Met |
 
 ## Traceability: requirement, how it is verified, result, evidence
 
@@ -161,3 +162,4 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-5 | SoC testbench and cocotb bench; six unit benches; the pyuvm D-cache environment | 30 of 30 and 14 of 14 pass; the unit benches (12 tests, 244 coverage bins with the cache environment) and the cache environment (11 tests at 4 sets and at 64) pass | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |
 | REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` |
+| REQ-VER-8 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` |

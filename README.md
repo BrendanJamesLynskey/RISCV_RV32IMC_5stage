@@ -469,11 +469,15 @@ replacement-policy model, 56 coverage bins, eviction under load with slow memory
 `tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
+
+**UVM environment** (V4, [`doc/verification/04-uvm.md`](doc/verification/04-uvm.md)): `tests/uvm/run_uvm.sh` runs a UVM 1.2 bench
+around the whole SoC in Vivado xsim, with random memory wait states, a timer, external and nested interrupt agent, a scoreboard against
+Spike and functional coverage (56 runs pass; local only, CI has no Vivado; logs in `tests/uvm/logs/`).
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
 
 **Not yet covered:**
 - external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
-- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md).
+- nested interrupts in software (the FreeRTOS port does not nest, doc/rtos.md; the UVM bench's handlers do, one level, external inside timer).
 
 ## Bugs found and fixed
 
@@ -627,7 +631,8 @@ Each topic has public teaching material in the same account; this core is the wo
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
 [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises),
-[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises) and
+[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises),
+[`doc/verification/04-uvm.md`](doc/verification/04-uvm.md) (the UVM environment in xsim, interrupts, coverage and exercises) and
 [`doc/verification/testplan.md`](doc/verification/testplan.md) (features, tests, coverage points and the sign-off table).
 
 Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).

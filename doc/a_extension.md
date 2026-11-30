@@ -101,7 +101,15 @@ AMO plus a dependent `add`). These numbers are from `tests/` style loops measure
 Cycle counts of code that does not use the A extension did not change: the only shared signals are `mem_stall`, which
 gained one term (`amo_stall`, false unless an A instruction is in MEM), and the data and write-data ports, which
 select the new value only for an A instruction. Measured before and after, with the same sources:
-@CYCLES@
+
+| What | Before (main, 4856da8) | After | Difference |
+|---|---|---|---|
+| The 120 existing ISA and directed tests (cycles and retired instructions, each) | as in `results.txt` | same | 0 in all 120 |
+| DSP benchmark report (`tests/bench/run_bench.sh`, 76 lines, every kernel's cycles) and the whole benchmark run | 2,584,436 cycles, 2,103,843 retired | 2,584,436 cycles, 2,103,843 retired | report identical, line for line |
+| Random streams 1 to 40 (60 blocks, no A block), cycles and retired per seed | as run | same | identical, 40 of 40 |
+| Constant-time study, ML-KEM-512 Decaps, build `ref`, cases `valid` and `p100` (`tests/bench/run_ct.sh`) | 1,720,250 cycles each, spread 0 | 1,720,250 cycles each, spread 0 | 0 (the other cases were not run: they run the same code) |
+| CPI breakdown (causes sum to cycles lost) and hardware counters against it (`run_cpi_micro.sh`, `run_hpm_mix.sh`) | pass | pass | |
+
 
 Fmax was **not** measured (no Vivado run was made for this change; a place-and-route needs a heavy slot and the
 board build is not part of this piece). The A block adds an adder, two comparators and a 9-way select in MEM, in
@@ -112,7 +120,19 @@ structure shows (the multiplier and the forwarding path are elsewhere); that is 
 
 What was run, with counts (the numbers are from this branch; the logs are uploaded by CI):
 
-@RESULTS@
+| Check | Result |
+|---|---|
+| riscv-tests `rv32ua-p-*`: nine AMOs and `lrsc`, assembled without C and with C, each in lockstep with Spike and with the pipeline-trace check | 20 of 20 pass |
+| Directed `amo_ops`, `amo_lrsc`, `amo_misaligned`, `amo_hazard` in lockstep with Spike; `amo_resv_trap`, `amo_periph` self-checking | 6 of 6 pass (9,452 + 494 + 470 + 951 instructions in lockstep) |
+| Whole ISA runner (`tests/isa/run_isa.sh`) | 146 of 146 pass (120 before this change, 3 not applicable as before) |
+| Random streams with the `amo` block (`AMO=1 tests/random/run_random.sh`), 60 and 120 blocks, lockstep and pipe check | 300 of 300 pass (seeds 201 to 300 at 60 blocks, 1001 to 1200 at 120 blocks; an earlier batch found two generator bugs, a pointer register overwritten, and the generator was fixed before these were run); each program holds several LR/SC pairs, failing SCs, AMOs of every operation and misaligned A accesses |
+| Random streams, existing generator (no `amo` block): the generator output for the same seeds is byte for byte the same as before | 40 of 40 pass |
+| Mutants of the A block (SC always succeeds, SC does not clear the reservation, SC failing still writes, LR does not set it, trap and MRET do not clear it, signed MIN compares unsigned, SC address ignored, 8-byte granule, wrong misaligned cause, AMO result taken before the read is captured, the D-cache hold ignored) | 11 of 11 caught (one needed a new test case, `amo_periph` over cold code, which is why it is there) |
+| Unit benches (`tests/units`: ALU, divider, decoder with the A opcode, RV32C, hazard unit, CSR file with `misa`) | 12 of 12 pass (the benches' own coverage check included) |
+| riscv-formal: the specs of LR and the nine AMOs (`tests/formal/insns_a`), `insn` check, depth 12, with the existing `lw` and `sw` checks | 12 of 12 pass; with two seeded faults in the RTL (AMOADD subtracting, AMOMIN unsigned) the AMOADD and AMOMIN checks fail |
+| riscv-formal, whole fast subset (the CI gate: 86 checks, depths in `run_subset.sh`) | @FORMAL@ |
+| Verilator lint (`scripts/lint.sh`), SoC Verilog testbench, `site/build.py --check` | clean; pass; up to date |
+
 
 How strong it is, and what it does not prove:
 

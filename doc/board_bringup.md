@@ -31,8 +31,8 @@ is 32 block RAMs, each 32K x 1, one per bit of the word.
 (`mem_reg_<a>_0_<b>` holds bit 8a+b) is a guess that was not confirmed. Re-writing the same program through
 `updatemem` does not give a bitstream identical to the implemented one (about 25 thousand bytes differ in the
 block-RAM frames, whichever assignment is tried), so either the assignment, the address interpretation, or the
-`.mem` format is wrong. Until a board run shows a program from `updatemem` printing the same counts as the
-simulation, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
+`.mem` format is wrong. **Measured on the board (30 Nov 2026): an `updatemem` bitstream of the bring-up program
+prints nothing at all**, so the gap is real; until it is fixed, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
 
 ## Start-up code: `.bss` is cleared
 
@@ -147,7 +147,7 @@ the output directory and passes each to `synth_design -generic`; without them th
 confirmed to work (the known gap): the program is the ROM plus the application, and the fuse digest is a generic, so
 both change the netlist. What was simulated, what the LEDs, display and UART should show, and what is protected are
 in `doc/secure_boot.md` ("On the Nexys A7 board"). Load with `vivado -mode batch -source board/program_sram.tcl
--tclargs build/secboot_good/nexys_a7.bit` (no flash writes), press CPU_RESET to run the ROM again. Board result: pending.
+-tclargs build/secboot_good/nexys_a7.bit` (no flash writes), press CPU_RESET to run the ROM again. Board result (30 Nov 2026): good image `... BOOT`, `secboot app: running`, `DONE`; tampered image `... REFUSED`; both equal to the simulation.
 
 Vivado 2025.2 (30 Nov 2026, one thread, about 15 minutes each, same RTL and the same `FUSE_HASH`; only the SRAM image differs):
 timing met in both (WNS +0.349 ns, WHS +0.049 ns, no failing endpoints), 14,895 LUTs (23.5 %), 34 block-RAM tiles (25.2 %).

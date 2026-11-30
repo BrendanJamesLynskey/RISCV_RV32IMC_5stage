@@ -5,7 +5,7 @@ write-once "fuse" register block that compares it in hardware, and runs the imag
 reference. This document covers what was built, what was measured and proved, and, as plainly as possible, what
 it does **not** protect against. The simulation and formal side is in the first sections; the board build (stage D6,
 "On the Nexys A7 board" below) wires the status to the RGB LEDs and builds a good and a tampered bitstream.
-**Nothing here has run on the board yet:** the bitstreams are built and simulated, the board run is pending.
+**Run on the board (Nexys A7-100T, 30 Nov 2026), from SRAM loaded over JTAG (no flash):** the tampered image printed `secboot: hash 94849c7a cycles 0000c32b REFUSED` and nothing more; the genuine image printed `secboot: hash 411899a0 cycles 0000c32b BOOT`, `secboot app: running` and `DONE`. Both match the board-top simulation exactly, including the ROM's cycle count.
 
 | Where | What |
 |---|---|
@@ -85,8 +85,8 @@ LD17 (N16/R11/G14); blue is never driven. With the gate on and the image refused
 | LEDs 15:0 | `00ff` | `0000` |
 | display | `600d` | `dead` |
 
-The ROM's own `mcycle` count (0xc32b = 49,963) is within 0.04 % of the 49,981 measured between the marks below. **Pending a board run:** everything on the
-physical board (the LEDs' colour and which LED, the serial text at 115200, timing of the real bitstream).
+The ROM's own `mcycle` count (0xc32b = 49,963) is within 0.04 % of the 49,981 measured between the marks below. **On the board (30 Nov 2026):** the serial text at 115200 matched the simulation for both images, including
+`cycles 0000c32b`; the LED colours and the display were checked by eye.
 
 **What is and is not protected in this board build.** The ROM and the application share the 128 KB block-RAM
 SRAM (ROM in the first 16 KB). There is no JTAG-to-memory path in the design, so nothing can change the SRAM
@@ -174,7 +174,7 @@ of the whole core.
 Signature verification (a public key in the fuse, a signature over the image, a verifier that needs only public
 data) is future work, as are a rollback counter and a hardened compare.
 
-## Interview walkthrough
+## Walkthrough
 
 *What is it?* A boot ROM that refuses to run an image whose SHA-256 differs from a locked reference. *Why is the
 compare in hardware?* A software compare is a branch an attacker (or a bug) can skip; making the hardware grant

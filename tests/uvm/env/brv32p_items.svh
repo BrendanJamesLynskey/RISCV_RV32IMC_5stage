@@ -81,8 +81,8 @@ class irq_plan extends uvm_object;
   rand bit    react;
   rand int unsigned ext_gap_hi;
   rand int unsigned wait_profile;
-  constraint c_kind   { kind dist { PLAN_TIMER := 3, PLAN_EXT := 2, PLAN_BOTH := 4 }; }
-  constraint c_nest   { nested dist { 0 := 3, 1 := 2 }; nested_iters inside {[12:60]}; }
+  constraint c_kind   { kind dist { PLAN_NONE := 1, PLAN_TIMER := 3, PLAN_EXT := 2, PLAN_BOTH := 4 }; }
+  constraint c_nest   { nested dist { 0 := 3, 1 := 2 }; nested_iters inside {[1:1]}; }
   constraint c_period { period_lo inside {[260:700]}; period_hi inside {[period_lo:period_lo + 1200]}; n_periods inside {[12:44]}; }
   constraint c_ext    { n_ext inside {[4:40]}; ext_gap_hi inside {[200:1800]}; }
   constraint c_wait   { wait_profile inside {[0:3]}; }

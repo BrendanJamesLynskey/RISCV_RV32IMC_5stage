@@ -45,7 +45,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
   ref_rec_t refq[$];
   int       ref_idx;
   string    ref_file;
-  bit [31:0] tohost, mtvec_pc, init_lo, init_hi, ctx_addr;
+  bit [31:0] tohost, mtvec_pc, init_lo, init_hi, ctx_addr, flag_pc;
   bit        have_ref;
 
   // state
@@ -57,12 +57,14 @@ class brv32p_scoreboard extends uvm_scoreboard;
   longint unsigned edge_q[$];
   longint unsigned last_clear_cycle;
   bit        gpio_en;
+  longint unsigned gpio_en_cycle;
   int        timer_arms;
   irq_obs    open_obs;
   irq_obs    pending_obs[$];
   bit [31:0] since_ret = 1000;
   rvfi_item  hist1, hist2;
   bit        finished;
+  int        trace_fd;
 
   // statistics
   int n_main, n_init, n_handler, n_trap, n_loads, n_stores, n_nested_max;
@@ -82,6 +84,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
     obs_ap    = new("obs_ap", this);
     if (!uvm_config_db#(virtual mem_if)::get(this, "", "mem_vif", mvif)) `uvm_fatal("NOVIF", "mem_vif not set")
     done_ev = uvm_event_pool::get_global_pool().get("prog_done");
+    begin string tf; if ($value$plusargs("RVTRACE=%s", tf)) trace_fd = $fopen(tf, "w"); end
   endfunction
 
   // ---- reference loading: the symbols and the Spike log
@@ -101,6 +104,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
         "rnd_trap":       mtvec_pc = addr;
         "irq_init_start": init_lo = addr;
         "irq_init_end":   init_hi = addr;
+        "irq_flag_load":  flag_pc = addr;
         "irq_ctx":        ctx_addr = addr;
         default: ;
       endcase
@@ -128,7 +132,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
   // ---- interrupt line events
   function void write_irq(irq_event ev);
     case (ev.kind)
-      irq_event::PIN_EDGE: if (gpio_en) edge_q.push_back(ev.cycle);
+      irq_event::PIN_EDGE: edge_q.push_back(ev.cycle);
       irq_event::TAKE:     take_q.push_back(ev);
     endcase
   endfunction
@@ -136,7 +140,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
   // the external request that is still pending at cycle t (an edge at least 3 clocks old, not cleared since)
   function bit ext_pending_at(longint unsigned t, int unsigned min_age, bit strict_after_clear);
     foreach (edge_q[i])
-      if (edge_q[i] + min_age <= t && (!strict_after_clear || edge_q[i] > last_clear_cycle))
+      if (edge_q[i] + min_age <= t && (!strict_after_clear || (edge_q[i] > last_clear_cycle && gpio_en && edge_q[i] > gpio_en_cycle)))
         return 1;
     return 0;
   endfunction
@@ -254,7 +258,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
     if (it.mem_wmask != 0) begin
       bit [31:0] a = it.mem_addr + ctz4(it.mem_wmask);
       bit [31:0] v = it.mem_wdata >> (8 * ctz4(it.mem_wmask));
-      if (a == 32'h2000_000C) gpio_en = v[0];
+      if (a == 32'h2000_000C) begin gpio_en = v[0]; if (v[0]) gpio_en_cycle = it.cycle; end
       if (a == 32'h2000_0010 && v[0]) begin
         longint unsigned now = it.cycle;
         last_clear_cycle = now;
@@ -272,6 +276,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
       end_of_program();
     end
 
+    if (trace_fd != 0) $fwrite(trace_fd, "%0d d%0d %s\n", it.cycle, it.depth, it.convert2string());
     retire_ap.write(it);
     hist2 = hist1; hist1 = it; prev = it;
   endfunction
@@ -292,7 +297,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
       err("SPIKE_INSN", $sformatf("encoding %08h, Spike %08h (ref #%0d)", it.insn, r.insn, ref_idx - 1), it);
     if (r.rd != 0) begin
       if (it.rd_addr != r.rd) err("SPIKE_RD", $sformatf("writes x%0d, Spike writes x%0d", it.rd_addr, r.rd), it);
-      else if (!r.rd_masked && it.rd_wdata != r.rdval) err("SPIKE_RDVAL", $sformatf("x%0d = %08h, Spike %08h", r.rd, it.rd_wdata, r.rdval), it);
+      else if (!r.rd_masked && !(flag_pc != 0 && it.pc_rdata == flag_pc) && it.rd_wdata != r.rdval) err("SPIKE_RDVAL", $sformatf("x%0d = %08h, Spike %08h", r.rd, it.rd_wdata, r.rdval), it);
     end else if (it.rd_addr != 0) err("SPIKE_RD", $sformatf("writes x%0d, Spike writes nothing", it.rd_addr), it);
     if (r.st_n != 0) begin
       int lane = ctz4(it.mem_wmask);

@@ -223,7 +223,8 @@ class Gen:
         scoreboard does not compare with Spike (Spike skips the block)."""
         o = self.out
         self.e("la x5, irq_ctx")
-        self.e("lw x6, 32(x5)")
+        o.append("irq_flag_load:")
+        self.e("lw x6, 32(x5)")                     # the one instruction whose result differs between the core and Spike
         self.e("beqz x6, .Lirq_off")
         o.append("irq_init_start:")
         self.e("lw x29, 64(x5)")                    # first timer period; 0 leaves the timer off
@@ -253,10 +254,8 @@ class Gen:
         self.e("andi x29, x29, 31")
         self.e("addi x29, x29, -11")
         self.e("beqz x29, .Lirq_ext")
-        # timer: clear the flag, count, re-arm with the next period (0 stops the timer)
-        self.e("li x29, 0x20000200")
-        self.e("li x30, 1")
-        self.e("sw x30, 16(x29)")
+        # timer: count, re-arm with the next period (0 stops the timer), then clear the flag. The flag is cleared
+        # last: while count >= compare the timer sets it again on every tick, so clearing it first leaves it set
         self.e("lw x30, 0(x31)")
         self.e("addi x30, x30, 1")
         self.e("sw x30, 0(x31)")
@@ -274,15 +273,20 @@ class Gen:
         o.append(".Lirq_tstop:")
         self.e("sw zero, 0(x30)")
         o.append(".Lirq_tdone:")
-        self.e("lw x29, 40(x31)")                   # nested window: interrupts back on for a few iterations
+        self.e("li x29, 1")
+        self.e("sw x29, 16(x30)")                   # W1C the match flag
+        self.e("lw x29, 40(x31)")                   # nested window: interrupts back on for a fixed stretch
         self.e("beqz x29, .Lirq_ret")
         self.e("csrr x30, mepc")
         self.e("sw x30, 44(x31)")
+        self.e("li x30, 0x80")
+        self.e("csrc mie, x30")                     # only the external interrupt may nest: one saved-mepc slot
         self.e("csrsi mstatus, 8")
-        o.append(".Lirq_win:")
-        self.e("addi x29, x29, -1")
-        self.e("bnez x29, .Lirq_win")
+        for k in range(48):                         # no register is live here: a nested handler uses x29-x31
+            self.e("nop" if k % 6 else "add x0, x0, x0")
         self.e("csrci mstatus, 8")
+        self.e("li x30, 0x80")
+        self.e("csrs mie, x30")
         self.e("la x31, irq_ctx")
         self.e("lw x30, 44(x31)")
         self.e("csrw mepc, x30")

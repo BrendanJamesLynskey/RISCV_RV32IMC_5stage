@@ -21,14 +21,14 @@ endinterface
 // interrupt source (a rising edge sets the GPIO pending bit, which the program enabled); the timer
 // interrupt comes from the SoC's own timer, programmed from the schedule the agent writes into memory.
 interface irq_if (input logic clk, input logic rst_n);
-  logic [31:0] gpio_in = '0;
+  logic        ext_pin = 1'b0;       // GPIO pin 0
   logic        core_ext_irq, core_timer_irq;     // the core's inputs, watched only
   logic        mie_mtie, mie_meie, mstatus_mie;  // the core's enables, watched only (coverage)
   logic        irq_take;                         // the core takes an interrupt this clock
   logic [4:0]  irq_code;                         // ... of this cause (11 external, 7 timer)
   clocking cb @(posedge clk);
     default input #1step output #1;
-    output gpio_in;
+    output ext_pin;
     input  core_ext_irq, core_timer_irq, mie_mtie, mie_meie, mstatus_mie, irq_take, irq_code;
   endclocking
 endinterface

@@ -3,7 +3,7 @@
 # available to GitHub CI; the committed logs under tests/uvm/logs/ are the evidence.
 #
 # Usage: tests/uvm/run_uvm.sh [options]
-#   --seeds "1 2 3"     program seeds (tests/random/gen_random.py <seed> 60 --irq); also feeds xsim's -sv_seed
+#   --seeds "1 2 3"     program seeds (tests/random/gen_random.py <seed> 150 --irq); also feeds xsim's -sv_seed
 #   --tests "a b"       UVM tests (default: all of them, see TESTS below)
 #   --blocks N          blocks per random program (default 60)
 #   --out DIR           build and result directory (default tests/uvm/build)
@@ -23,7 +23,7 @@ SPIKE="${SPIKE:-$HOME/.local/opt/spike/bin/spike}"
 CROSS="${CROSS:-riscv64-unknown-elf-}"
 SEEDS="1 2 3 4 5 6"
 TESTS="t_plain t_waits t_irq_timer t_irq_ext t_irq_nested t_irq_storm t_irq_rand"
-BLOCKS=60
+BLOCKS=150
 OUT="$HERE/build"
 RECORD="$HERE/logs"
 BUILD=1
@@ -52,7 +52,7 @@ if [ "$BUILD" = 1 ]; then
       "$RTL"/rtl/periph/*.v "$RTL/rtl/brv32p_soc.v" > xvlog_rtl.log 2>&1 || { tail -20 xvlog_rtl.log; exit 1; }
     xvlog -sv -L uvm -i "$HERE" "$HERE/dut/axi_sram_uvm.sv" "$HERE/tb/uvm_ifs.sv" "$HERE/brv32p_uvm_pkg.sv" "$HERE/tb/tb_uvm_top.sv" > xvlog_tb.log 2>&1 \
       || { grep -a -E "ERROR|error" xvlog_tb.log | head -40; exit 1; }
-    xelab -L uvm -timescale 1ns/1ps -debug off tb_uvm_top -s snap > xelab.log 2>&1 || { tail -30 xelab.log; exit 1; } )
+    xelab -L uvm -timescale 1ns/1ps -debug off tb_uvm_top -s snap > xelab.log 2>&1 || { tail -30 xelab.log; exit 1; } ) || exit 1
 fi
 
 build_prog() {   # seed -> $OUT/progs/p<seed>.{S,elf,hex,syms,spike,ref}
@@ -63,7 +63,7 @@ build_prog() {   # seed -> $OUT/progs/p<seed>.{S,elf,hex,syms,spike,ref}
     -T "$ROOT/tests/isa/env/link.ld" "$p.S" -o "$p.elf" || return 1
   "${CROSS}objcopy" -O binary "$p.elf" "$p.bin"
   python3 "$ROOT/tests/isa/elf2hex.py" "$p.bin" "$p.hex"
-  "${CROSS}nm" "$p.elf" | awk '$3 ~ /^(tohost|rnd_trap|irq_ctx|irq_init_start|irq_init_end|rnd_irq)$/ { print $3, $1 }' > "$p.syms"
+  "${CROSS}nm" "$p.elf" | awk '$3 ~ /^(tohost|rnd_trap|irq_ctx|irq_init_start|irq_init_end|irq_flag_load|rnd_irq)$/ { print $3, $1 }' > "$p.syms"
   local th; th=$(awk '$1 == "tohost" { print $2 }' "$p.syms")
   timeout 120 "$SPIKE" --isa=$MARCH -m0x80000000:0x8000 --log-commits "$p.elf" 2> "$p.spike" || true
   python3 "$HERE/ref/spike_ref.py" "$p.spike" "$th" > "$p.ref"
@@ -79,13 +79,13 @@ for s in $SEEDS; do
   for t in $TESTS; do
     i=$((i + 1)); n=$((n + 1))
     tag="${t}_s$s"; log="$OUT/runs/$tag.log"
-    ( cd "$OUT/runs" && xsim "$OUT/snap" -runall -sv_seed $((s * 100 + i)) -log "$log" \
+    ( cd "$OUT" && xsim snap -runall -sv_seed $((s * 100 + i)) -log "$log" \
         -testplusarg "UVM_TESTNAME=$t" -testplusarg "HEX=$OUT/progs/p$s.hex" -testplusarg "REF=$OUT/progs/p$s.ref" \
-        -testplusarg "SYMS=$OUT/progs/p$s.syms" -testplusarg "COVOUT=$OUT/runs/$tag.cov" -testplusarg UVM_VERBOSITY=UVM_LOW > "$OUT/runs/$tag.xsim.out" 2>&1 )
+        -testplusarg "SYMS=$OUT/progs/p$s.syms" -testplusarg "RVTRACE=$OUT/runs/$tag.rvtrace" -testplusarg "COVOUT=$OUT/runs/$tag.cov" -testplusarg UVM_VERBOSITY=UVM_LOW > "$OUT/runs/$tag.xsim.out" 2>&1 )
     rc=$?
     errs=$(grep -a -E "^UVM_ERROR :" "$log" | tail -1 | awk '{print $NF}'); errs=${errs:-NA}
     fats=$(grep -a -E "^UVM_FATAL :" "$log" | tail -1 | awk '{print $NF}'); fats=${fats:-NA}
-    sb=$(grep -a "SB_SUMMARY" "$log" | tail -1)
+    sb=$(grep -a "\[SB_SUMMARY\] program=" "$log" | tail -1)
     field() { echo "$sb" | grep -o "$1=[0-9]*" | head -1 | cut -d= -f2; }
     res=PASS
     if [ "$rc" != 0 ] || [ "$errs" != 0 ] || [ "$fats" != 0 ] || ! echo "$sb" | grep -q "finished=1"; then res=FAIL; fail=$((fail + 1)); fi

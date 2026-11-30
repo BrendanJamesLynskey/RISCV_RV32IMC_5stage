@@ -29,7 +29,7 @@ module tb_uvm_top;
     .RESET_PC  (32'h8000_0000)
   ) dut (
     .clk(clk), .rst_n(rst_n),
-    .gpio_in(irqi.gpio_in), .gpio_out(gpio_out),
+    .gpio_in({31'b0, irqi.ext_pin}), .gpio_out(gpio_out),
     .uart_rx(1'b1), .uart_tx(uart_tx),
     .boot_status()
   );

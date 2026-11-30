@@ -25,7 +25,7 @@ function automatic iclass_e classify(logic [31:0] insn, bit is_branch_taken, bit
         case (f)
           3'b001, 3'b101: return IC_JAL;                                // c.jal, c.j
           3'b110, 3'b111: return is_branch_taken ? IC_BR_T : IC_BR_N;   // c.beqz, c.bnez
-          3'b100: return (insn[11:10] == 2'b11) ? IC_ALU : IC_SHIFT;    // c.srli/srai/andi, c.sub/xor/or/and
+          3'b100: return (insn[11:10] <= 2'b01) ? IC_SHIFT : IC_ALU;    // c.srli/srai; c.andi, c.sub/xor/or/and
           default: return IC_ALU;                                       // c.addi, c.li, c.lui/addi16sp
         endcase
       end

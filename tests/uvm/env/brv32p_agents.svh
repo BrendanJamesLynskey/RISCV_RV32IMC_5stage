@@ -82,12 +82,12 @@ class irq_driver extends uvm_driver #(irq_item);
         do @(vif.cb); while (!(vif.cb.irq_take === 1'b1));
       end
       repeat (req.gap) @(vif.cb);
-      vif.cb.gpio_in[0] <= 1'b1;
+      vif.cb.ext_pin <= 1'b1;
       ev = irq_event::type_id::create("ev");
       ev.kind = irq_event::PIN_EDGE; ev.line = CAUSE_EXT; ev.cycle = cycle + 1;
       ap.write(ev);
       repeat (req.width) @(vif.cb);
-      vif.cb.gpio_in[0] <= 1'b0;
+      vif.cb.ext_pin <= 1'b0;
       seq_item_port.item_done();
     end
   endtask

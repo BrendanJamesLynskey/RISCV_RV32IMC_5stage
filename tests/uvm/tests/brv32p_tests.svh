@@ -20,7 +20,7 @@ class brv32p_base_test extends uvm_test;
     brv32p_vseq vs;
     uvm_event done = uvm_event_pool::get_global_pool().get("prog_done");
     string hexp;
-    int unsigned maxcyc = 600000;
+    int unsigned maxcyc = 250000;
     void'($value$plusargs("MAXCYC=%d", maxcyc));
     if (!$value$plusargs("HEX=%s", hexp)) `uvm_fatal("ARGS", "+HEX=<file> needed")
     phase.raise_objection(this);

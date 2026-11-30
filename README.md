@@ -522,6 +522,16 @@ new directed test, with the failing run's pipeline diagram in [doc/pipeline_trac
 |---|---|---|
 | A CSR write immediately before `mret` was lost | Seed 1: a trap handler doing `csrw mepc, x; mret` returned to the old `mepc`, trapped again, and looped for ever; Spike returned to the new one. `tests/directed/csrw_mret.S` fails on the old core | The CSR file's priority chain (trap, else `mret`, else CSR write) dropped the write when `mret` was in EX in the same cycle as the write in MEM. Now both take effect and `mepc_out` forwards the value being written |
 
+**Found by the unit benches** (V3, [PR #56](https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/56)): two differences from the specification, now fixed on branch `rvc-mpp-compliance`.
+
+| Bug | Symptom | Root cause |
+|---|---|---|
+| Reserved compressed encodings did not trap | 1,633 of the 49,152 16-bit encodings that the RV32C tables reserve (1,536 shift forms with shamt[5] = 1, `c.lwsp` with rd = x0, `c.lui` with a zero immediate, `c.addi16sp` with a zero immediate, `c.jr` with rs1 = x0) ran as a nop or a defined instruction; Spike raises illegal instruction (mcause 2). The V3 bench counted 1,632: it left out `c.lui x0, 0`, which Spike also traps. `tests/rvc_reserved/run_rvc_reserved.sh` shows 1,633 mismatches on the old decoder and none now; `tests/directed/rvc_reserved.S` fails on the old core | `compressed_decoder.v` expanded every encoding in a quadrant's case arm and flagged only the arms it had no expansion for. Now each reserved form sets `illegal_c`; HINTs (`rd = x0` forms, shamt = 0 forms) stay legal no-ops. Others missed it because Spike lockstep never executes a reserved encoding: compilers and the random generators draw only valid compressed instructions. The V3 bench is the first check that walked all of them |
+| `mstatus.MPP` read 0 | On a machine-mode-only hart `MPP` is WARL and hardwired to `0b11`; the core read 0 (Spike's default `--priv=msu` has the opposite reset value, so no lockstep run compared them). `tests/directed/mstatus_mpp.S` fails on the old core | `csr.v` masked `mstatus` to MIE and MPIE. Now `MPP` reads `0b11` whatever is written, after a trap and after `mret`. No test read `MPP`: the existing CSR tests wrote it (`csrw mstatus, 0x1880`) but never read it back. Every Spike run in the repository now uses `--priv=m` so the reference agrees |
+
+For both fixes the mtval of an illegal instruction is still 0 in this core; Spike reports the encoding. Lockstep does not compare CSRs, and
+`tests/directed/rvc_reserved.S` does not read `mtval`.
+
 The test harness had bugs of its own, also fixed:
 - image paths over 128 characters were truncated, and the run continued on an all-NOP memory;
 - the final `tohost` store was missing from the trace.

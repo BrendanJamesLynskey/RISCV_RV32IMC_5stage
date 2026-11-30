@@ -51,6 +51,9 @@ jobs:
       - name: Run ISA tests
         run: SPIKE="$HOME/spike/bin/spike" tests/isa/run_isa.sh
 
+      - name: Reserved compressed encodings (all 49,152 against the RV32C tables)
+        run: tests/rvc_reserved/run_rvc_reserved.sh
+
       - name: Entropy source unit bench (normal flow, health tests, a source that dies in BIST and after start-up)
         run: tests/run_zkr_tests.sh
 

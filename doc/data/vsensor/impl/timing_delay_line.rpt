@@ -1,0 +1,758 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Mon Nov 30 01:30:34 2026
+| Host         : bren-ubuntu24-04 running 64-bit Ubuntu 24.04.4 LTS
+| Command      : report_timing -from [get_cells -hier -filter {NAME =~ *u_dl/launch_reg}] -to [get_cells -hier -filter {NAME =~ *u_dl/tap_q_reg[*]}] -max_paths 6 -delay_type max -file timing_delay_line.rpt
+| Design       : vsensor_board
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             2.615ns  (required time - arrival time)
+  Source:                 u_top/u_s0/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s0/g_h.u_dl/tap_q_reg[127]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.187ns  (logic 4.763ns (91.826%)  route 0.424ns (8.174%))
+  Logic Levels:           32  (CARRY4=32)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X46Y54                                      0.000     0.000 r                       u_top/u_s0/g_h.u_dl/launch_reg/C
+    SLICE_X46Y54         FDRE (Prop_fdre_C_Q)         0.478     0.478 r                       u_top/u_s0/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.415     0.893                         u_top/u_s0/g_h.u_dl/launch
+    SLICE_X47Y54         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.751     1.644 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.644                         u_top/u_s0/g_h.u_dl/co[3]
+    SLICE_X47Y55         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.758 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.758                         u_top/u_s0/g_h.u_dl/co[7]
+    SLICE_X47Y56         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.872 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.872                         u_top/u_s0/g_h.u_dl/co[11]
+    SLICE_X47Y57         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.986 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.986                         u_top/u_s0/g_h.u_dl/co[15]
+    SLICE_X47Y58         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.100 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.100                         u_top/u_s0/g_h.u_dl/co[19]
+    SLICE_X47Y59         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.214 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.214                         u_top/u_s0/g_h.u_dl/co[23]
+    SLICE_X47Y60         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.328 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.328                         u_top/u_s0/g_h.u_dl/co[27]
+    SLICE_X47Y61         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.442 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.442                         u_top/u_s0/g_h.u_dl/co[31]
+    SLICE_X47Y62         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.556 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.556                         u_top/u_s0/g_h.u_dl/co[35]
+    SLICE_X47Y63         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.670 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.670                         u_top/u_s0/g_h.u_dl/co[39]
+    SLICE_X47Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.784 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.784                         u_top/u_s0/g_h.u_dl/co[43]
+    SLICE_X47Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.898 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.898                         u_top/u_s0/g_h.u_dl/co[47]
+    SLICE_X47Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.012 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.012                         u_top/u_s0/g_h.u_dl/co[51]
+    SLICE_X47Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.126 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.126                         u_top/u_s0/g_h.u_dl/co[55]
+    SLICE_X47Y68         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.240 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.240                         u_top/u_s0/g_h.u_dl/co[59]
+    SLICE_X47Y69         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.354 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.354                         u_top/u_s0/g_h.u_dl/co[63]
+    SLICE_X47Y70         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.468 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.468                         u_top/u_s0/g_h.u_dl/co[67]
+    SLICE_X47Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.582 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.582                         u_top/u_s0/g_h.u_dl/co[71]
+    SLICE_X47Y72         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.696 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.696                         u_top/u_s0/g_h.u_dl/co[75]
+    SLICE_X47Y73         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.810 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.810                         u_top/u_s0/g_h.u_dl/co[79]
+    SLICE_X47Y74         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.924 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.933                         u_top/u_s0/g_h.u_dl/co[83]
+    SLICE_X47Y75         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.047 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.047                         u_top/u_s0/g_h.u_dl/co[87]
+    SLICE_X47Y76         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.161 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.161                         u_top/u_s0/g_h.u_dl/co[91]
+    SLICE_X47Y77         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.275 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.275                         u_top/u_s0/g_h.u_dl/co[95]
+    SLICE_X47Y78         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.389 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.389                         u_top/u_s0/g_h.u_dl/co[99]
+    SLICE_X47Y79         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.503 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.503                         u_top/u_s0/g_h.u_dl/co[103]
+    SLICE_X47Y80         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.617 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.617                         u_top/u_s0/g_h.u_dl/co[107]
+    SLICE_X47Y81         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.731 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.731                         u_top/u_s0/g_h.u_dl/co[111]
+    SLICE_X47Y82         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.845 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.845                         u_top/u_s0/g_h.u_dl/co[115]
+    SLICE_X47Y83         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.959 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.959                         u_top/u_s0/g_h.u_dl/co[119]
+    SLICE_X47Y84         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.073 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.073                         u_top/u_s0/g_h.u_dl/co[123]
+    SLICE_X47Y85         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.187 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[31].u_c4/CO[3]
+                         net (fo=1, routed)           0.000     5.187                         u_top/u_s0/g_h.u_dl/co[127]
+    SLICE_X47Y85         FDRE                                         r  pb_s0                u_top/u_s0/g_h.u_dl/tap_q_reg[127]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X47Y85         FDRE (Setup_fdre_C_D)       -0.198     7.802    pb_s0                  u_top/u_s0/g_h.u_dl/tap_q_reg[127]
+  -------------------------------------------------------------------
+                         required time                          7.802                           
+                         arrival time                          -5.187                           
+  -------------------------------------------------------------------
+                         slack                                  2.615                           
+
+Slack (MET) :             2.667ns  (required time - arrival time)
+  Source:                 u_top/u_s1/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s1/g_h.u_dl/tap_q_reg[127]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.183ns  (logic 4.816ns (92.922%)  route 0.367ns (7.078%))
+  Logic Levels:           32  (CARRY4=32)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X59Y54                                      0.000     0.000 r                       u_top/u_s1/g_h.u_dl/launch_reg/C
+    SLICE_X59Y54         FDRE (Prop_fdre_C_Q)         0.419     0.419 r                       u_top/u_s1/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.358     0.777                         u_top/u_s1/g_h.u_dl/launch
+    SLICE_X60Y54         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.770     1.547 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.547                         u_top/u_s1/g_h.u_dl/co[3]
+    SLICE_X60Y55         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.664 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.664                         u_top/u_s1/g_h.u_dl/co[7]
+    SLICE_X60Y56         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.781 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.781                         u_top/u_s1/g_h.u_dl/co[11]
+    SLICE_X60Y57         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.898 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.898                         u_top/u_s1/g_h.u_dl/co[15]
+    SLICE_X60Y58         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.015 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.015                         u_top/u_s1/g_h.u_dl/co[19]
+    SLICE_X60Y59         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.132 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.132                         u_top/u_s1/g_h.u_dl/co[23]
+    SLICE_X60Y60         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.249 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.249                         u_top/u_s1/g_h.u_dl/co[27]
+    SLICE_X60Y61         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.366 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.366                         u_top/u_s1/g_h.u_dl/co[31]
+    SLICE_X60Y62         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.483 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.483                         u_top/u_s1/g_h.u_dl/co[35]
+    SLICE_X60Y63         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.600 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.600                         u_top/u_s1/g_h.u_dl/co[39]
+    SLICE_X60Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.717 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.717                         u_top/u_s1/g_h.u_dl/co[43]
+    SLICE_X60Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.834 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.834                         u_top/u_s1/g_h.u_dl/co[47]
+    SLICE_X60Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.951 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.951                         u_top/u_s1/g_h.u_dl/co[51]
+    SLICE_X60Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.068 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.068                         u_top/u_s1/g_h.u_dl/co[55]
+    SLICE_X60Y68         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.185 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.185                         u_top/u_s1/g_h.u_dl/co[59]
+    SLICE_X60Y69         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.302 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.302                         u_top/u_s1/g_h.u_dl/co[63]
+    SLICE_X60Y70         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.419 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.419                         u_top/u_s1/g_h.u_dl/co[67]
+    SLICE_X60Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.536 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.536                         u_top/u_s1/g_h.u_dl/co[71]
+    SLICE_X60Y72         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.653 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.653                         u_top/u_s1/g_h.u_dl/co[75]
+    SLICE_X60Y73         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.770 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.770                         u_top/u_s1/g_h.u_dl/co[79]
+    SLICE_X60Y74         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.887 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.896                         u_top/u_s1/g_h.u_dl/co[83]
+    SLICE_X60Y75         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.013 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.013                         u_top/u_s1/g_h.u_dl/co[87]
+    SLICE_X60Y76         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.130 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.130                         u_top/u_s1/g_h.u_dl/co[91]
+    SLICE_X60Y77         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.247 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.247                         u_top/u_s1/g_h.u_dl/co[95]
+    SLICE_X60Y78         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.364 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.364                         u_top/u_s1/g_h.u_dl/co[99]
+    SLICE_X60Y79         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.481 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.481                         u_top/u_s1/g_h.u_dl/co[103]
+    SLICE_X60Y80         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.598 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.598                         u_top/u_s1/g_h.u_dl/co[107]
+    SLICE_X60Y81         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.715 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.715                         u_top/u_s1/g_h.u_dl/co[111]
+    SLICE_X60Y82         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.832 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.832                         u_top/u_s1/g_h.u_dl/co[115]
+    SLICE_X60Y83         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.949 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.949                         u_top/u_s1/g_h.u_dl/co[119]
+    SLICE_X60Y84         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     5.066 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.066                         u_top/u_s1/g_h.u_dl/co[123]
+    SLICE_X60Y85         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     5.183 r  pb_s1                u_top/u_s1/g_h.u_dl/g_c[31].u_c4/CO[3]
+                         net (fo=1, routed)           0.000     5.183                         u_top/u_s1/g_h.u_dl/co[127]
+    SLICE_X60Y85         FDRE                                         r  pb_s1                u_top/u_s1/g_h.u_dl/tap_q_reg[127]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X60Y85         FDRE (Setup_fdre_C_D)       -0.150     7.850    pb_s1                  u_top/u_s1/g_h.u_dl/tap_q_reg[127]
+  -------------------------------------------------------------------
+                         required time                          7.850                           
+                         arrival time                          -5.183                           
+  -------------------------------------------------------------------
+                         slack                                  2.667                           
+
+Slack (MET) :             2.674ns  (required time - arrival time)
+  Source:                 u_top/u_s2/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s2/g_h.u_dl/tap_q_reg[127]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.176ns  (logic 4.816ns (93.046%)  route 0.360ns (6.953%))
+  Logic Levels:           32  (CARRY4=32)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X59Y154                                     0.000     0.000 r                       u_top/u_s2/g_h.u_dl/launch_reg/C
+    SLICE_X59Y154        FDRE (Prop_fdre_C_Q)         0.419     0.419 r                       u_top/u_s2/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.351     0.770                         u_top/u_s2/g_h.u_dl/launch
+    SLICE_X60Y154        CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.770     1.540 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.540                         u_top/u_s2/g_h.u_dl/co[3]
+    SLICE_X60Y155        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.657 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.657                         u_top/u_s2/g_h.u_dl/co[7]
+    SLICE_X60Y156        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.774 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.774                         u_top/u_s2/g_h.u_dl/co[11]
+    SLICE_X60Y157        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     1.891 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.891                         u_top/u_s2/g_h.u_dl/co[15]
+    SLICE_X60Y158        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.008 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.008                         u_top/u_s2/g_h.u_dl/co[19]
+    SLICE_X60Y159        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.125 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.125                         u_top/u_s2/g_h.u_dl/co[23]
+    SLICE_X60Y160        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.242 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.242                         u_top/u_s2/g_h.u_dl/co[27]
+    SLICE_X60Y161        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.359 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.359                         u_top/u_s2/g_h.u_dl/co[31]
+    SLICE_X60Y162        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.476 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.476                         u_top/u_s2/g_h.u_dl/co[35]
+    SLICE_X60Y163        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.593 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.593                         u_top/u_s2/g_h.u_dl/co[39]
+    SLICE_X60Y164        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.710 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.710                         u_top/u_s2/g_h.u_dl/co[43]
+    SLICE_X60Y165        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.827 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.827                         u_top/u_s2/g_h.u_dl/co[47]
+    SLICE_X60Y166        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     2.944 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.944                         u_top/u_s2/g_h.u_dl/co[51]
+    SLICE_X60Y167        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.061 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.061                         u_top/u_s2/g_h.u_dl/co[55]
+    SLICE_X60Y168        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.178 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.178                         u_top/u_s2/g_h.u_dl/co[59]
+    SLICE_X60Y169        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.295 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.295                         u_top/u_s2/g_h.u_dl/co[63]
+    SLICE_X60Y170        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.412 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.412                         u_top/u_s2/g_h.u_dl/co[67]
+    SLICE_X60Y171        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.529 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.529                         u_top/u_s2/g_h.u_dl/co[71]
+    SLICE_X60Y172        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.646 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.646                         u_top/u_s2/g_h.u_dl/co[75]
+    SLICE_X60Y173        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.763 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.763                         u_top/u_s2/g_h.u_dl/co[79]
+    SLICE_X60Y174        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.880 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.889                         u_top/u_s2/g_h.u_dl/co[83]
+    SLICE_X60Y175        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.006 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.006                         u_top/u_s2/g_h.u_dl/co[87]
+    SLICE_X60Y176        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.123 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.123                         u_top/u_s2/g_h.u_dl/co[91]
+    SLICE_X60Y177        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.240 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.240                         u_top/u_s2/g_h.u_dl/co[95]
+    SLICE_X60Y178        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.357 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.357                         u_top/u_s2/g_h.u_dl/co[99]
+    SLICE_X60Y179        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.474 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.474                         u_top/u_s2/g_h.u_dl/co[103]
+    SLICE_X60Y180        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.591 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.591                         u_top/u_s2/g_h.u_dl/co[107]
+    SLICE_X60Y181        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.708 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.708                         u_top/u_s2/g_h.u_dl/co[111]
+    SLICE_X60Y182        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.825 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.825                         u_top/u_s2/g_h.u_dl/co[115]
+    SLICE_X60Y183        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     4.942 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.942                         u_top/u_s2/g_h.u_dl/co[119]
+    SLICE_X60Y184        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     5.059 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.059                         u_top/u_s2/g_h.u_dl/co[123]
+    SLICE_X60Y185        CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     5.176 r  pb_s2                u_top/u_s2/g_h.u_dl/g_c[31].u_c4/CO[3]
+                         net (fo=1, routed)           0.000     5.176                         u_top/u_s2/g_h.u_dl/co[127]
+    SLICE_X60Y185        FDRE                                         r  pb_s2                u_top/u_s2/g_h.u_dl/tap_q_reg[127]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X60Y185        FDRE (Setup_fdre_C_D)       -0.150     7.850    pb_s2                  u_top/u_s2/g_h.u_dl/tap_q_reg[127]
+  -------------------------------------------------------------------
+                         required time                          7.850                           
+                         arrival time                          -5.176                           
+  -------------------------------------------------------------------
+                         slack                                  2.674                           
+
+Slack (MET) :             2.702ns  (required time - arrival time)
+  Source:                 u_top/u_s0/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s0/g_h.u_dl/tap_q_reg[124]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.344ns  (logic 4.920ns (92.066%)  route 0.424ns (7.934%))
+  Logic Levels:           32  (CARRY4=32)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X46Y54                                      0.000     0.000 r                       u_top/u_s0/g_h.u_dl/launch_reg/C
+    SLICE_X46Y54         FDRE (Prop_fdre_C_Q)         0.478     0.478 r                       u_top/u_s0/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.415     0.893                         u_top/u_s0/g_h.u_dl/launch
+    SLICE_X47Y54         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.751     1.644 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.644                         u_top/u_s0/g_h.u_dl/co[3]
+    SLICE_X47Y55         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.758 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.758                         u_top/u_s0/g_h.u_dl/co[7]
+    SLICE_X47Y56         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.872 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.872                         u_top/u_s0/g_h.u_dl/co[11]
+    SLICE_X47Y57         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.986 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.986                         u_top/u_s0/g_h.u_dl/co[15]
+    SLICE_X47Y58         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.100 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.100                         u_top/u_s0/g_h.u_dl/co[19]
+    SLICE_X47Y59         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.214 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.214                         u_top/u_s0/g_h.u_dl/co[23]
+    SLICE_X47Y60         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.328 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.328                         u_top/u_s0/g_h.u_dl/co[27]
+    SLICE_X47Y61         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.442 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.442                         u_top/u_s0/g_h.u_dl/co[31]
+    SLICE_X47Y62         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.556 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.556                         u_top/u_s0/g_h.u_dl/co[35]
+    SLICE_X47Y63         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.670 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.670                         u_top/u_s0/g_h.u_dl/co[39]
+    SLICE_X47Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.784 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.784                         u_top/u_s0/g_h.u_dl/co[43]
+    SLICE_X47Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.898 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.898                         u_top/u_s0/g_h.u_dl/co[47]
+    SLICE_X47Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.012 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.012                         u_top/u_s0/g_h.u_dl/co[51]
+    SLICE_X47Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.126 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.126                         u_top/u_s0/g_h.u_dl/co[55]
+    SLICE_X47Y68         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.240 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.240                         u_top/u_s0/g_h.u_dl/co[59]
+    SLICE_X47Y69         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.354 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.354                         u_top/u_s0/g_h.u_dl/co[63]
+    SLICE_X47Y70         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.468 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.468                         u_top/u_s0/g_h.u_dl/co[67]
+    SLICE_X47Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.582 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.582                         u_top/u_s0/g_h.u_dl/co[71]
+    SLICE_X47Y72         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.696 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.696                         u_top/u_s0/g_h.u_dl/co[75]
+    SLICE_X47Y73         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.810 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.810                         u_top/u_s0/g_h.u_dl/co[79]
+    SLICE_X47Y74         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.924 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.933                         u_top/u_s0/g_h.u_dl/co[83]
+    SLICE_X47Y75         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.047 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.047                         u_top/u_s0/g_h.u_dl/co[87]
+    SLICE_X47Y76         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.161 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.161                         u_top/u_s0/g_h.u_dl/co[91]
+    SLICE_X47Y77         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.275 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.275                         u_top/u_s0/g_h.u_dl/co[95]
+    SLICE_X47Y78         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.389 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.389                         u_top/u_s0/g_h.u_dl/co[99]
+    SLICE_X47Y79         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.503 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.503                         u_top/u_s0/g_h.u_dl/co[103]
+    SLICE_X47Y80         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.617 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.617                         u_top/u_s0/g_h.u_dl/co[107]
+    SLICE_X47Y81         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.731 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.731                         u_top/u_s0/g_h.u_dl/co[111]
+    SLICE_X47Y82         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.845 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.845                         u_top/u_s0/g_h.u_dl/co[115]
+    SLICE_X47Y83         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.959 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.959                         u_top/u_s0/g_h.u_dl/co[119]
+    SLICE_X47Y84         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.073 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.073                         u_top/u_s0/g_h.u_dl/co[123]
+    SLICE_X47Y85         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.271     5.344 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[31].u_c4/CO[0]
+                         net (fo=1, routed)           0.000     5.344                         u_top/u_s0/g_h.u_dl/co[124]
+    SLICE_X47Y85         FDRE                                         r  pb_s0                u_top/u_s0/g_h.u_dl/tap_q_reg[124]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X47Y85         FDRE (Setup_fdre_C_D)        0.046     8.046    pb_s0                  u_top/u_s0/g_h.u_dl/tap_q_reg[124]
+  -------------------------------------------------------------------
+                         required time                          8.046                           
+                         arrival time                          -5.344                           
+  -------------------------------------------------------------------
+                         slack                                  2.702                           
+
+Slack (MET) :             2.729ns  (required time - arrival time)
+  Source:                 u_top/u_s0/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s0/g_h.u_dl/tap_q_reg[123]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.073ns  (logic 4.649ns (91.643%)  route 0.424ns (8.357%))
+  Logic Levels:           31  (CARRY4=31)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X46Y54                                      0.000     0.000 r                       u_top/u_s0/g_h.u_dl/launch_reg/C
+    SLICE_X46Y54         FDRE (Prop_fdre_C_Q)         0.478     0.478 r                       u_top/u_s0/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.415     0.893                         u_top/u_s0/g_h.u_dl/launch
+    SLICE_X47Y54         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.751     1.644 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.644                         u_top/u_s0/g_h.u_dl/co[3]
+    SLICE_X47Y55         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.758 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.758                         u_top/u_s0/g_h.u_dl/co[7]
+    SLICE_X47Y56         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.872 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.872                         u_top/u_s0/g_h.u_dl/co[11]
+    SLICE_X47Y57         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.986 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.986                         u_top/u_s0/g_h.u_dl/co[15]
+    SLICE_X47Y58         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.100 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.100                         u_top/u_s0/g_h.u_dl/co[19]
+    SLICE_X47Y59         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.214 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.214                         u_top/u_s0/g_h.u_dl/co[23]
+    SLICE_X47Y60         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.328 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.328                         u_top/u_s0/g_h.u_dl/co[27]
+    SLICE_X47Y61         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.442 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.442                         u_top/u_s0/g_h.u_dl/co[31]
+    SLICE_X47Y62         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.556 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.556                         u_top/u_s0/g_h.u_dl/co[35]
+    SLICE_X47Y63         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.670 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.670                         u_top/u_s0/g_h.u_dl/co[39]
+    SLICE_X47Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.784 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.784                         u_top/u_s0/g_h.u_dl/co[43]
+    SLICE_X47Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.898 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.898                         u_top/u_s0/g_h.u_dl/co[47]
+    SLICE_X47Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.012 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.012                         u_top/u_s0/g_h.u_dl/co[51]
+    SLICE_X47Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.126 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.126                         u_top/u_s0/g_h.u_dl/co[55]
+    SLICE_X47Y68         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.240 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.240                         u_top/u_s0/g_h.u_dl/co[59]
+    SLICE_X47Y69         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.354 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.354                         u_top/u_s0/g_h.u_dl/co[63]
+    SLICE_X47Y70         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.468 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.468                         u_top/u_s0/g_h.u_dl/co[67]
+    SLICE_X47Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.582 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.582                         u_top/u_s0/g_h.u_dl/co[71]
+    SLICE_X47Y72         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.696 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.696                         u_top/u_s0/g_h.u_dl/co[75]
+    SLICE_X47Y73         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.810 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.810                         u_top/u_s0/g_h.u_dl/co[79]
+    SLICE_X47Y74         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.924 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.933                         u_top/u_s0/g_h.u_dl/co[83]
+    SLICE_X47Y75         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.047 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.047                         u_top/u_s0/g_h.u_dl/co[87]
+    SLICE_X47Y76         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.161 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.161                         u_top/u_s0/g_h.u_dl/co[91]
+    SLICE_X47Y77         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.275 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.275                         u_top/u_s0/g_h.u_dl/co[95]
+    SLICE_X47Y78         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.389 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.389                         u_top/u_s0/g_h.u_dl/co[99]
+    SLICE_X47Y79         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.503 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.503                         u_top/u_s0/g_h.u_dl/co[103]
+    SLICE_X47Y80         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.617 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.617                         u_top/u_s0/g_h.u_dl/co[107]
+    SLICE_X47Y81         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.731 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.731                         u_top/u_s0/g_h.u_dl/co[111]
+    SLICE_X47Y82         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.845 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.845                         u_top/u_s0/g_h.u_dl/co[115]
+    SLICE_X47Y83         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.959 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.959                         u_top/u_s0/g_h.u_dl/co[119]
+    SLICE_X47Y84         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.073 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.073                         u_top/u_s0/g_h.u_dl/co[123]
+    SLICE_X47Y84         FDRE                                         r  pb_s0                u_top/u_s0/g_h.u_dl/tap_q_reg[123]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X47Y84         FDRE (Setup_fdre_C_D)       -0.198     7.802    pb_s0                  u_top/u_s0/g_h.u_dl/tap_q_reg[123]
+  -------------------------------------------------------------------
+                         required time                          7.802                           
+                         arrival time                          -5.073                           
+  -------------------------------------------------------------------
+                         slack                                  2.729                           
+
+Slack (MET) :             2.745ns  (required time - arrival time)
+  Source:                 u_top/u_s0/g_h.u_dl/launch_reg/C
+                            (rising edge-triggered cell FDRE clocked by g_h.c0  {rise@0.000ns fall@5.000ns period=10.000ns})
+  Destination:            u_top/u_s0/g_h.u_dl/tap_q_reg[126]/D
+                            (rising edge-triggered cell FDRE clocked by g_h.c1  {rise@3.125ns fall@8.125ns period=10.000ns})
+  Path Group:             g_h.c1
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (MaxDelay Path 8.000ns)
+  Data Path Delay:        5.301ns  (logic 4.877ns (92.002%)  route 0.424ns (7.998%))
+  Logic Levels:           32  (CARRY4=32)
+  Timing Exception:       MaxDelay Path 8.000ns -datapath_only
+
+    Location             Delay type                Incr(ns)  Path(ns)    PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    ----------------------------------------
+    SLICE_X46Y54                                      0.000     0.000 r                       u_top/u_s0/g_h.u_dl/launch_reg/C
+    SLICE_X46Y54         FDRE (Prop_fdre_C_Q)         0.478     0.478 r                       u_top/u_s0/g_h.u_dl/launch_reg/Q
+                         net (fo=3, routed)           0.415     0.893                         u_top/u_s0/g_h.u_dl/launch
+    SLICE_X47Y54         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.751     1.644 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[0].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.644                         u_top/u_s0/g_h.u_dl/co[3]
+    SLICE_X47Y55         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.758 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[1].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.758                         u_top/u_s0/g_h.u_dl/co[7]
+    SLICE_X47Y56         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.872 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[2].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.872                         u_top/u_s0/g_h.u_dl/co[11]
+    SLICE_X47Y57         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     1.986 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[3].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     1.986                         u_top/u_s0/g_h.u_dl/co[15]
+    SLICE_X47Y58         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.100 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[4].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.100                         u_top/u_s0/g_h.u_dl/co[19]
+    SLICE_X47Y59         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.214 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[5].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.214                         u_top/u_s0/g_h.u_dl/co[23]
+    SLICE_X47Y60         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.328 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[6].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.328                         u_top/u_s0/g_h.u_dl/co[27]
+    SLICE_X47Y61         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.442 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[7].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.442                         u_top/u_s0/g_h.u_dl/co[31]
+    SLICE_X47Y62         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.556 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[8].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.556                         u_top/u_s0/g_h.u_dl/co[35]
+    SLICE_X47Y63         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.670 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[9].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.670                         u_top/u_s0/g_h.u_dl/co[39]
+    SLICE_X47Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.784 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[10].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.784                         u_top/u_s0/g_h.u_dl/co[43]
+    SLICE_X47Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     2.898 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[11].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     2.898                         u_top/u_s0/g_h.u_dl/co[47]
+    SLICE_X47Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.012 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[12].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.012                         u_top/u_s0/g_h.u_dl/co[51]
+    SLICE_X47Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.126 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[13].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.126                         u_top/u_s0/g_h.u_dl/co[55]
+    SLICE_X47Y68         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.240 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[14].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.240                         u_top/u_s0/g_h.u_dl/co[59]
+    SLICE_X47Y69         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.354 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[15].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.354                         u_top/u_s0/g_h.u_dl/co[63]
+    SLICE_X47Y70         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.468 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[16].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.468                         u_top/u_s0/g_h.u_dl/co[67]
+    SLICE_X47Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.582 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[17].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.582                         u_top/u_s0/g_h.u_dl/co[71]
+    SLICE_X47Y72         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.696 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[18].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.696                         u_top/u_s0/g_h.u_dl/co[75]
+    SLICE_X47Y73         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.810 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[19].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     3.810                         u_top/u_s0/g_h.u_dl/co[79]
+    SLICE_X47Y74         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     3.924 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[20].u_c4/CO[3]
+                         net (fo=2, routed)           0.009     3.933                         u_top/u_s0/g_h.u_dl/co[83]
+    SLICE_X47Y75         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.047 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[21].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.047                         u_top/u_s0/g_h.u_dl/co[87]
+    SLICE_X47Y76         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.161 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[22].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.161                         u_top/u_s0/g_h.u_dl/co[91]
+    SLICE_X47Y77         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.275 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[23].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.275                         u_top/u_s0/g_h.u_dl/co[95]
+    SLICE_X47Y78         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.389 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[24].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.389                         u_top/u_s0/g_h.u_dl/co[99]
+    SLICE_X47Y79         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.503 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[25].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.503                         u_top/u_s0/g_h.u_dl/co[103]
+    SLICE_X47Y80         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.617 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[26].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.617                         u_top/u_s0/g_h.u_dl/co[107]
+    SLICE_X47Y81         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.731 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[27].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.731                         u_top/u_s0/g_h.u_dl/co[111]
+    SLICE_X47Y82         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.845 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[28].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.845                         u_top/u_s0/g_h.u_dl/co[115]
+    SLICE_X47Y83         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.959 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[29].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     4.959                         u_top/u_s0/g_h.u_dl/co[119]
+    SLICE_X47Y84         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.073 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[30].u_c4/CO[3]
+                         net (fo=2, routed)           0.000     5.073                         u_top/u_s0/g_h.u_dl/co[123]
+    SLICE_X47Y85         CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.228     5.301 r  pb_s0                u_top/u_s0/g_h.u_dl/g_c[31].u_c4/CO[2]
+                         net (fo=1, routed)           0.000     5.301                         u_top/u_s0/g_h.u_dl/co[126]
+    SLICE_X47Y85         FDRE                                         r  pb_s0                u_top/u_s0/g_h.u_dl/tap_q_reg[126]/D
+  -------------------------------------------------------------------    ----------------------------------------
+
+                         max delay                    8.000     8.000                         
+    SLICE_X47Y85         FDRE (Setup_fdre_C_D)        0.046     8.046    pb_s0                  u_top/u_s0/g_h.u_dl/tap_q_reg[126]
+  -------------------------------------------------------------------
+                         required time                          8.046                           
+                         arrival time                          -5.301                           
+  -------------------------------------------------------------------
+                         slack                                  2.745                           
+
+
+
+

@@ -33,7 +33,8 @@ import host as kem  # noqa: E402  (the KEM demo's framing: crc16, frame, SYNC, T
 
 CROSS = os.environ.get("CROSS", "riscv64-unknown-elf-")
 SPIKE = os.environ.get("SPIKE") or os.path.expanduser("~/.local/opt/spike/bin/spike")
-MARCH = "rv32imc_zicsr_zifencei"          # the core's ISA string, as tests/random/run_random.sh
+# the core's ISA string, as tests/random/run_random.sh (AMO=1 adds the A extension, which the "amo" configuration needs)
+MARCH = "rv32imac_zicsr_zifencei" if gen_soak.HAS_AMO else "rv32imc_zicsr_zifencei"
 PROG_BASE = 0x80004000
 ROM_DONE = 0x80000004
 T_PING, T_LOAD, T_RUN, T_PEEK, T_LED, T_BAUD = 0x00, 0x10, 0x11, 0x12, 0x13, 0x14
@@ -486,6 +487,8 @@ def main():
                 print(f"seed {seed}: {rec['error']}")
                 continue
             iseed, imin, imask = irq_params(seed, 1.0 if a.kem else a.irq_fraction, a.sim and not a.board_irq)
+            if b["info"].get("config") == "amo":
+                iseed, imin, imask = 0, 0, 0              # an interrupt clears the LR/SC reservation on the core, not in Spike
             rec = {"seed": seed, "time": time.strftime("%Y-%m-%dT%H:%M:%S"), **b["info"], "irq_seed": iseed, "irq_min": imin,
                    "irq_mask": imask, "image_bytes": len(b["image"]), "entry": b["entry"], "exc": b["exc"],
                    "sig_addr": b["sig_addr"], "expected_hash": f"{b['expected_hash']:08x}", "budget": a.budget, "sim": a.sim}

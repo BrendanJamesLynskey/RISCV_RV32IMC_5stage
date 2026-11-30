@@ -37,10 +37,11 @@ CONFIGS = {
     "rvc":    ({"arith": 1, "chain": 1, "mem": 2, "branch": 2, "rvc": 12, "csr": 0, "trap": 0}, G.RR, (30, 90), (1, 600)),
     "csr":    ({"arith": 2, "chain": 1, "mem": 2, "branch": 1, "rvc": 1, "csr": 10, "trap": 6}, G.RR, (30, 90), (1, 600)),
 }
-# A extension (PR #60, not on main): a config with an "amo" category goes here once the generator has it.
+# A extension: the generator's b_amo block gives an "amo" configuration. No "trap" blocks and no timer interrupts
+# (soak.py turns them off for it): a trap or an interrupt clears the LR/SC reservation on the core and not in Spike.
 HAS_AMO = hasattr(G.Gen, "b_amo")
 if HAS_AMO:
-    CONFIGS["amo"] = ({"arith": 3, "chain": 2, "mem": 3, "branch": 2, "rvc": 1, "csr": 1, "trap": 1, "amo": 8}, G.RR, (30, 90), (1, 300))
+    CONFIGS["amo"] = ({"arith": 3, "chain": 2, "mem": 3, "branch": 2, "rvc": 1, "csr": 1, "trap": 0, "amo": 8}, G.RR, (30, 90), (1, 300))
 
 
 def config_for(seed, names=None):

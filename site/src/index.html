@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#built">How built</a><a href="#next">Next</a>
+    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -182,6 +182,21 @@
     <p>Whole ML-KEM is only {{fact:kemwhole}} faster, because three quarters of its time is Keccak, which the arithmetic unit does not touch. A Keccak instruction is estimated at {{fact:keccak}}; that is an estimate, not a measurement. Operand isolation on the mod-q unit saved {{fact:iso}} of dynamic power in code that does not use it: real but small. The energy figure rests on a simulated-activity flow in which only 7% of nets matched, so it is an estimate.</p>
   </details>
   <p class="src">Sources: <a href="{{repo}}/blob/main/doc/crypto_extensions.md">crypto_extensions.md</a>, <a href="{{repo}}/blob/main/doc/lattice_crypto.md">lattice_crypto.md</a>, <a href="{{repo}}/blob/main/README.md#fpga-results">README</a>.</p>
+</div></section>
+
+<section id="security"><div class="wrap">
+  <h2>Security: constant time, entropy, masking <span class="badge">IN PROGRESS</span></h2>
+  <p class="lead">Equal cycles do not mean equal power. This section follows ML-KEM Decaps from timing to power analysis, in order, and says at each step what is measured and what is not.</p>
+  <ol>
+    <li><b>Constant time (done).</b> Decaps takes the same number of cycles for valid and tampered ciphertexts, in simulation. <a href="{{repo}}/blob/main/doc/constant_time.md">doc/constant_time.md</a>.</li>
+    <li><b>Power leaks anyway.</b> A register holding more ones draws slightly more current, so first-order differential power analysis correlates the supply current with a guess at a key-dependent value. Cycles say nothing about that.</li>
+    <li><b>Entropy (done in simulation, not measured on a board).</b> The ratified Zkr <code>seed</code> register, with health tests, against a behavioural noise model that has no real entropy. <a href="{{repo}}/blob/main/doc/entropy_source.md">doc/entropy_source.md</a>.</li>
+    <li><b>Masking (this stage, simulation only).</b> The secret key is split into two random shares mod q, refreshed on every Decaps, and the polynomial products run on each share alone. The message decode converts the shares to boolean shares with a masked adder. The reference-C Decaps takes {{fact:kemmasked}} masked against {{fact:kemunmasked}} unmasked (+{{fact:maskcost}}), with identical keys on NIST's ACVP vectors and the model's, zero cycle spread over valid, tampered and random ciphertexts, and {{fact:maskwords}} fresh random words per Decaps. <a href="{{repo}}/blob/main/doc/masked_mlkem.md">doc/masked_mlkem.md</a> is the walkthrough.</li>
+    <li><b>Leakage assessment and a key-recovery demonstration (to come).</b> A t-test on simulated and then measured power, and a differential power analysis of the unmasked, masked and deliberately broken-mask builds.</li>
+  </ol>
+  <details class="dr" id="security-what-it-does-not-cover"><summary>What it does not cover</summary>
+  <p>Keccak and the re-encryption are not masked yet, so the recovered message is recombined before the hashes: a first-order weak spot that a later step closes. Whether the masked code really has no first-order leak on this pipeline is <b>not measured</b>: that is the leakage assessment, which has not run. Higher orders, EM probing and fault injection are out of scope. The Xbrvdsp build of the masked Decaps is checked in CI, not yet reported here. Requirement <a href="#REQ-SEC-6">REQ-SEC-6</a> states the acceptance criteria.</p>
+  </details>
 </div></section>
 
 <section id="checked"><div class="wrap">

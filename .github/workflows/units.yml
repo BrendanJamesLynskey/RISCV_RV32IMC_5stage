@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog
-          pip install cocotb==2.0.1 pyuvm==5.0.0 hypothesis==6.170.17 pytest
+          pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest
       - name: Unit benches
         run: python tests/units/run_units.py --json tests/units/build/units.json
       - name: D-cache environment, 4 sets (frequent evictions)

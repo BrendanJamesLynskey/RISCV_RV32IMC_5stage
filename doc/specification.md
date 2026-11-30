@@ -146,4 +146,4 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-4 | Mutants of the RTL against directed tests | Each mutant fails | `README.md` |
 | REQ-VER-5 | SoC testbench and cocotb bench; six unit benches; the pyuvm D-cache environment | 30 of 30 and 14 of 14 pass; the unit benches (12 tests, 244 coverage bins with the cache environment) and the cache environment (11 tests at 4 sets and at 64) pass | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |
-| REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | KILL_SPEC | `doc/verification/03-cocotb-pyuvm.md` |
+| REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` |

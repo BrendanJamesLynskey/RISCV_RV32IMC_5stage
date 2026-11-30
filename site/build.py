@@ -91,7 +91,7 @@ FACTS = {
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
     "unitbins": ("244", "doc/verification/testplan.md", "244 of 244 bins"),
     "evict": ("483 evictions in one run", "doc/verification/03-cocotb-pyuvm.md", "483 evictions in 622 accesses"),
-    "kill": ("KILLSHORT", "doc/verification/03-cocotb-pyuvm.md", "KILLNEEDLE"),
+    "kill": ("104 of 108", "doc/verification/03-cocotb-pyuvm.md", "104 of 108 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),

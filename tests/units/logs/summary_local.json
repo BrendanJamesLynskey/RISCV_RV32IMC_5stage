@@ -1,6 +1,6 @@
 {
  "date": "2026-11-30",
- "commit": "5494346",
+ "commit": "cc40241",
  "units": {
   "alu": {
    "tests": 2,
@@ -44,5 +44,10 @@
  "tests": {
   "total": 34,
   "failed": 0
+ },
+ "mutation": {
+  "mutants": 108,
+  "killed": 104,
+  "survived": 4
  }
 }

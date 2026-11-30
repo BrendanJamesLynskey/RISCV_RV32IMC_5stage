@@ -460,7 +460,7 @@ larger batch nightly); the Rust crate `tools/covtrace` reports functional covera
 expander, hazard unit and CSR file against Python models, with Hypothesis stimulus and coverage bins;
 `tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
 replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
-`tests/units/mutate.py` seeds 108 faults to show the benches can fail (MUTATION_SHORT). CI runs the benches on every
+`tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).

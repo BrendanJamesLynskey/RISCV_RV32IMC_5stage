@@ -1,0 +1,7 @@
+{
+ "shamt[5]=1 (RV32 NSE)": 1536,
+ "c.lwsp rd=0": 64,
+ "c.lui nzimm=0": 30,
+ "c.addi16sp nzimm=0": 1,
+ "c.jr rs1=0": 1
+}

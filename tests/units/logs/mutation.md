@@ -1,0 +1,19 @@
+| Unit | Mutants | Killed | Survived | Invalid | Kill rate |
+|---|---|---|---|---|---|
+| alu | 12 | 12 | 0 | 0 | 100% |
+| muldiv | 14 | 13 | 1 | 0 | 93% |
+| hazard | 15 | 15 | 0 | 0 | 100% |
+| decoder | 19 | 19 | 0 | 0 | 100% |
+| rvc | 14 | 14 | 0 | 0 | 100% |
+| csr | 19 | 19 | 0 | 0 | 100% |
+| dcache | 15 | 12 | 3 | 0 | 80% |
+| all | 108 | 104 | 4 | 0 | 96% |
+
+Survivors and invalid mutants:
+
+| Unit | Mutant | What it changes | Result |
+|---|---|---|---|
+| muldiv | restart_while_active | equivalent under the core's protocol: a start while busy restarts, but the stall holds EX so the core never starts a second division; no legal input reaches it | survived |
+| dcache | fill_ignores_wbuf | equivalent: a line fill reads memory while a store sits in the write buffer, but a fill only starts when the buffer is empty and the stalled core cannot add a store during the fill, so the guard is never false | survived |
+| dcache | tag_early | equivalent: the tag is written one word before the fill ends; the way stays invalid until the last word and the core is stalled meanwhile | survived |
+| dcache | store_hit_wbuf_gate | equivalent at the core's pins: a refused store hit updates the cache early, but the core is stalled on that store and repeats it with the same data before any load can look | survived |

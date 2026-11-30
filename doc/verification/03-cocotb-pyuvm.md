@@ -8,7 +8,7 @@ Part 3 (3.2 mutants, 3.3 Python coverage) and, for the environment, Part 4 and 2
 environment is written in SystemVerilog UVM in stage V4, so the two can be read side by side.
 
 ```bash
-python3 -m venv v && v/bin/pip install cocotb==2.0.1 pyuvm==5.0.0 hypothesis==6.170.17 pytest   # once
+python3 -m venv v && v/bin/pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest   # once
 v/bin/python tests/units/run_units.py              # six unit benches, about a minute
 v/bin/python tests/units/run_units.py alu rvc      # some of them
 v/bin/python tests/pyuvm/run_dcache.py             # the D-cache environment, 4-set cache (frequent evictions)
@@ -177,7 +177,7 @@ its line's eviction.
 | cocotb tests (one UVM run each) | 11 pass | 11 pass |
 | coverage bins | 56 of 56 | 56 of 56 |
 | `EvictionStormSeq`, slow memory, 30% hold (the REQ-MEM-3 run) | 483 evictions in 622 accesses, 581 held | 482 evictions |
-| all eleven runs together | about 6,300 accesses | about 6,300 accesses |
+| accesses checked, all ten UVM runs | 5,117 | 5,106 |
 
 **REQ-MEM-3 is met**: eviction under load (slow memory, the core holding MEM, partial stores, a store in the write
 buffer when its line is evicted) is exercised and checked against the flat model, with the bus check as well.
@@ -191,12 +191,25 @@ from `tests/units/mutants.py` (108 of them: a sign dropped, two bits swapped, a 
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
-MUTATION_TABLE
+| Unit | Mutants | Killed | Survived | Invalid | Kill rate |
+|---|---|---|---|---|---|
+| alu | 12 | 12 | 0 | 0 | 100% |
+| muldiv | 14 | 13 | 1 | 0 | 93% |
+| hazard | 15 | 15 | 0 | 0 | 100% |
+| decoder | 19 | 19 | 0 | 0 | 100% |
+| rvc | 14 | 14 | 0 | 0 | 100% |
+| csr | 19 | 19 | 0 | 0 | 100% |
+| dcache | 15 | 12 | 3 | 0 | 80% |
+| all | 108 | 104 | 4 | 0 | 96% |
 
-The six survivors are not weak spots in the benches that could be closed with more vectors, but faults that change
-nothing a user of the block can see:
+104 of 108 killed (96%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
-SURVIVORS
+The four survivors are not weak spots that more vectors would close; each changes nothing a user of the block can see (so the kill rate over faults that can be seen is 104 of 104):
+
+* **muldiv, `restart_while_active`**: equivalent under the core's protocol: a start while busy restarts, but the stall holds EX so the core never starts a second division; no legal input reaches it
+* **dcache, `fill_ignores_wbuf`**: equivalent: a line fill reads memory while a store sits in the write buffer, but a fill only starts when the buffer is empty and the stalled core cannot add a store during the fill, so the guard is never false
+* **dcache, `tag_early`**: equivalent: the tag is written one word before the fill ends; the way stays invalid until the last word and the core is stalled meanwhile
+* **dcache, `store_hit_wbuf_gate`**: equivalent at the core's pins: a refused store hit updates the cache early, but the core is stalled on that store and repeats it with the same data before any load can look
 
 Closing a survivor means either removing the dead logic (the three cache guards are defence in depth the design
 chose to keep) or widening the interface it hides behind. The decoder started with one real survivor

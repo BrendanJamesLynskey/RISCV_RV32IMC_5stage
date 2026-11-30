@@ -79,6 +79,8 @@ def hazard(i):
 # ── Decoder (RV32I + M + Zicsr; the extension opcodes are checked by property) ───────────────────
 (OP_LUI, OP_AUIPC, OP_JAL, OP_JALR, OP_BRANCH, OP_LOAD, OP_STORE, OP_IMM, OP_REG, OP_FENCE, OP_SYSTEM,
  OP_CUSTOM0, OP_CUSTOM1) = (0x37, 0x17, 0x6F, 0x67, 0x63, 0x03, 0x23, 0x13, 0x33, 0x0F, 0x73, 0x0B, 0x2B)
+OP_AMO = 0x2F      # A extension
+AMO_F5 = (0b00001, 0b00000, 0b00100, 0b01100, 0b01000, 0b10000, 0b10100, 0b11000, 0b11100, 0b00011, 0b00010)   # swap add xor and or min max minu maxu sc lr
 
 # ctrl layout: field -> (msb, lsb)
 CTRL = dict(alu_op=(43, 40), alu_src=(39, 39), muldiv_en=(38, 38), muldiv_op=(37, 35), mem_rd=(34, 34),
@@ -167,6 +169,11 @@ def decode(x):
             if bits(x, 31, 20) == 0x015 and (f3 & 2) and bits(x, 19, 15) == 0:   # Zkr: seed needs a write
                 d.update(illegal=1, csr_en=0, reg_wr=0)
     elif op == OP_FENCE: d["fence"] = 1
+    elif op == OP_AMO:       # LR.W, SC.W, AMO*.W: decoded as a word load (aq and rl, bits 26:25, are ignored); LR needs rs2 = x0
+        f5 = bits(x, 31, 27)
+        if f3 == 2 and f5 in AMO_F5 and not (f5 == 0b00010 and bits(x, 24, 20) != 0):
+            d.update(mem_rd=1, reg_wr=1, alu_src=1, alu_op=0, wb_sel=WB_MEM, mem_width=2, mem_sign=1)
+        else: d["illegal"] = 1
     else: d["illegal"] = 1
     return d
 

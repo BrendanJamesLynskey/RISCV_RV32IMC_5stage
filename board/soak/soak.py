@@ -13,6 +13,7 @@ needed to replay it in simulation (--fail-dir; replay.sh). The next programs are
 board runs the current one.
 """
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -59,7 +60,13 @@ class Serial:
 
     def write(self, data):
         self.ser.write(data)
-        self.ser.flush()
+        while True:
+            try:
+                self.ser.flush()                  # tcdrain: a signal can interrupt it (termios.error EINTR): retry
+                break
+            except Exception as e:
+                if getattr(e, "args", [None])[0] != errno.EINTR:
+                    raise
 
     def read(self, n, timeout):
         out = b""
@@ -103,7 +110,8 @@ class Sim:
         self.txf = open(self.tx, "r")
         self.buf = b""
         self.proc = subprocess.Popen(["vvp", "-n", lib("build", "soak", "tb_soak.vvp"), f"+rx={self.rx}", f"+tx={self.tx}",
-                                      f"+brk={self.brkf}", f"+maxcycles={maxcycles}"], stdout=subprocess.DEVNULL,
+                                      f"+brk={self.brkf}", f"+maxcycles={maxcycles}"],
+                                     stdout=open(os.environ["SOAK_VVP_LOG"], "w") if os.environ.get("SOAK_VVP_LOG") else subprocess.DEVNULL,
                                      stderr=subprocess.STDOUT)
 
     def write(self, data):
@@ -365,9 +373,12 @@ class Stats:
 
     def coverage(self):
         ki = max(1, self.instret) / 1000
-        mp = self.hpm["mispredicts"] / max(1, self.hpm["cond_branches"])
+        # event 12 counts every mispredicted redirect (jumps too: doc/performance_counters.md), event 11 only conditional
+        # branches, so the two are not a ratio: report both per 1000 instructions
+        mp = self.hpm["mispredicts"] / ki
+        cb = self.hpm["cond_branches"] / ki
         parts = [f"{k} {v:,} ({v / ki:.1f}/1000 instr)" for k, v in self.hpm.items() if k not in ("cond_branches", "mispredicts")]
-        return ("  coverage: " + "; ".join(parts) + f"; conditional branches {self.hpm['cond_branches']:,}, mispredicted {mp * 100:.1f}%\n"
+        return ("  coverage: " + "; ".join(parts) + f"; retired conditional branches {self.hpm['cond_branches']:,} ({cb:.1f}/1000 instr), mispredicted redirects (branches and jumps) {self.hpm['mispredicts']:,} ({mp:.1f}/1000 instr)\n"
                 "  configs (programs, failures): " + ", ".join(f"{k} {v[0]}/{v[1]}" for k, v in sorted(self.configs.items())))
 
 
@@ -409,6 +420,7 @@ def main():
     ap.add_argument("--prefetch", type=int, default=6)
     ap.add_argument("--stop-after-failures", type=int, default=0, help="stop after this many failures (0: never)")
     ap.add_argument("--no-led", action="store_true")
+    ap.add_argument("--board-irq", action="store_true", help="--sim: draw the interrupt settings as the board run does (the sim default uses slower interrupts)")
     ap.add_argument("--kem", type=int, default=0, metavar="REPS", help="instead of random programs: the ML-KEM-512 known-answer "
                     "stress program (REPS repetitions per run) under interrupts; --count runs, interrupt seeds from --seed0 up")
     a = ap.parse_args()
@@ -473,7 +485,7 @@ def main():
                 stats.add(None, "error", "?")
                 print(f"seed {seed}: {rec['error']}")
                 continue
-            iseed, imin, imask = irq_params(seed, 1.0 if a.kem else a.irq_fraction, a.sim)
+            iseed, imin, imask = irq_params(seed, 1.0 if a.kem else a.irq_fraction, a.sim and not a.board_irq)
             rec = {"seed": seed, "time": time.strftime("%Y-%m-%dT%H:%M:%S"), **b["info"], "irq_seed": iseed, "irq_min": imin,
                    "irq_mask": imask, "image_bytes": len(b["image"]), "entry": b["entry"], "exc": b["exc"],
                    "sig_addr": b["sig_addr"], "expected_hash": f"{b['expected_hash']:08x}", "budget": a.budget, "sim": a.sim}

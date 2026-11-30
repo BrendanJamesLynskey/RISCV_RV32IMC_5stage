@@ -24,12 +24,12 @@ module vs_delay_model #(
   always @(posedge clk_launch) launch <= ~launch;
   reg [N-1:0] tap_q = {N{1'b0}};
   reg         lq = 1'b0;
-  integer k;
+  wire [N-1:0] mask = {N{1'b1}} >> (N - pos);            // pos low taps set (pos = 0: none)
+  wire [N-1:0] therm = launch ? mask : ~mask;             // taps behind the front hold the new level
+  wire [N-1:0] bub = (bubble && pos < N - 2) ? ({{(N-1){1'b0}}, 1'b1} << (pos + 1)) : {N{1'b0}};
   always @(posedge clk_cap) begin
-    for (k = 0; k < N; k = k + 1)
-      tap_q[k] <= (k < pos) ? launch : ~launch;
-    if (bubble && pos < N - 2) tap_q[pos + 1] <= launch;   // one tap ahead of the front reads "new"
-    lq <= launch;
+    tap_q <= launch ? (therm | bub) : (therm & ~bub);     // one tap ahead of the front reads "new"
+    lq    <= launch;
   end
   assign taps = tap_q;
   assign launch_q = lq;

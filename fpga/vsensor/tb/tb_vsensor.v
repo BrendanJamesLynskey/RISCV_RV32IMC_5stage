@@ -246,7 +246,7 @@ module tb_vsensor;
     wr_reg(8'h02, 32'h40); wr_reg(8'h02, 32'h01); #3000;
     fork
       begin wr_reg(8'h02, 32'h02); end
-      begin #200 vcc_mv = 1030; end
+      begin @(posedge dut.u_cap.trig_hit); #100 vcc_mv = 1030; end
     join
     wait_status(2, 1);
     read_buf(0, 65);

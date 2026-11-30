@@ -36,28 +36,29 @@ module vs_sensor #(
     end
   endgenerate
 
-  // stage 1: popcount of 8-tap groups (4 bits each)
+  // stage 1: popcount of 8-tap groups (4 bits each), stage 2: sum of the groups
   localparam NG = N / 8;
-  reg [3:0] g_cnt [0:NG-1];
-  reg       lq1;
+  reg [4*NG-1:0] g_cnt;
+  reg            lq1;
+  reg [4*NG-1:0] gtmp;
+  reg [3:0]      t;
   integer gi, bi;
-  reg [3:0] t;
   always @(posedge clk_cap) begin
     for (gi = 0; gi < NG; gi = gi + 1) begin
       t = 4'd0;
       for (bi = 0; bi < 8; bi = bi + 1) t = t + {3'b0, taps[gi*8 + bi]};
-      g_cnt[gi] <= t;
+      gtmp[4*gi +: 4] = t;
     end
-    lq1 <= lq;
+    g_cnt <= gtmp;
+    lq1   <= lq;
   end
-  // stage 2: sum of groups = taps equal to 1
   reg [8:0] ones;
   reg       lq2;
   reg [8:0] s;
   integer si;
   always @(posedge clk_cap) begin
     s = 9'd0;
-    for (si = 0; si < NG; si = si + 1) s = s + {5'b0, g_cnt[si]};
+    for (si = 0; si < NG; si = si + 1) s = s + {5'b0, g_cnt[4*si +: 4]};
     ones <= s;
     lq2  <= lq1;
   end

@@ -23,7 +23,8 @@ module vsensor_top #(
   parameter PRE          = 0,
   parameter CLKS_PER_BIT = 109,      // 917 kbaud at 100 MHz; 868 gives 115200
   parameter INTERLOCK    = 1,
-  parameter AW           = 12
+  parameter AW           = 12,
+  parameter AMP_K        = 0         // leakage amplifier copies (0 = none; 1, 2, 4, 8): vs_leak_amp.v
 )(
   input  wire        CLK100MHZ,
   input  wire        CPU_RESETN,
@@ -111,6 +112,18 @@ module vsensor_top #(
   wire load_sink;
   (* DONT_TOUCH = "TRUE" *) vs_load #(.G(G), .LEV(LEV)) u_load (.clk(clk), .grp_en(grp_en), .sink(load_sink));
 
+  // ---- leakage amplifier (build option) ----
+  wire amp_sink;
+  generate
+    if (AMP_K > 0) begin : g_amp
+      reg [31:0] lfsr = 32'hACE1_2468;
+      always @(posedge clk) if (load_run) lfsr <= {lfsr[30:0], lfsr[31] ^ lfsr[21] ^ lfsr[1] ^ lfsr[0]};
+      (* DONT_TOUCH = "TRUE" *) vs_leak_amp #(.W(32), .K(AMP_K)) u_amp (.clk(clk), .d(lfsr), .sink(amp_sink));
+    end else begin : g_noamp
+      assign amp_sink = 1'b0;
+    end
+  endgenerate
+
   // ---- sampling, capture, window statistics ----
   reg [31:0] dcnt;
   reg [3:0]  sidx;
@@ -146,5 +159,5 @@ module vsensor_top #(
   assign STEP = step_o;
   assign TRIG = trig_o;
 
-  assign LED = {load_sink & 1'b0, 4'b0, ~allow, x_valid, any_sat, load_run, done, armed, locked};
+  assign LED = {load_sink ^ amp_sink, 8'b0, ~allow, x_valid, any_sat, load_run, done, armed, locked};
 endmodule

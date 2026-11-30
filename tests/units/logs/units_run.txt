@@ -1,0 +1,6 @@
+UNIT alu: 2/2 tests passed (3.8 s)
+UNIT muldiv: 3/3 tests passed (2.2 s)
+UNIT decoder: 2/2 tests passed (17.7 s)
+UNIT rvc: 2/2 tests passed (5.5 s)
+UNIT hazard: 2/2 tests passed (19.6 s)
+UNIT csr: 1/1 tests passed (10.6 s)

@@ -50,7 +50,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 |---|---|---|---|
 | REQ-MEM-1 | An AXI4-Lite fabric with two masters, two slaves and a priority arbiter. | VALID/READY rules and routing hold for all inputs and all depths. | Met |
 | REQ-MEM-2 | The memory map is as documented: 32 KB SRAM, peripherals at 0x2000_0000, partial decode. | Directed and SoC tests reach GPIO, UART and timer at their addresses. | Met |
-| REQ-MEM-3 | The data cache returns correct data under load, including eviction. | Eviction under load is exercised and checked. | Partly met |
+| REQ-MEM-3 | The data cache returns correct data under load, including eviction. | Eviction under load is exercised and checked. | Met |
 
 ## Interrupts, traps, CSRs and counters
 
@@ -103,7 +103,8 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-2 | The retire stream and the bus are checked by proof, not only by test. | Formal checks run in CI; their depth is stated. | Partly met |
 | REQ-VER-3 | Random programs and functional coverage, with the empty cells listed. | Forty fixed seeds match Spike; coverage tables list every empty cell. | Met |
 | REQ-VER-4 | Directed tests detect seeded faults. | Each mutant of the RTL with a behaviour removed fails a directed test. | Met |
-| REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass. | Met |
+| REQ-VER-5 | Unit and SoC benches check blocks apart from the core. | The SoC testbench and the cocotb bench pass; each unit bench compares its block with a Python model and closes its declared coverage bins. | Met |
+| REQ-VER-7 | The benches are able to fail: each detects seeded faults in the block it checks. | At least 90% of the seeded faults in each block are killed, and every survivor is explained. | Met |
 | REQ-VER-6 | Every number published is read from a document in the repository. | The site build fails if a quoted figure is not in the document it cites. | Met |
 
 ## Traceability: requirement, how it is verified, result, evidence
@@ -118,7 +119,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-UA-1 | Pipeline-trace check | Rebuilt pipeline matches the RTL every cycle on every test; it checks against the RTL's own rules, not a specification | `scripts/pipeview.py` |
 | REQ-UA-2 | CPI breakdown by cause | Causes account for the lost cycles in each benchmark | `doc/cpi_breakdown.md` |
 | REQ-UA-3 | Predictor sweep and a functional model | All five kinds measured; the page re-checks the totals | `doc/branch_prediction.md` |
-| REQ-UA-4 | Cache sweeps, a D-cache proof, directed peripheral test | Sweeps measured; D-cache proved for one word to a bounded depth; the I-cache has no proof | `doc/cache_sweeps.md` |
+| REQ-UA-4 | Cache sweeps, a D-cache proof, directed peripheral test | Sweeps measured; D-cache proved for one word to a bounded depth and checked under load by the pyuvm environment; the I-cache has no proof | `doc/cache_sweeps.md` |
 | REQ-UA-5 | Directed FENCE.I tests | Pass, cold and warm | `tests/directed/fence_i_warm.S` |
 | REQ-EXT-1 | Directed tests with the Spike model, mutants | Pass | `doc/dsp_extension.md` |
 | REQ-EXT-2 | Directed Zk test, kernels against software | Pass; AES 4.7x, SHA-256 1.83x, CRC 4.2x over software | `doc/crypto_extensions.md` |
@@ -127,7 +128,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-EXT-5 | ML-KEM-512 whole runs against the ACVP-checked model, in lockstep | Both builds match byte for byte | `doc/lattice_crypto.md` |
 | REQ-MEM-1 | SVA proof with sby | Pass, unbounded (`abc pdr`) | `tests/formal/sva/axi_fabric_props.sv` |
 | REQ-MEM-2 | SoC testbench and cocotb | Pass | `cocotb/test_brv32p_soc.py` |
-| REQ-MEM-3 | Not covered: D-cache eviction under load has no test | Not covered | `README.md` |
+| REQ-MEM-3 | pyuvm D-cache environment: random and eviction-storm sequences against slow memory with the core holding MEM; a flat-memory scoreboard, a model of the replacement policy and the bus check | Pass at 4 sets and at the shipped 64; 56 of 56 coverage bins; 483 evictions in the eviction-under-load run, every load checked | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-INT-1 | Directed timer test; FreeRTOS tick on RTL and model | Pass; Spike has no timer, so the timer tests are self-checking, not in lockstep | `tests/directed/timer_irq.S` |
 | REQ-INT-2 | Directed CSR tests; the bug found by this check is shown on the site | Pass after the fix | `tests/directed/csrw_mret.S` |
 | REQ-INT-3 | Counter replay against the trace | Equal cycle for cycle at every marker, in two programs | `tests/bench/hpm_check.py` |
@@ -155,5 +156,6 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-2 | riscv-formal and sby in CI | Run on every pull request; bounded as stated | `doc/verification/01-formal.md` |
 | REQ-VER-3 | Random streams and the Rust coverage tool | Forty seeds match; empty cells listed | `doc/verification/02-random-and-coverage.md` |
 | REQ-VER-4 | Mutants of the RTL against directed tests | Each mutant fails | `README.md` |
-| REQ-VER-5 | SoC testbench and cocotb bench | 30 of 30 and 14 of 14 pass | `cocotb/test_brv32p_soc.py` |
+| REQ-VER-5 | SoC testbench and cocotb bench; six unit benches; the pyuvm D-cache environment | 30 of 30 and 14 of 14 pass; the unit benches (12 tests, 244 coverage bins with the cache environment) and the cache environment (11 tests at 4 sets and at 64) pass | `doc/verification/03-cocotb-pyuvm.md` |
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` |
+| REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` |

@@ -1,0 +1,55 @@
+# Nightly: the Python benches, the mutation check (108 seeded faults), and a summary of each night's numbers.
+# The summary (pass counts, coverage bins, mutation kill rates) is kept as a file per night on the branch
+# nightly-results, and as an artifact; tests/regress/collect_history.py turns those files into the site's results page.
+name: Nightly verification
+
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  python-benches:
+    name: Benches, coverage and mutation check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest
+      - run: python tests/units/run_units.py --json tests/units/build/units.json
+      - run: python tests/pyuvm/run_dcache.py --sets 4
+      - run: python tests/pyuvm/run_dcache.py --sets 64
+      - name: Mutation check
+        run: python tests/units/mutate.py -j 3 --out tests/units/build/mutation
+      - name: Summary
+        if: always()
+        run: python tests/regress/summarise.py --mutation tests/units/build/mutation/mutation.json --out summary.json
+      - name: Keep the night's numbers on the nightly-results branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          D=$(date -u +%F)
+          git fetch origin nightly-results:nightly-results || git branch nightly-results $(git commit-tree "$(git hash-object -t tree /dev/null)" -m "nightly results")
+          git worktree add /tmp/nr nightly-results
+          mkdir -p /tmp/nr/history
+          cp summary.json "/tmp/nr/history/$D-python.json"
+          cd /tmp/nr && git add history && git commit -m "nightly $D" && git push origin nightly-results || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-verif
+          path: |
+            summary.json
+            tests/units/build/mutation/mutation.json
+            tests/units/build/mutation/mutation.md
+            tests/units/build/*/results.xml
+            tests/pyuvm/build/*/results.xml

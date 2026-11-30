@@ -30,7 +30,7 @@ Assertions (SVA), which plain Verilog cannot express. No SystemVerilog is synthe
 | The design: core, caches, bus, peripherals, board top level | Verilog-2001 | `rtl/` |
 | Simulation testbenches | Verilog-2001 | `tb/`, `tests/isa/tb_isa.v` |
 | Formal properties (SVA) and the riscv-formal wrapper | SystemVerilog (assertions only) | `tests/formal/` (plus the vendored checks in `third_party/riscv-formal`) |
-| Unit benches and reference models | Python (cocotb) | `cocotb/`, `fpga/audio/test/`, `tests/` |
+| Unit benches and reference models | Python (cocotb, pyuvm, Hypothesis) | `cocotb/`, `fpga/audio/test/`, `tests/units/`, `tests/pyuvm/` |
 | Firmware, benchmarks, ML-KEM, FreeRTOS port, boot ROM | C and RISC-V assembly | `tests/`, `rtos/`, `fpga/`, `board/sw/` |
 | Coverage and trace analyser | Rust | `tools/covtrace/` |
 | FPGA build scripts | Tcl (Vivado) | `scripts/`, `board/` |
@@ -444,6 +444,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |
+| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, divider, decoder, RV32C, hazard unit, CSR file against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 12/12 and 22/22 (4 and 64 sets), 244/244 coverage bins |
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
@@ -458,12 +459,19 @@ on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of t
 **Random streams and coverage** (V2, [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md)):
 `tests/random/run_random.sh` runs generated programs in lockstep with Spike (CI runs 40 seeds per pull request, a
 larger batch nightly); the Rust crate `tools/covtrace` reports functional coverage per source from the pipeline traces.
+**Unit benches and the D-cache environment** (V3, [`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md)):
+`tests/units/run_units.py` runs cocotb benches for the ALU, divider, decoder (with the extension encodings), RV32C
+expander, hazard unit and CSR file against Python models, with Hypothesis stimulus and coverage bins;
+`tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
+replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
+`tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
+change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
+its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
 
 **Not yet covered:**
 - external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
-- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md);
-- D-cache eviction under load;
+- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md).
 
 ## Bugs found and fixed
 
@@ -616,7 +624,9 @@ Each topic has public teaching material in the same account; this core is the wo
 
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
-[`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises).
+[`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises),
+[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises) and
+[`doc/verification/testplan.md`](doc/verification/testplan.md) (features, tests, coverage points and the sign-off table).
 
 Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).
 

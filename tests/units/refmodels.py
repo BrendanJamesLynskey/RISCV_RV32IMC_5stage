@@ -1,0 +1,253 @@
+"""Reference models for the unit benches. Written from the RISC-V specification (unprivileged ISA,
+privileged ISA for the CSRs), not from the RTL: where the RTL chooses (an undefined ALU op, a counter
+write), the model says what the BRV32P documentation says and the bench notes it."""
+from bench_util import M32, sgn
+
+# ── ALU ──────────────────────────────────────────────────────────────────────────────────────────
+ALU_ADD, ALU_SUB, ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_PASS_B = \
+    0b0000, 0b1000, 0b0001, 0b0010, 0b0011, 0b0100, 0b0101, 0b1101, 0b0110, 0b0111, 0b1111
+ALU_OPS = [ALU_ADD, ALU_SUB, ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_PASS_B]
+
+
+def alu(op, a, b):
+    sh = b & 31
+    if op == ALU_ADD: r = a + b
+    elif op == ALU_SUB: r = a - b
+    elif op == ALU_SLL: r = a << sh
+    elif op == ALU_SLT: r = int(sgn(a) < sgn(b))
+    elif op == ALU_SLTU: r = int(a < b)
+    elif op == ALU_XOR: r = a ^ b
+    elif op == ALU_SRL: r = a >> sh
+    elif op == ALU_SRA: r = sgn(a) >> sh
+    elif op == ALU_OR: r = a | b
+    elif op == ALU_AND: r = a & b
+    elif op == ALU_PASS_B: r = b
+    else: r = 0                       # an unused ALU op code gives 0 (the decoder never emits one)
+    r &= M32
+    return r, int(r == 0)
+
+
+# ── M extension, as RISC-V Vol 1 chapter 13 defines it ───────────────────────────────────────────
+MD_MUL, MD_MULH, MD_MULHSU, MD_MULHU, MD_DIV, MD_DIVU, MD_REM, MD_REMU = range(8)
+
+
+def muldiv(op, a, b):
+    if op == MD_MUL: return (a * b) & M32
+    if op == MD_MULH: return ((sgn(a) * sgn(b)) >> 32) & M32
+    if op == MD_MULHSU: return ((sgn(a) * b) >> 32) & M32
+    if op == MD_MULHU: return ((a * b) >> 32) & M32
+    if op in (MD_DIV, MD_REM):
+        if b == 0: return M32 if op == MD_DIV else a
+        if a == 0x8000_0000 and b == M32: return 0x8000_0000 if op == MD_DIV else 0   # overflow
+        q = abs(sgn(a)) // abs(sgn(b))
+        if (sgn(a) < 0) != (sgn(b) < 0): q = -q
+        return q & M32 if op == MD_DIV else (sgn(a) - q * sgn(b)) & M32
+    if b == 0: return M32 if op == MD_DIVU else a
+    return a // b if op == MD_DIVU else a % b
+
+
+# ── Hazard unit ──────────────────────────────────────────────────────────────────────────────────
+FWD_NONE, FWD_EX_MEM, FWD_MEM_WB = 0, 1, 2
+
+
+def hazard(i):
+    """i: dict of the unit's inputs. Returns the dict of its outputs."""
+    def use(rd):   # a producer in EX whose result is not ready for the consumer in ID
+        return rd != 0 and (rd == i["id_rs1"] or rd == i["id_rs2"])
+
+    def fwd(rs):
+        if i["mem_reg_wr"] and i["mem_rd"] != 0 and i["mem_rd"] == rs: return FWD_EX_MEM
+        if i["wb_reg_wr"] and i["wb_rd"] != 0 and i["wb_rd"] == rs: return FWD_MEM_WB
+        return FWD_NONE
+
+    o = dict(stall_if=0, stall_id=0, stall_ex=0, flush_id=0, flush_ex=0, flush_mem=0)
+    if i["muldiv_busy"]:
+        o.update(stall_if=1, stall_id=1, stall_ex=1)
+    elif (i["ex_mem_rd"] and use(i["ex_rd"])) or (i["ex_mul"] and use(i["ex_rd"])) or \
+         (i["ex_csr"] and use(i["ex_rd"])):
+        o.update(stall_if=1, stall_id=1, flush_ex=1)
+    o["stall_if_raw"] = o["stall_if"]
+    if i["branch_mispredict"]:
+        o.update(flush_id=1, flush_ex=1, stall_if=0, stall_id=0)
+    if i["trap"]:
+        o["flush_mem"] = 1
+    o["fwd_rs1"] = fwd(i["ex_rs1"])
+    o["fwd_rs2"] = fwd(i["ex_rs2"])
+    return o
+
+
+# ── Decoder (RV32I + M + Zicsr; the extension opcodes are checked by property) ───────────────────
+(OP_LUI, OP_AUIPC, OP_JAL, OP_JALR, OP_BRANCH, OP_LOAD, OP_STORE, OP_IMM, OP_REG, OP_FENCE, OP_SYSTEM,
+ OP_CUSTOM0, OP_CUSTOM1) = (0x37, 0x17, 0x6F, 0x67, 0x63, 0x03, 0x23, 0x13, 0x33, 0x0F, 0x73, 0x0B, 0x2B)
+
+# ctrl layout: field -> (msb, lsb)
+CTRL = dict(alu_op=(43, 40), alu_src=(39, 39), muldiv_en=(38, 38), muldiv_op=(37, 35), mem_rd=(34, 34),
+            mem_wr=(33, 33), mem_width=(32, 31), mem_sign=(30, 30), reg_wr=(29, 29), wb_sel=(28, 26),
+            br_type=(25, 23), jal=(22, 22), jalr=(21, 21), csr_en=(20, 20), csr_op=(19, 17),
+            csr_addr=(16, 5), ecall=(4, 4), ebreak=(3, 3), mret=(2, 2), fence=(1, 1), illegal=(0, 0))
+WB_ALU, WB_MEM, WB_PC4, WB_CSR, WB_MULDIV, WB_AUIPC, WB_DSP, WB_AGU = range(8)
+
+
+def ctrl_fields(c):
+    return {k: (c >> lo) & ((1 << (hi - lo + 1)) - 1) for k, (hi, lo) in CTRL.items()}
+
+
+def bits(x, hi, lo):
+    return (x >> lo) & ((1 << (hi - lo + 1)) - 1)
+
+
+def imm_of(x):
+    op = x & 0x7F
+    s = lambda v, n: v - (1 << n) if v >> (n - 1) else v   # sign-extend an n-bit value to a Python int
+    if op in (OP_LOAD, OP_JALR, OP_IMM): v = s(bits(x, 31, 20), 12)
+    elif op == OP_STORE: v = s((bits(x, 31, 25) << 5) | bits(x, 11, 7), 12)
+    elif op == OP_BRANCH:
+        v = s((bits(x, 31, 31) << 12) | (bits(x, 7, 7) << 11) | (bits(x, 30, 25) << 5) | (bits(x, 11, 8) << 1), 13)
+    elif op in (OP_LUI, OP_AUIPC): v = s(bits(x, 31, 12) << 12, 32)
+    elif op == OP_JAL:
+        v = s((bits(x, 31, 31) << 20) | (bits(x, 19, 12) << 12) | (bits(x, 20, 20) << 11) | (bits(x, 30, 21) << 1), 21)
+    elif op == OP_SYSTEM: v = bits(x, 19, 15) if bits(x, 14, 14) else 0
+    else: v = 0
+    return v & M32
+
+
+# Scalar-crypto encodings the decoder routes to the extension unit (WB_DSP): (funct7, funct3) on OP_REG,
+# from the Zbkb/Zbkc/Zbkx/Zknh/Zkne/Zknd tables of the RISC-V scalar crypto specification.
+ZK_REG = {(0x30, 1), (0x30, 5), (0x20, 7), (0x20, 6), (0x20, 4), (0x04, 4), (0x04, 7), (0x05, 1), (0x05, 3),
+          (0x14, 2), (0x14, 4)} | {(f7, 0) for f7 in (0x28, 0x29, 0x2A, 0x2B, 0x2E, 0x2F)}
+# aes32esi/esmi/dsi/dsmi: funct7[4:0] = 10001/10011/10101/10111, bs in funct7[6:5], funct3 = 0
+ZK_REG |= {((bs << 5) | lo, 0) for bs in range(4) for lo in (0b10001, 0b10011, 0b10101, 0b10111)}
+# OP_IMM: rori (funct7 0x30, funct3 5); the 12-bit-immediate forms
+ZK_IMM_12 = {(0x687, 5), (0x698, 5), (0x08F, 5), (0x08F, 1), (0x100, 1), (0x101, 1), (0x102, 1), (0x103, 1)}
+
+
+def is_zk(x):
+    op, f3, f7, i12 = x & 0x7F, bits(x, 14, 12), bits(x, 31, 25), bits(x, 31, 20)
+    if op == OP_REG: return (f7, f3) in ZK_REG
+    if op == OP_IMM: return (f3 == 5 and f7 == 0x30) or (i12, f3) in ZK_IMM_12
+    return False
+
+
+def decode(x):
+    """Expected control fields for a base-ISA (+M, Zicsr, scalar-crypto) word; None for the extension opcodes."""
+    op, f3, f7 = x & 0x7F, bits(x, 14, 12), bits(x, 31, 25)
+    d = {k: 0 for k in CTRL}
+    if op in (OP_CUSTOM0, OP_CUSTOM1):
+        return None
+    if op == OP_LUI: d.update(reg_wr=1, alu_op=0b1111, alu_src=1, wb_sel=WB_ALU)
+    elif op == OP_AUIPC: d.update(reg_wr=1, wb_sel=WB_AUIPC)
+    elif op == OP_JAL: d.update(jal=1, reg_wr=1, wb_sel=WB_PC4)
+    elif op == OP_JALR: d.update(jalr=1, reg_wr=1, alu_src=1, alu_op=0, wb_sel=WB_PC4)
+    elif op == OP_BRANCH:
+        br = {0: 1, 1: 2, 4: 3, 5: 4, 6: 5, 7: 6}.get(f3)
+        if br is None: d["illegal"] = 1
+        else: d["br_type"] = br
+    elif op == OP_LOAD: d.update(mem_rd=1, reg_wr=1, alu_src=1, alu_op=0, wb_sel=WB_MEM, mem_width=f3 & 3, mem_sign=1 - (f3 >> 2))
+    elif op == OP_STORE: d.update(mem_wr=1, alu_src=1, alu_op=0, mem_width=f3 & 3)
+    elif op in (OP_IMM, OP_REG):
+        d.update(reg_wr=1, wb_sel=WB_ALU)
+        if op == OP_IMM: d["alu_src"] = 1
+        if op == OP_REG and f7 == 1:
+            d.update(muldiv_en=1, muldiv_op=f3, wb_sel=WB_MULDIV)
+        else:
+            sub = f7 >> 5 & 1
+            d["alu_op"] = {0: (ALU_SUB if (op == OP_REG and sub) else ALU_ADD), 1: ALU_SLL, 2: ALU_SLT, 3: ALU_SLTU,
+                           4: ALU_XOR, 5: ALU_SRA if sub else ALU_SRL, 6: ALU_OR, 7: ALU_AND}[f3]
+            if is_zk(x): d["wb_sel"] = WB_DSP
+    elif op == OP_SYSTEM:
+        if f3 == 0:
+            e = bits(x, 31, 20)
+            if e == 0: d["ecall"] = 1
+            elif e == 1: d["ebreak"] = 1
+            elif e == 0x302: d["mret"] = 1
+            else: d["illegal"] = 1
+        else:
+            d.update(csr_en=1, csr_op=f3, alu_src=1, alu_op=(ALU_PASS_B if f3 >> 2 else ALU_ADD),
+                     csr_addr=bits(x, 31, 20), reg_wr=1, wb_sel=WB_CSR)
+            if bits(x, 31, 20) == 0x015 and (f3 & 2) and bits(x, 19, 15) == 0:   # Zkr: seed needs a write
+                d.update(illegal=1, csr_en=0, reg_wr=0)
+    elif op == OP_FENCE: d["fence"] = 1
+    else: d["illegal"] = 1
+    return d
+
+
+# ── RV32C expansion (RISC-V Vol 1 chapter 16 tables) ─────────────────────────────────────────────
+def _r(rtype_f7, rs2, rs1, f3, rd, op): return (rtype_f7 << 25) | (rs2 << 20) | (rs1 << 15) | (f3 << 12) | (rd << 7) | op
+def _i(imm, rs1, f3, rd, op): return ((imm & 0xFFF) << 20) | (rs1 << 15) | (f3 << 12) | (rd << 7) | op
+def _s(imm, rs2, rs1, f3, op): return (((imm >> 5) & 0x7F) << 25) | (rs2 << 20) | (rs1 << 15) | (f3 << 12) | ((imm & 0x1F) << 7) | op
+def _b(imm, rs2, rs1, f3):
+    return (((imm >> 12) & 1) << 31) | (((imm >> 5) & 0x3F) << 25) | (rs2 << 20) | (rs1 << 15) | (f3 << 12) | \
+           (((imm >> 1) & 0xF) << 8) | (((imm >> 11) & 1) << 7) | 0x63
+def _u(imm20, rd, op): return ((imm20 & 0xFFFFF) << 12) | (rd << 7) | op
+def _j(imm, rd):
+    return (((imm >> 20) & 1) << 31) | (((imm >> 1) & 0x3FF) << 21) | (((imm >> 11) & 1) << 20) | \
+           (((imm >> 12) & 0xFF) << 12) | (rd << 7) | 0x6F
+
+
+def expand_c(c):
+    """(expanded word, illegal) for a 16-bit compressed instruction c, per the RV32C tables. Returns
+    (None, False) for the encodings the table leaves to the RTL's choice (illegal: any word is allowed)."""
+    q, f3 = c & 3, bits(c, 15, 13)
+    sx = lambda v, n: v - (1 << n) if v >> (n - 1) else v
+    rd = bits(c, 11, 7); rs2 = bits(c, 6, 2); rdp = 8 + bits(c, 4, 2); rs1p = 8 + bits(c, 9, 7)
+    if q == 0:
+        if f3 == 0:
+            nz = (bits(c, 10, 7) << 6) | (bits(c, 12, 11) << 4) | (bits(c, 5, 5) << 3) | (bits(c, 6, 6) << 2)
+            return (None, True) if bits(c, 12, 5) == 0 else (_i(nz, 2, 0, rdp, OP_IMM), False)
+        if f3 in (2, 6):
+            off = (bits(c, 5, 5) << 6) | (bits(c, 12, 10) << 3) | (bits(c, 6, 6) << 2)
+            return (_i(off, rs1p, 2, rdp, OP_LOAD), False) if f3 == 2 else (_s(off, rdp, rs1p, 2, OP_STORE), False)
+        return None, True
+    if q == 1:
+        imm6 = sx((bits(c, 12, 12) << 5) | bits(c, 6, 2), 6)
+        if f3 == 0: return _i(imm6, rd, 0, rd, OP_IMM), False
+        if f3 in (1, 5):
+            j = sx((bits(c, 12, 12) << 11) | (bits(c, 8, 8) << 10) | (bits(c, 10, 9) << 8) | (bits(c, 6, 6) << 7) |
+                   (bits(c, 7, 7) << 6) | (bits(c, 2, 2) << 5) | (bits(c, 11, 11) << 4) | (bits(c, 5, 3) << 1), 12)
+            return _j(j, 1 if f3 == 1 else 0), False
+        if f3 == 2: return _i(imm6, 0, 0, rd, OP_IMM), False
+        if f3 == 3:
+            if rd == 2:
+                n = sx((bits(c, 12, 12) << 9) | (bits(c, 4, 3) << 7) | (bits(c, 5, 5) << 6) | (bits(c, 2, 2) << 5) |
+                       (bits(c, 6, 6) << 4), 10)
+                return _i(n, 2, 0, 2, OP_IMM), False
+            return _u(imm6, rd, OP_LUI), False
+        if f3 == 4:
+            sub = bits(c, 11, 10)
+            if sub == 0: return _r(0x00, bits(c, 6, 2), rs1p, 5, rs1p, OP_IMM), False
+            if sub == 1: return _r(0x20, bits(c, 6, 2), rs1p, 5, rs1p, OP_IMM), False
+            if sub == 2: return _i(imm6, rs1p, 7, rs1p, OP_IMM), False
+            sel = (bits(c, 12, 12) << 2) | bits(c, 6, 5)
+            if sel >= 4: return None, True
+            f7, ff3 = [(0x20, 0), (0, 4), (0, 6), (0, 7)][sel]
+            return _r(f7, rdp, rs1p, ff3, rs1p, OP_REG), False
+        off = sx((bits(c, 12, 12) << 8) | (bits(c, 6, 5) << 6) | (bits(c, 2, 2) << 5) | (bits(c, 11, 10) << 3) | (bits(c, 4, 3) << 1), 9)
+        return _b(off, 0, rs1p, 0 if f3 == 6 else 1), False
+    if q == 2:
+        if f3 == 0: return _r(0, bits(c, 6, 2), rd, 1, rd, OP_IMM), False
+        if f3 == 2:
+            off = (bits(c, 3, 2) << 6) | (bits(c, 12, 12) << 5) | (bits(c, 6, 4) << 2)
+            return _i(off, 2, 2, rd, OP_LOAD), False
+        if f3 == 4:
+            if bits(c, 12, 12) == 0:
+                return (_i(0, rd, 0, 0, OP_JALR) if rs2 == 0 else _r(0, rs2, 0, 0, rd, OP_REG)), False
+            if rs2 == 0: return (0x0010_0073 if rd == 0 else _i(0, rd, 0, 1, OP_JALR)), False
+            return _r(0, rs2, rd, 0, rd, OP_REG), False
+        if f3 == 6:
+            off = (bits(c, 8, 7) << 6) | (bits(c, 12, 9) << 2)
+            return _s(off, rs2, 2, 2, OP_STORE), False
+        return None, True
+    return None, False
+
+
+def reserved_c(c):
+    """Compressed encodings the specification reserves (or marks NSE on RV32). The RTL traps on them (illegal_c),
+    as Spike does, since the compliance fix (bug 4). See the doc, section 'What the benches found'."""
+    q, f3, rd = c & 3, bits(c, 15, 13), bits(c, 11, 7)
+    imm6 = (bits(c, 12, 12) << 5) | bits(c, 6, 2)
+    if q == 1 and f3 == 3 and rd == 2 and imm6 == 0: return "c.addi16sp nzimm=0"
+    if q == 1 and f3 == 3 and rd != 2 and imm6 == 0: return "c.lui nzimm=0"
+    if q == 2 and f3 == 2 and rd == 0: return "c.lwsp rd=0"
+    if q == 2 and f3 == 4 and bits(c, 12, 12) == 0 and bits(c, 6, 2) == 0 and rd == 0: return "c.jr rs1=0"
+    if (q == 2 and f3 == 0 or q == 1 and f3 == 4 and bits(c, 11, 10) in (0, 1)) and bits(c, 12, 12): return "shamt[5]=1 (RV32 NSE)"
+    return None

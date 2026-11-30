@@ -49,7 +49,8 @@ class Cycle:
                  "dmem_wr", "dmem_stall", "valid_wb", "pc_wb", "raw_wb", "rd_we", "rd_wb", "rd_data",
                  "stall_if", "stall_id", "stall_ex", "flush_id", "flush_ex", "flush_mem", "mem_stall",
                  "load_use", "muldiv_busy", "mispredict", "trap_enter", "exc_mem", "irq_take", "mret",
-                 "fencei", "trap_cause", "mul_use", "csr_use", "fetch_wait")
+                 "fencei", "trap_cause", "mul_use", "csr_use", "fetch_wait",
+                 "ic_miss", "dc_hit", "dc_miss", "dc_evict", "dc_unc", "dc_store")
 
     def __init__(self, line):
         g = [part.split() for part in line.split("|")]
@@ -75,6 +76,9 @@ class Cycle:
         self.mul_use = int(c[16]) if len(c) > 16 else 0   # absent in older traces
         self.fetch_wait = int(c[18]) if len(c) > 18 else 0   # the cycle after a redirect: the cache output is not yet the target's word
         self.csr_use = int(c[17]) if len(c) > 17 else 0
+        # cache events of the cycle, absent in older traces
+        (self.ic_miss, self.dc_hit, self.dc_miss, self.dc_evict, self.dc_unc, self.dc_store) = (
+            int(x) for x in (c[19:25] if len(c) >= 25 else ["0"] * 6))
 
     def events(self):
         """What happened this cycle, as short tags."""

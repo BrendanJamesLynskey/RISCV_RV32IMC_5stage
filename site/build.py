@@ -89,6 +89,9 @@ FACTS = {
     "rtospass": ("800648 cycles", "doc/rtos.md", "RESULT PASS 800648 cycles 348621 retired"),
     "randseeds": ("40", "doc/verification/02-random-and-coverage.md", "Forty random seeds"),
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
+    "unitbins": ("244", "doc/verification/testplan.md", "244 of 244 bins"),
+    "evict": ("483 evictions in one run", "doc/verification/03-cocotb-pyuvm.md", "483 evictions in 622 accesses"),
+    "kill": ("104 of 108", "doc/verification/03-cocotb-pyuvm.md", "104 of 108 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
@@ -222,6 +225,57 @@ def coverage_html():
     return "".join(h) + '<div class="covgrid">' + "".join(holes) + "</div>"
 
 
+def nightly_html():
+    """The nightly results: a table, one row per night, and a line chart of three percentages over time
+    (tests passed, coverage bins hit, mutants killed). The history is site/data/nightly_history.json, which
+    tests/regress/collect_history.py fills from the nightly-results branch; empty values are left out, not zero."""
+    path = os.path.join(SITE, "data", "nightly_history.json")
+    rows = json.load(open(path)) if os.path.exists(path) else []
+    if not rows:
+        return "<p>No nightly run has been recorded yet.</p>"
+    def pct(a, b):
+        return None if not b else 100.0 * a / b
+    pts = []
+    for r in rows:
+        t, c, m, rd = r.get("tests"), r.get("coverage_bins"), r.get("mutation"), r.get("random")
+        pts.append({"date": r["date"],
+                    "tests": pct(t["total"] - t["failed"], t["total"]) if t else None,
+                    "cov": pct(c["hit"], c["total"]) if c else None,
+                    "mut": pct(m["killed"], m["killed"] + m["survived"]) if m else None,
+                    "rnd": pct(rd["passed"], rd["total"]) if rd else None})
+    cell = lambda v: "n/a" if v is None else f"{v:.1f}%"
+    t = ["<table><caption class=sr>Nightly verification results, one row per night</caption><thead><tr><th scope=col>Night</th>"
+         "<th scope=col>Commit</th><th scope=col>Bench tests passed</th><th scope=col>Coverage bins hit</th>"
+         "<th scope=col>Mutants killed</th><th scope=col>Random seeds passed</th></tr></thead><tbody>"]
+    for r, q in zip(rows[-14:], pts[-14:]):
+        c, m, tt, rd = r.get("coverage_bins"), r.get("mutation"), r.get("tests"), r.get("random")
+        t.append(f"<tr><th scope=row>{r['date']}</th><td><code>{r.get('commit', '')}</code></td>"
+                 f"<td>{(str(tt['total'] - tt['failed']) + ' of ' + str(tt['total'])) if tt else 'n/a'}</td>"
+                 f"<td>{(str(c['hit']) + ' of ' + str(c['total'])) if c else 'n/a'}</td>"
+                 f"<td>{(str(m['killed']) + ' of ' + str(m['killed'] + m['survived'])) if m else 'n/a'}</td>"
+                 f"<td>{(str(rd['passed']) + ' of ' + str(rd['total'])) if rd else 'n/a'}</td></tr>")
+    t.append("</tbody></table>")
+    W, H, L, B, T = 640, 200, 44, 28, 12
+    n = len(pts)
+    x = lambda i: L + (W - L - 16) * (0.5 if n == 1 else i / (n - 1))
+    y = lambda v: T + (H - T - B) * (1 - (v - 50) / 50.0)       # a 50% to 100% axis: the numbers live near the top
+    svg = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Nightly pass rate, coverage and mutants killed over time" class="nchart">']
+    for g in (50, 75, 100):
+        svg.append(f'<line x1="{L}" x2="{W - 16}" y1="{y(g):.1f}" y2="{y(g):.1f}" stroke="var(--line)"/>'
+                   f'<text x="{L - 6}" y="{y(g) + 4:.1f}" text-anchor="end" font-size="11" fill="var(--mut)">{g}%</text>')
+    cols = (("tests", "var(--c-c)", "tests passed"), ("cov", "var(--c-ok)", "coverage bins"), ("mut", "var(--c-a)", "mutants killed"), ("rnd", "var(--c-d)", "random seeds"))
+    for k, col, name in cols:
+        ps = [(x(i), y(max(50, q[k]))) for i, q in enumerate(pts) if q[k] is not None]
+        if len(ps) > 1:
+            svg.append(f'<polyline fill="none" stroke="{col}" stroke-width="2" points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in ps)}"/>')
+        for a, b in ps:
+            svg.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="3.5" fill="{col}"/>')
+    svg.append(f'<text x="{L}" y="{H - 8}" font-size="11" fill="var(--mut)">{pts[0]["date"]}</text>'
+               f'<text x="{W - 16}" y="{H - 8}" text-anchor="end" font-size="11" fill="var(--mut)">{pts[-1]["date"]}</text></svg>')
+    legend = "".join(f'<span class="nl"><i style="background:{col}"></i>{name}</span>' for _, col, name in cols)
+    return f'<div class="nlegend">{legend}</div>' + "".join(svg) + '<div class="tw" tabindex="0" role="region" aria-label="Nightly results table, scrolls sideways">' + "".join(t) + "</div>"
+
+
 def mlkem_data():
     """Phases of one ML-KEM polynomial product, from the README's kernel table, and the per-product cycles and
     energy from doc/lattice_crypto.md (SAIF-based power, 100 MHz)."""
@@ -310,6 +364,7 @@ def build():
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
+    html = html.replace("{{nightly}}", nightly_html())
     html = html.replace("{{covtable}}", coverage_html()).replace("{{linuxlog}}", html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip()))
     for k, v in spec_html().items():
         html = html.replace(k, v)

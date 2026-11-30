@@ -91,6 +91,10 @@ FACTS = {
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
+    "kemmasked": ("2,222,981 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
+    "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,222,981 |"),
+    "maskcost": ("29.4%", "doc/masked_mlkem.md", "+29.4% (1.29x)"),
+    "maskwords": ("8,837", "doc/masked_mlkem.md", "**8,837**"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]

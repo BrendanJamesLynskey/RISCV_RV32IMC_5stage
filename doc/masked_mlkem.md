@@ -120,4 +120,65 @@ cannot tell it from the real masked build is not a test. It is **never the defau
 
 ## Correctness
 
-(Filled in below as each check ran.)
+Identical results to the unmasked reference, not just plausible ones:
+
+| Check | Result |
+|---|---|
+| Host (gcc), `HOST=1 MASKED=1 tests/bench/run_kem.sh`: the decode for every x in [0, q) with 4 random splits each | pass |
+| Host: `masked_cbd` against `sample_cbd`, eta 2 and 3, 20 random inputs each | pass |
+| Host: Decaps over NIST's ACVP ML-KEM-512 decapsulation vectors plus the model's valid, tampered, low-bit-flipped and random ciphertexts (34 vectors), 3 mask seeds each, reference C and Xbrvdsp-model builds: masked key = expected key = unmasked key | pass |
+| The benchmark program with the masked Decaps, built for the host, both back ends (`kem_main.c` known-answer test) | pass |
+| Simulation (Icarus), reference C, the core's own Zkr entropy source: valid ciphertext (key correct), tampered and random ones (key not K), three cases | pass (`RESULT PASS`) |
+| Simulation, Xbrvdsp build; the whole-ML-KEM run in Spike lockstep (fixed mask stream) | run by the CI job `kem-masked` (hours of Icarus; not run locally); see the pull request |
+| The broken-mask build, host | correct results (it is wrong only in what leaks) |
+
+Spike lockstep needs the same instruction and register stream on both sides, but Spike's entropy is not the core's.
+So the lockstep build (`-DMASK_SEED_LOCKSTEP`) still executes the sixteen `seed` reads (the lockstep script masks
+their register write) and then uses a constant instead: the masks in that build are **not random**. It checks the
+code; the real-entropy run checks that the result does not depend on the masks.
+
+To re-run the ACVP vectors: download `ML-KEM-keyGen-FIPS203` and `ML-KEM-encapDecap-FIPS203`
+`internalProjection.json` from github.com/usnistgov/ACVP-Server (gen-val/json-files) into one folder and run
+`ACVP_DIR=<folder> HOST=1 MASKED=1 tests/bench/run_kem.sh`.
+
+## Cost
+
+One ML-KEM-512 Decaps on the core (Icarus, cold start, `tests/bench/run_ct.sh`; the shares already made; the
+Zkr reads and the seed conditioning are inside the count):
+
+| Build | Unmasked | Masked | Cost |
+|---|---|---|---|
+| Reference C | 1,717,973 | 2,222,981 | +29.4% (1.29x) |
+| Xbrvdsp kernels | 1,395,112 | not yet measured (CI job) | |
+
+Where the extra cycles go in the reference build: a second decrypt product (the NTT-domain products and inverse
+NTT run once per share), the refresh and the 7,936 random words of the decode, and the sixteen entropy reads with
+one SHA3-256. The unmasked parts (both hashes, the re-encryption) are unchanged. The surprise is how small the cost
+is: masking only the decrypt path is cheap; masking Keccak, the expensive part in published designs, is what would
+change the picture. **This is the cost of a partly masked Decaps and must not be quoted as the cost of a fully
+masked one.**
+
+Where the custom instructions help: the Xbrvdsp kernels run the polynomial products of both shares unchanged, so
+their saving carries over. A small extension (a register-clearing or share-isolating instruction) is **not**
+added: nothing has been measured yet to say the shares leak through the pipeline, and the brief says measure first.
+The leakage assessment (D9c) is where that question gets an answer.
+
+## Constant time kept (D7)
+
+The D7 test on the masked build: `MASKED=1 tests/bench/run_ct.sh ref valid:0:0 v1:700:0x88 rnd1:65535:1` (valid,
+a tampered `v`, a random ciphertext), with the core's real entropy source: **2,222,981 cycles in every case, spread
+0**. Nothing in the masked code branches on shares, mask or compare result; the random-word count is fixed, there is
+no rejection loop (the masks use a multiply-high), and the entropy reads depend on the source, not on the key. A
+real source's waiting time is independent of the secret but is not constant: on a board the count includes the wait
+for entropy.
+
+## What this does not cover
+
+* Masked Keccak and re-encryption: the message `m'`, the keys `K'` and `J(z || c)` and the re-encryption are
+  unmasked (a later pull request). Until then the plaintext-checking-oracle style of attack on `m'` is open.
+* First-order security is **not measured**: a masked algorithm on a pipeline can leak through shared registers,
+  forwarding or the bus. That is REQ-SEC-7 (leakage assessment), and `-DKEM_BROKEN_MASK` exists so that test can be
+  shown to fail.
+* Higher-order attacks, EM probing, fault injection, and an attacker who controls the entropy source or the supply.
+* The strength of the masks: the generator is xoshiro128** seeded from a source not yet measured on the board.
+* The key provisioning load of `s` (once per key).

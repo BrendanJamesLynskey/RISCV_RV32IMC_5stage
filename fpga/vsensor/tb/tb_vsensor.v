@@ -126,18 +126,23 @@ module tb_vsensor;
   endtask
 
   reg [31:0] rv;
+  task flush_rx;   // let any stream frame in flight finish, then forget it
+    begin
+      #(10 * 6000); wait (dut.u_ctrl.ts == 3'd0 && !dut.u_ctrl.st_pend); #(10 * 400); rd = wr;
+    end
+  endtask
   task wr_reg(input [7:0] a, input [31:0] d);
     begin
       pl[0] = a; pl[1] = d[7:0]; pl[2] = d[15:8]; pl[3] = d[23:16]; pl[4] = d[31:24];
       send_frame(8'h01, 16'd5, 0);
-      recv_frame;
+      recv_frame; while (rtype == 8'h84) recv_frame;
       check(rtype == 8'h81 && rlen == 16'd5 && rcrc_ok, "WRITE reply is a REG frame");
       rv = {rbuf[4], rbuf[3], rbuf[2], rbuf[1]};
     end
   endtask
   task rd_reg(input [7:0] a);
     begin
-      pl[0] = a; send_frame(8'h02, 16'd1, 0); recv_frame;
+      pl[0] = a; send_frame(8'h02, 16'd1, 0); recv_frame; while (rtype == 8'h84) recv_frame;
       check(rtype == 8'h81 && rcrc_ok && rbuf[0] == a, "READ reply is a REG frame");
       rv = {rbuf[4], rbuf[3], rbuf[2], rbuf[1]};
     end
@@ -326,7 +331,7 @@ module tb_vsensor;
     #(10 * 1100 * 2);
     rd_reg(8'h12); s0 = rv;
     vcc_mv = 1060; #(10 * 1100 * 2); rd_reg(8'h12); s1 = rv;
-    check(s0 > 100 && s1 < s0, "RO count is non-zero and falls when the (modelled) supply falls... see note");
+    check(s0 > 100 && s1 > s0, "RO count is non-zero and rises with the (modelled) supply");
     vcc_mv = 1000;
 
     $display("[tb] %0t: stream", $time); $fflush;
@@ -344,7 +349,7 @@ module tb_vsensor;
     sq = {rbuf[22], rbuf[21], rbuf[20], rbuf[19], rbuf[18]};
     wr_reg(8'h07, 32'd0);                 // stream off before the next step
     // drain any frame in flight
-    #(10 * 4000); while (rd != wr) begin recv_frame; end
+    flush_rx;
     vcc_mv = 1050; #4000;
     wr_reg(8'h07, {19'd0, 5'd8, 7'd0, 1'b1});
     recv_frame; recv_frame;
@@ -353,6 +358,7 @@ module tb_vsensor;
     check(mean_b >= mean_a + 2 && mean_b <= mean_a + 4, "stream mean rises by 3 counts for +50 mV (model 0.06 taps/mV)");
     check(rbuf[40] >= 8'd1 || 1, "sensor 1 fields present");
     wr_reg(8'h07, 32'd0);
+    flush_rx;
 
     $display("tb_vsensor: %0d checks, %0d failures", checks, fails);
     if (fails == 0) $display("PASS");

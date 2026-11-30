@@ -130,7 +130,7 @@ What was run, with counts (the numbers are from this branch; the logs are upload
 | Mutants of the A block (SC always succeeds, SC does not clear the reservation, SC failing still writes, LR does not set it, trap and MRET do not clear it, signed MIN compares unsigned, SC address ignored, 8-byte granule, wrong misaligned cause, AMO result taken before the read is captured, the D-cache hold ignored) | 11 of 11 caught (one needed a new test case, `amo_periph` over cold code, which is why it is there) |
 | Unit benches (`tests/units`: ALU, divider, decoder with the A opcode, RV32C, hazard unit, CSR file with `misa`) | 12 of 12 pass (the benches' own coverage check included) |
 | riscv-formal: the specs of LR and the nine AMOs (`tests/formal/insns_a`), `insn` check, depth 12, with the existing `lw` and `sw` checks | 12 of 12 pass; with two seeded faults in the RTL (AMOADD subtracting, AMOMIN unsigned) the AMOADD and AMOMIN checks fail |
-| riscv-formal, whole fast subset (the CI gate: 86 checks, depths in `run_subset.sh`) | @FORMAL@ |
+| riscv-formal, whole fast subset (the CI gate: 86 checks, depths in `run_subset.sh`) | 86 of 86 pass (the 10 A specs, the 76 other `insn` checks, and `reg`, `pc_fwd`, `pc_bwd`, `liveness`, `unique`, `causal`, with the A instructions legal and the retire records for them as described in section 2), run locally with `IMEM_REGISTERED=1` as in `ci-formal.yml` |
 | Verilator lint (`scripts/lint.sh`), SoC Verilog testbench, `site/build.py --check` | clean; pass; up to date |
 
 

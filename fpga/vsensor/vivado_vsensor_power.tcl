@@ -9,25 +9,24 @@ set out [lindex $argv 0]
 set_param general.maxThreads 1
 open_checkpoint $out/routed.dcp
 set_operating_conditions -ambient_temp 40 -airflow 0 -heatsink none
-set G [llength [get_cells -hier -filter {NAME =~ *u_load/g_grp*r_reg}]]
-puts "groups found: $G"
-proc grp_nets {k} {
-  set cells [get_cells -hier -filter "NAME =~ *u_load/g_grp\\\[$k\\\]*q_reg*"]
-  set nets [get_nets -of [get_pins -of $cells -filter {REF_PIN_NAME == Q}]]
-  return $nets
+# group the load's cells by group index once (names are u_top/u_load/g_grp[k].q_reg[i], .q[i]_i_1 and the tree LUTs)
+array set qcells {}; array set lcells {}
+foreach c [get_cells -hier -filter {NAME =~ *u_load/g_grp*}] {
+  if {![regexp {g_grp\[(\d+)\]} [get_property NAME $c] -> k]} continue
+  set ref [get_property REF_NAME $c]
+  if {[string match FD* $ref]} { lappend qcells($k) $c } elseif {[string match LUT* $ref]} { lappend lcells($k) $c }
 }
-proc grp_lut_nets {k} {
-  set luts [get_cells -hier -filter "REF_NAME =~ LUT* && NAME =~ *u_load/g_grp\\\[$k\\\]*"]
-  return [get_nets -of [get_pins -of $luts -filter {DIRECTION == OUT}]]
-}
+set G [llength [array names qcells]]
+puts "groups found: $G (flip-flops in group 0: [llength $qcells(0)], LUTs: [llength $lcells(0)])"
+proc out_nets {cells} { return [get_nets -of_objects [get_pins -of_objects $cells -filter {DIRECTION == OUT}]] }
 set en_nets {}
-for {set k 0} {$k < $G} {incr k} { lappend en_nets [get_nets -hier -filter "NAME =~ *u_load/en_q\\\[$k\\\]"] }
+for {set k 0} {$k < $G} {incr k} { lappend en_nets [get_nets -of_objects [get_pins -of_objects [get_cells "u_top/u_load/en_q_reg\[$k\]"] -filter {DIRECTION == OUT}]] }
 set fh [open $out/power_levels.csv w]
 puts $fh "level,total_w,dynamic_w,static_w,tj_c"
 for {set L 0} {$L <= $G} {incr L} {
   reset_switching_activity -all
   for {set k 0} {$k < $G} {incr k} {
-    set nq [grp_nets $k]; set nl [grp_lut_nets $k]
+    set nq [out_nets $qcells($k)]; set nl [out_nets $lcells($k)]
     if {$k < $L} {
       set_switching_activity -toggle_rate 100.0 -static_probability 0.5 $nq
       set_switching_activity -toggle_rate 100.0 -static_probability 0.5 $nl
@@ -38,7 +37,7 @@ for {set L 0} {$L <= $G} {incr L} {
       set_switching_activity -toggle_rate 0.0 -static_probability 0.0 [lindex $en_nets $k]
     }
   }
-  if {$L == 1} { report_switching_activity -list_all_nets -file $out/activity_check_L1.rpt }
+  if {$L == 1} { report_switching_activity -file $out/activity_check_L1.rpt [concat [lrange [out_nets $qcells(0)] 0 3] [lrange [out_nets $lcells(0)] 0 3]] }
   set rpt [report_power -return_string -file $out/power_L$L.rpt]
   regexp {Total On-Chip Power \(W\)\s*\|\s*([0-9.]+)} $rpt -> tot
   regexp {Dynamic \(W\)\s*\|\s*([0-9.]+)} $rpt -> dyn

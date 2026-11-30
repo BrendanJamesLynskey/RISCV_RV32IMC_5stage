@@ -1,12 +1,12 @@
 # vivado_vsensor.tcl — synthesis, implementation and reports of the sensor + load-step bench (Nexys A7-100T).
 #
 #   vivado -mode batch -source fpga/vsensor/vivado_vsensor.tcl -tclargs <out_dir> [G] [SAFE_GROUPS] [LEV] [AMP_K] [bitstream]
-# Defaults: 32 groups of 125 flip-flops (LEV 3), SAFE_GROUPS 32, no amplifier, no bitstream.
+# Defaults: 32 groups of 125 flip-flops (LEV 3), SAFE_GROUPS 16, no amplifier, no bitstream.
 # Reports in <out_dir>: timing, exceptions, clocks, drc, utilisation, power (40 C ambient, still air, no heat sink),
 # placement of every chain, routed.dcp. The power sweep over load levels is vivado_vsensor_power.tcl (opens routed.dcp).
 set out    [lindex $argv 0]
 set G      [expr {[llength $argv] > 1 ? [lindex $argv 1] : 32}]
-set SAFE   [expr {[llength $argv] > 2 ? [lindex $argv 2] : 32}]
+set SAFE   [expr {[llength $argv] > 2 ? [lindex $argv 2] : 16}]
 set LEV    [expr {[llength $argv] > 3 ? [lindex $argv 3] : 3}]
 set AMPK   [expr {[llength $argv] > 4 ? [lindex $argv 4] : 0}]
 set BIT    [expr {[llength $argv] > 5 ? [lindex $argv 5] : 0}]

@@ -1,0 +1,78 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Mon Nov 30 01:08:32 2026
+| Host         : bren-ubuntu24-04 running 64-bit Ubuntu 24.04.4 LTS
+| Command      : report_drc -file drc.rpt
+| Design       : vsensor_board
+| Device       : xc7a100tcsg324-1
+| Speed File   : -1
+| Design State : Fully Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Report DRC
+
+Table of Contents
+-----------------
+1. REPORT SUMMARY
+2. REPORT DETAILS
+
+1. REPORT SUMMARY
+-----------------
+            Netlist: vsensor_board
+          Floorplan: design_1
+      Design limits: <entire design considered>
+           Ruledeck: default
+             Max checks: <unlimited>
+             Checks found: 7
++-------------+----------+-------------------------------------------------------------+--------+
+| Rule        | Severity | Description                                                 | Checks |
++-------------+----------+-------------------------------------------------------------+--------+
+| LUTLP-2     | Warning  | Combinatorial Loop Allowed                                  | 1      |
+| PDRC-153    | Warning  | Gated clock check                                           | 1      |
+| PLHOLDVIO-2 | Warning  | Non-Optimal connections which could lead to hold violations | 1      |
+| REQP-1839   | Warning  | RAMB36 async control check                                  | 3      |
+| REQP-1840   | Warning  | RAMB18 async control check                                  | 1      |
++-------------+----------+-------------------------------------------------------------+--------+
+
+2. REPORT DETAILS
+-----------------
+LUTLP-2#1 Warning
+Combinatorial Loop Allowed  
+5 LUT cells form a combinatorial loop. This can create a race condition. Timing analysis may not be accurate. The preferred resolution is to modify the design to remove combinatorial logic loops. This loop has been identified in the constraints as being known and understood by use of the ALLOW_COMBINATORIAL_LOOPS property on a net in the loop. The cells in the loop are: u_top/u_ro/g_h.u_i1, u_top/u_ro/g_h.u_i2, u_top/u_ro/g_h.u_i3,
+u_top/u_ro/g_h.u_i4, u_top/u_ro/g_h.u_nand.
+Related violations: <none>
+
+PDRC-153#1 Warning
+Gated clock check  
+Net u_top/u_ro/g_h.r[4] is a gated clock net sourced by a combinational pin u_top/u_ro/g_h.u_i4/O, cell u_top/u_ro/g_h.u_i4. This is not good design practice and will likely impact performance. For SLICE registers, for example, use the CE pin to control the loading of data.
+Related violations: <none>
+
+PLHOLDVIO-2#1 Warning
+Non-Optimal connections which could lead to hold violations  
+A LUT u_top/u_ro/g_h.u_i4 is driving clock pin of 5 cells. This could lead to large hold time violations. Involved cells are:
+u_top/u_ro/div_reg[0], u_top/u_ro/div_reg[1], u_top/u_ro/div_reg[2],
+u_top/u_ro/div_reg[3], u_top/u_ro/div_reg[4]
+Related violations: <none>
+
+REQP-1839#1 Warning
+RAMB36 async control check  
+The RAMB36E1 u_top/u_cap/mem_reg_0 has an input control pin u_top/u_cap/mem_reg_0/WEA[0] (net: u_top/u_cap/WEA[0]) which is driven by a register (u_top/u_clk/rst_sync_reg[1]) that has an active asychronous set or reset. This may cause corruption of the memory contents and/or read values when the set/reset is asserted and is not analyzed by the default static timing analysis. It is suggested to eliminate the use of a set/reset to registers driving this RAMB pin or else use a synchronous reset in which the assertion of the reset is timed by default.
+Related violations: <none>
+
+REQP-1839#2 Warning
+RAMB36 async control check  
+The RAMB36E1 u_top/u_cap/mem_reg_1 has an input control pin u_top/u_cap/mem_reg_1/WEA[0] (net: u_top/u_cap/WEA[0]) which is driven by a register (u_top/u_clk/rst_sync_reg[1]) that has an active asychronous set or reset. This may cause corruption of the memory contents and/or read values when the set/reset is asserted and is not analyzed by the default static timing analysis. It is suggested to eliminate the use of a set/reset to registers driving this RAMB pin or else use a synchronous reset in which the assertion of the reset is timed by default.
+Related violations: <none>
+
+REQP-1839#3 Warning
+RAMB36 async control check  
+The RAMB36E1 u_top/u_cap/mem_reg_2 has an input control pin u_top/u_cap/mem_reg_2/WEA[0] (net: u_top/u_cap/WEA[0]) which is driven by a register (u_top/u_clk/rst_sync_reg[1]) that has an active asychronous set or reset. This may cause corruption of the memory contents and/or read values when the set/reset is asserted and is not analyzed by the default static timing analysis. It is suggested to eliminate the use of a set/reset to registers driving this RAMB pin or else use a synchronous reset in which the assertion of the reset is timed by default.
+Related violations: <none>
+
+REQP-1840#1 Warning
+RAMB18 async control check  
+The RAMB18E1 u_top/u_cap/mem_reg_3 has an input control pin u_top/u_cap/mem_reg_3/WEA[0] (net: u_top/u_cap/WEA[0]) which is driven by a register (u_top/u_clk/rst_sync_reg[1]) that has an active asychronous set or reset. This may cause corruption of the memory contents and/or read values when the set/reset is asserted and is not analyzed by the default static timing analysis. It is suggested to eliminate the use of a set/reset to registers driving this RAMB pin or else use a synchronous reset in which the assertion of the reset is timed by default.
+Related violations: <none>
+
+

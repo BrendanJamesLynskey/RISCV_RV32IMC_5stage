@@ -17,7 +17,7 @@
 module vsensor_top #(
   parameter MODEL        = 0,
   parameter G            = 32,
-  parameter SAFE_GROUPS  = 32,       // hard cap on groups, from the power report (doc/vsensor.md)
+  parameter SAFE_GROUPS  = 16,       // hard cap on groups: half the groups for the first board visit (power allows all 32, doc/vsensor.md)
   parameter LEV          = 3,        // 125 flip-flops per group (4: 625)
   parameter N            = 128,      // taps per delay line
   parameter PRE          = 0,
@@ -159,5 +159,13 @@ module vsensor_top #(
   assign STEP = step_o;
   assign TRIG = trig_o;
 
-  assign LED = {load_sink ^ amp_sink, 8'b0, ~allow, x_valid, any_sat, load_run, done, armed, locked};
+  // the load's parity sink toggles every clock; the LED shows it sampled about every 168 ms, so the pin itself stays quiet
+  // (the first build drove it directly: the pin's output buffer added about 10 mW to the power report, with the parity of the enabled group count)
+  reg [24:0] led_cnt = 25'd0;
+  reg        led_s   = 1'b0;
+  always @(posedge clk) begin
+    led_cnt <= led_cnt + 25'd1;
+    if (led_cnt == 25'd0) led_s <= load_sink ^ amp_sink;
+  end
+  assign LED = {led_s, 8'b0, ~allow, x_valid, any_sat, load_run, done, armed, locked};
 endmodule

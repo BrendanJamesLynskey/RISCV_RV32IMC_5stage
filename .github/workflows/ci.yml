@@ -1,4 +1,4 @@
-# CI: ISA tests in lockstep with Spike, the SoC testbenches, lint, and ML-KEM on the core.
+# CI: ISA tests in lockstep with Spike, the SoC testbenches, lint, random streams and the RTOS. The long jobs have their own workflows with path filters and a nightly run: ci-mlkem.yml (ML-KEM on the core, constant-time Decaps) and ci-formal.yml.
 name: CI
 
 on:
@@ -92,108 +92,6 @@ jobs:
             tests/isa/build/*.trace
             tests/isa/build/*.spike
             tests/bench/build/report.txt
-
-  # The whole of ML-KEM-512 (tests/bench/run_kem.sh): one job per polynomial
-  # back end and Keccak variant (64-bit lanes, bit-interleaved 32-bit lanes,
-  # the same with Zbkb), in parallel, as each is millions of cycles of Icarus.
-  kem:
-    name: ML-KEM-512 on the core, in lockstep with Spike (${{ matrix.backend }}, Keccak ${{ matrix.keccak }})
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { backend: ref, keccak: "64" }
-          - { backend: ext, keccak: "64" }
-          - { backend: ext, keccak: bi }
-          - { backend: ext, keccak: bi_zbkb }
-          - { backend: ref, keccak: bi_zbkb }
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install toolchain and simulator
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
-
-      - name: Restore Spike
-        id: spike-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
-
-      - name: Build Spike
-        if: steps.spike-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
-          cd /tmp/spike-src
-          git checkout "$SPIKE_REV"
-          git submodule update --init --depth 1
-          mkdir build && cd build
-          ../configure --prefix="$HOME/spike" --with-boost=no
-          make -j"$(nproc)"
-          make install
-          mkdir -p "$HOME/spike/src/build"
-          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
-          cp config.h insn_list.h "$HOME/spike/src/build/"
-
-      - name: Build the Spike model of the DSP extension
-        run: tools/spike_xbrvdsp/build.sh "$HOME/spike/src" "$HOME/spike/src/build"
-
-      - name: Check both builds against the model on the host
-        run: HOST=1 tests/bench/run_kem.sh   # both back ends, all three Keccak variants
-
-      - name: Run ML-KEM-512 on the core
-        run: KECCAK=${{ matrix.keccak }} SPIKE="$HOME/spike/bin/spike" tests/bench/run_kem.sh ${{ matrix.backend }}
-
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kem-${{ matrix.backend }}-${{ matrix.keccak }}
-          path: |
-            tests/bench/build/kem_*.txt
-            tests/bench/build/kem_*.marks
-
-  # Constant-time Decaps (tests/bench/run_ct.sh, doc/constant_time.md): one
-  # Decaps per simulation from a cold core, valid and tampered ciphertexts;
-  # the constant-time builds must take equal cycles, the deliberately leaky
-  # one (KEM_LEAKY_COMPARE, a teaching aid) must not. Icarus, minutes each,
-  # so the cases of a build run in parallel.
-  const-time:
-    name: ML-KEM-512 Decaps cycles, ${{ matrix.name }}
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: "reference C, constant-time", be: ref, leaky: "0", expect: equal, cases: "valid:0:0 p100:100:1 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
-          - { name: "Xbrvdsp kernels, constant-time", be: ext, leaky: "0", expect: equal, cases: "valid:0:0 v1:700:0x88 u2:300:0xFF rnd1:65535:1" }
-          - { name: "leaky compare (teaching aid), must differ", be: ref, leaky: "1", expect: leaky, cases: "valid:0:0 p0:0:1 p400:400:1 p767:767:1" }
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install toolchain and simulator
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog
-
-      - name: Check the ciphertext cases (which change the recovered message)
-        run: cd tests/bench && python3 ct_cases.py ${{ matrix.cases }}
-
-      - name: Decaps cycles per case
-        run: JOBS=4 LEAKY=${{ matrix.leaky }} CT_EXPECT=${{ matrix.expect == 'leaky' && 'leaky' || '' }} tests/bench/run_ct.sh ${{ matrix.be }} ${{ matrix.cases }}
-
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: const-time-${{ matrix.be }}-${{ matrix.leaky }}
-          path: |
-            tests/bench/build/ct_*.txt
-            tests/bench/build/ct_*.json
-            tests/bench/build/ct_*.marks
 
   soc-testbenches:
     name: SoC testbenches (Verilog and cocotb)
@@ -299,36 +197,6 @@ jobs:
             tests/random/build/*.S
             tests/random/build/*.trace
             tests/random/build/*.spike
-
-  # Formal: riscv-formal on the core's RVFI port (modest depths) and the SVA-style
-  # proofs of the bus fabric and D-cache. Deep runs are local; see doc/verification/01-formal.md.
-  formal:
-    name: Formal (riscv-formal subset, AXI fabric, D-cache)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install the open-source formal tools (Yosys, SymbiYosys, Boolector, Yices, ABC)
-        uses: YosysHQ/setup-oss-cad-suite@v3
-        with:
-          version: '2026-11-12'
-          github-token: ${{ secrets.GITHUB_TOKEN }}   # authenticated API calls: the runner's shared address hits the anonymous rate limit
-
-      - name: SVA proofs (AXI fabric, secure-boot fuse/gate and the Zkr entropy source unbounded, D-cache bounded)
-        run: tests/formal/run_sva.sh axi_fabric dcache_flat secboot zkr
-
-      - name: riscv-formal fast subset
-        run: JOBS=4 TIMEOUT=2400 IMEM_REGISTERED=1 tests/formal/run_subset.sh fast   # the I-cache now reads one cycle ahead (two-stage fetch)
-
-      - name: Upload formal results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: formal-results
-          path: |
-            build/formal/riscv-formal-run/cores/brv32p/results.txt
-            build/formal/sva/*/logfile.txt
 
   rtos:
     name: FreeRTOS on BRV32P (the RTL in Icarus and the QEMU model, one ELF)

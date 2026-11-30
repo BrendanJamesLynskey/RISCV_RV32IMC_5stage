@@ -73,11 +73,17 @@ void leak_decode_window(void)
 /* ---- compare windows -------------------------------------------------------------------------- */
 
 static uint8_t leak_c[KEM_CT_BYTES];                /* the received ciphertext (public) */
+#if !defined(KEM_MASKED) || LEAK_TARGET == 2
 static uint8_t leak_c2[KEM_CT_BYTES];               /* the re-encrypted one (the secret-dependent input) */
+#endif
 #define LEAK_CMPW 48                                /* words in the shares-in compare window */
 static uint32_t leak_c2a[LEAK_CMPW], leak_c2b[LEAK_CMPW];
 
-/* class 0: c2 == c (the re-encryption matches); class 1: c2 uniformly random (it does not) */
+/* class 0: c2 == c (the re-encryption matches); class 1: c2 uniformly random (it does not).
+   Targets 2 (as built) needs c2 in memory: that is the point of that window (c' exists unshared upstream).
+   The shares-in windows (targets 3, 5, 6) must not leave an unshared c2 anywhere in memory: the data port and the
+   cache's idle reads show whatever sits in the cache, and a first version that kept leak_c2 for all targets
+   leaked it through the bus-weight column of an otherwise clean window. Their shares are made word by word. */
 void leak_prep_compare(uint32_t cls, uint32_t seed)
 {
   uint32_t s = seed ^ 0x1234567u;
@@ -85,19 +91,24 @@ void leak_prep_compare(uint32_t cls, uint32_t seed)
     uint32_t r = leak_sm(&s), cw = 0x9E3779B1u * (i + 1);        /* c: a fixed public pattern */
     for (unsigned j = 0; j < 4; j++) {
       leak_c[i + j] = (uint8_t)(cw >> (8 * j));
+#if !defined(KEM_MASKED) || LEAK_TARGET == 2
       leak_c2[i + j] = cls ? (uint8_t)(r >> (8 * j)) : (uint8_t)(cw >> (8 * j));
+#endif
     }
   }
 #ifdef KEM_MASKED
   leak_rng_set(seed);
+#if LEAK_TARGET != 2
   for (unsigned i = 0; i < LEAK_CMPW; i++) {                      /* c2 as boolean shares, fresh per trace */
-    uint32_t r = leak_sm(&s), w = ld32(leak_c2 + 4 * i);
+    uint32_t r = leak_sm(&s), w = cls ? leak_sm(&s) : 0x9E3779B1u * (4 * i + 1);
     leak_c2a[i] = w ^ r;
     leak_c2b[i] = r;
   }
 #endif
+#endif
 }
 
+#if !defined(KEM_MASKED) || LEAK_TARGET == 2
 __attribute__((noinline))
 void leak_compare_window(void)
 {
@@ -110,6 +121,7 @@ void leak_compare_window(void)
   leak_sink[0] = diff;
 #endif
 }
+#endif
 
 #ifdef KEM_MASKED
 /* The compare of a re-encryption that already arrives as boolean shares (what a masked re-encryption would
@@ -189,6 +201,76 @@ void leak_compare_isolated_window(void)
   }
   leak_sink[0] = acc.a;
   ISO();
+  leak_sink[1] = acc.b;
+}
+#endif
+
+#ifdef KEM_MASKED
+/* ---- EXPERIMENT 2 (target 6): shares kept at least a pipeline apart. The core has five stages, so a value
+   written by one instruction can still sit in a stage register four instructions later; two shares of one
+   value in different stages in the same cycle add their weights, and a share followed by the other in a stage
+   register toggles by their XOR. ISOK() puts five constant writes between the uses of two different shares;
+   every operand is passed through an empty asm just before its use so the compiler cannot move the use. */
+#define ISOK() do { ISO(); ISO(); ISO(); ISO(); ISO(); } while (0)
+
+static inline __attribute__((always_inline)) sh_t sec_and_iso5(sh_t x, sh_t y, uint32_t r)
+{
+  uint32_t xa = x.a, yb = y.b;
+  HOLD(xa); HOLD(yb);
+  uint32_t t = r ^ (xa & yb);
+  HOLD(t);
+  ISOK();
+  uint32_t xb = x.b, ya = y.a;
+  HOLD(xb); HOLD(ya);
+  uint32_t u = xb & ya;
+  HOLD(u);
+  t ^= u;
+  HOLD(t);
+  ISOK();
+  uint32_t xa2 = x.a, ya2 = y.a;
+  HOLD(xa2); HOLD(ya2);
+  uint32_t za = (xa2 & ya2) ^ t;
+  HOLD(za);
+  ISOK();
+  uint32_t xb2 = x.b, yb2 = y.b, rr = r;
+  HOLD(xb2); HOLD(yb2); HOLD(rr);
+  uint32_t zb = (xb2 & yb2) ^ rr;
+  HOLD(zb);
+  ISOK();
+  sh_t z = { za, zb };
+  return z;
+}
+
+__attribute__((noinline))
+void leak_compare_isolated5_window(void)
+{
+  sh_t acc = { 0xFFFFFFFFu, 0 };
+  for (unsigned i = 0; i < LEAK_CMPW; i++) {
+    uint32_t ca = leak_c2a[i];
+    HOLD(ca);
+    uint32_t pub = ld32(leak_c + 4 * i);
+    HOLD(pub);
+    uint32_t ea = ~(ca ^ pub);
+    HOLD(ea);
+    ISOK();
+    uint32_t eb = leak_c2b[i];
+    HOLD(eb);
+    ISOK();
+    sh_t e = { ea, eb };
+    acc = sec_and_iso5(acc, e, prng_next(&leak_rng));
+  }
+  for (unsigned sh = 16; sh >= 1; sh >>= 1) {
+    uint32_t ha = acc.a >> sh;
+    HOLD(ha);
+    ISOK();
+    uint32_t hb = acc.b >> sh;
+    HOLD(hb);
+    ISOK();
+    sh_t hi = { ha, hb };
+    acc = sec_and_iso5(acc, hi, prng_next(&leak_rng));
+  }
+  leak_sink[0] = acc.a;
+  ISOK();
   leak_sink[1] = acc.b;
 }
 #endif

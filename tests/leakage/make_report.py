@@ -30,7 +30,10 @@ RESULTS = [
     ("compare_unmasked", "Re-encryption compare, unmasked", "unmasked", "2", 1000),
     ("compare_masked", "Re-encryption compare, masked (c' arrives unshared)", "masked", "2", 500),
     ("compare_shares", "Compare of shares (c' arrives shared)", "masked", "3", 2000),
-    ("compare_isolated", "Compare of shares, shares kept apart (experiment)", "masked", "5", 2000),
+    ("compare_isolated", "Compare of shares, shares kept apart by one constant write (experiment)", "masked", "5", 2000),
+    ("compare_isolated5", "Compare of shares, five constant writes between shares (experiment)", "masked", "6", 2000),
+    ("null_decode", "Null run: masked decode, identical inputs, random labels", "masked", "1n", 3000, "30"),
+    ("null_compare", "Null run: five-write compare, identical inputs, random labels", "masked", "6n", 2000, "30"),
     ("aes_unmasked", "AES-128 first round, Zkne, unmasked", "unmasked", "4", 6000),
 ]
 MODELS = ["hd", "hw", "hdhw"]
@@ -39,8 +42,8 @@ MODELS = ["hd", "hw", "hdhw"]
 def main():
     os.makedirs(DOC, exist_ok=True)
     summary, site = [], {"sigma": SIGMA, "label_note": "simulated; noise placeholder", "results": []}
-    for name, label, build, tgt, n in RESULTS:
-        tr, cls = tvla.load_runs(build, tgt, [SEED])
+    for name, label, build, tgt, n, *sd in RESULTS:
+        tr, cls = tvla.load_runs(build, tgt, [sd[0] if sd else SEED])
         dropped = tvla.LAST_DROPPED
         n = min(n, len(tr))
         tr, cls = tr[:n], cls[:n]
@@ -80,24 +83,23 @@ def main():
         json.dump(rec, open(os.path.join(DOC, name + ".json"), "w"), indent=1)
         print(name, n, {m: (round(per_model[m]["max_abs_t"], 1), per_model[m]["verdict"]) for m in MODELS}, flush=True)
     json.dump(summary, open(os.path.join(DOC, "summary.json"), "w"), indent=1)
-    # second order on the masked decode, small N: the HW (value) model, where first order passes if the shares are not combined
-    # in a value, and the HD model; the window is the first coefficient's decode
+    # second order, small N, on the build whose first order passes; window = the first two loop iterations
     so = []
-    tr, cls = tvla.load_runs("masked", "1", [SEED])
-    n2, lo, hi = 2000, 0, 1500
+    tr, cls = tvla.load_runs("masked", "6", [SEED])      # the five-write compare: first order passes (HD), so second order is the question
+    n2, lo, hi = 2000, 0, 600
     tr, cls = tr[:n2], cls[:n2]
     for model in ("hw", "hd"):
         p = tvla.make_power(tr, SIGMA, np.random.default_rng(2), tvla.MODELS[model])
         t1 = tvla.welch_t(p[cls == 0], p[cls == 1])
         t2 = tvla.second_order(p, cls, lo, hi)
         i, j = np.unravel_index(np.abs(t2).argmax(), t2.shape)
-        rec = {"name": "order2_decode_masked_" + model, "build": "masked", "model": model, "n": n2, "window": [lo, hi], "sigma": SIGMA,
+        rec = {"name": "order2_compare_isolated5_" + model, "build": "masked", "model": model, "n": n2, "window": [lo, hi], "sigma": SIGMA,
                "first_order_max_abs_t_in_window": round(float(np.abs(t1[lo:hi]).max()), 2),
                "second_order_max_abs_t": round(float(np.abs(t2).max()), 2), "second_order_at": [int(i) + lo, int(j) + lo],
                "pairs_tested": int(t2.shape[0] * (t2.shape[0] - 1) // 2), "pairs_over_4_5": int((np.abs(t2) > tvla.THRESH).sum()),
                "label": tvla.LABELS[model]}
         so.append(rec)
-        tvla.plot_heat(os.path.join(DOC, rec["name"] + ".png"), t2, lo, "Masked decode, second order (centred product)", n2, SIGMA, tvla.LABELS[model])
+        tvla.plot_heat(os.path.join(DOC, rec["name"] + ".png"), t2, lo, "Five-write compare, second order (centred product)", n2, SIGMA, tvla.LABELS[model])
         print(rec["name"], rec["first_order_max_abs_t_in_window"], rec["second_order_max_abs_t"], flush=True)
     json.dump(so, open(os.path.join(DOC, "second_order.json"), "w"), indent=1)
     json.dump(tvla.selfcheck(verbose=False), open(os.path.join(DOC, "selfcheck.json"), "w"), indent=1)

@@ -6,6 +6,7 @@
 #   build   unmasked | masked | broken       (broken = -DKEM_BROKEN_MASK, the deliberately broken decode)
 #   target  1 decode | 2 compare (as built) | 3 compare of shares (masked) | 4 AES first round (Zkne)
 #           5 compare of shares with the shares kept apart by a constant write (experiment, masked)
+#           6 the same with five constant writes between uses of different shares (experiment, masked)
 #   n       traces;  seed  the input table's seed (use different seeds for independent repeats)
 # PIPE=<file>  also writes the pipeline trace (the simulator's +pipe=, for mapping a t-trace cycle to the instructions)
 # LDBG=<file>  also writes the raw port and MEM-stage values per window cycle (leak_probe.vh, for diagnosing a t-trace point)
@@ -53,7 +54,7 @@ tohost=$("${CROSS}nm" "$elf" | awk '$3 == "tohost" { print $1 }')
 . "$BENCH/sim.sh"
 export SIM=verilator
 export VERILATOR="${VERILATOR:-verilator}"
-SIMDIR="$B/sim_$(cat "$HERE/leak_probe.vh" "$ROOT/tests/isa/tb_isa.v" "$ROOT"/rtl/core/*.v | md5sum | cut -c1-8)"   # a changed probe or core rebuilds the model
+SIMDIR="${SIMDIR:-$B/sim_$(cat "$HERE/leak_probe.vh" "$ROOT/tests/isa/tb_isa.v" "$ROOT"/rtl/core/*.v | md5sum | cut -c1-8)}"   # a changed probe or core rebuilds the model; SIMDIR=<dir> reuses a built one
 if [ ! -x "$SIMDIR/obj/vtb" ]; then sim_build "$SIMDIR" 32768 -DLEAK_PROBE -I"$ROOT"; fi
 cd "$ROOT"
 "$SIMDIR/obj/vtb" +hex="$B/$tag.hex" +tohost="$tohost" +leak="$B/$tag.trace" ${PIPE:+"+pipe=$PIPE"} ${LDBG:+"+ldbg=$LDBG"} +timeout=400000000 | grep '^RESULT'

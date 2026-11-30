@@ -1,0 +1,10 @@
+id	class	result	first failing run	checks that fired	what it breaks
+M1	interrupt	KILLED	t_irq_nested_s1	IRQ_PRIORITY(14)	timer wins over external when both are pending
+M2	interrupt	KILLED	t_irq_nested_s1	IRQ_LOST_TIMER(5) IRQ_LOST_EXT(2)	mret does not restore the interrupt enable
+M3	interrupt	KILLED	t_irq_storm_s2	SPIKE_RDVAL(68) SPIKE_STORE(8)	an interrupt can be taken with a CSR instruction in MEM
+M4	interrupt	SURVIVED	-	-	an interrupt can be taken while EX is stalled (a divide in progress)
+M5	interrupt	KILLED	t_irq_nested_s1	SPIKE_EXTRA(91032) SPIKE_PC(6096) IRQ_MEPC(274) IRQ_MRET(199) SPIKE_RDVAL(24) SPIKE_SHORT(4) IRQ_MCAUSE(3) TIMEOUT(1) SB_NOEND(1) IRQ_LOST_TIMER(1)	mepc of an interrupt skips the interrupted instruction
+M6	interrupt	KILLED	t_irq_nested_s1	IRQ_LOST_TIMER(3) IRQ_LOST_EXT(2)	mret leaves MPIE clear: the next mret leaves interrupts off
+M7	interrupt	KILLED	t_irq_nested_s1	IRQ_PRIORITY(140) IRQ_LOST_EXT(4)	the external interrupt input is ignored (never taken)
+M8	instruction	KILLED	t_irq_nested_s1	SPIKE_RDVAL(640) SPIKE_STORE(44)	sltu compares signed
+M9	instruction	KILLED	t_irq_nested_s1	SPIKE_PC(5853) SPIKE_EXTRA(1671) IRQ_MRET(73) IRQ_MEPC(44) SPIKE_RDVAL(40) SPIKE_STORE(1)	a write to mepc drops bit 1 (breaks returns to halfword-aligned code)

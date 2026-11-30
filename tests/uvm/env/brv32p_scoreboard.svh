@@ -26,6 +26,7 @@ typedef struct {
 // How long an interrupt may wait before it counts as lost: a handler with memory wait states keeps interrupts off for
 // about a thousand clocks (about a dozen uncached accesses, each up to a hundred clocks), and one can queue behind another
 localparam longint unsigned LOST_AFTER = 4000;
+localparam longint unsigned END_LOST_AFTER = 2000;   // at the end of the program: the longest masked stretch seen is about 1,100 clocks
 
 typedef struct {
   bit [31:0] mepc;
@@ -298,7 +299,7 @@ class brv32p_scoreboard extends uvm_scoreboard;
     // ---- the end of the program: the store of 1 to tohost
     if (it.mem_wmask != 0 && it.mem_addr == tohost && !handler_rec) begin
       if (it.mem_wdata != 32'd1) err("PROG_FAIL", $sformatf("program reports failure code %0d", it.mem_wdata >> 1), it);
-      end_of_program();
+      end_of_program(it.cycle);
     end
 
     if (trace_fd != 0) $fwrite(trace_fd, "%0d d%0d %s\n", it.cycle, it.depth, it.convert2string());
@@ -337,9 +338,18 @@ class brv32p_scoreboard extends uvm_scoreboard;
     end else if (it.mem_rmask != 0 && !it.trap) err("SPIKE_LOAD", "the core loads, Spike does not", it);
   endfunction
 
-  function void end_of_program();
+  function void end_of_program(longint unsigned now);
     bit [31:0] c0, c1;
     finished = 1;
+    // requests still waiting when the program ends: a short program may end before LOST_AFTER has passed
+    if (!lost_ext_reported && gpio_en)
+      foreach (untaken_q[i])
+        if (untaken_q[i] > last_clear_cycle && untaken_q[i] > gpio_en_cycle && now > untaken_q[i] + END_LOST_AFTER) begin
+          err("IRQ_LOST_EXT", $sformatf("external request made at cycle %0d was never taken (program ended at cycle %0d)", untaken_q[i], now));
+          break;
+        end
+    if (!lost_timer_reported && timer_armed && now > timer_arm_cycle + timer_period + END_LOST_AFTER)
+      err("IRQ_LOST_TIMER", $sformatf("timer armed at cycle %0d for %0d clocks never interrupted (program ended at cycle %0d)", timer_arm_cycle, timer_period, now));
     if (have_ref && ref_idx != refq.size())
       err("SPIKE_SHORT", $sformatf("program ended after %0d instructions, Spike's log has %0d", ref_idx, refq.size()));
     if (stack.size() != 0) err("IRQ_OPEN", $sformatf("program ended inside %0d open handlers", stack.size()));

@@ -175,7 +175,19 @@ was checked when it was.
 `tests/uvm/run_mutants.sh` applies each change in `tests/uvm/mutants.tsv` to a scratch copy of the RTL and runs a subset of the
 tests (4 tests x 2 programs) on it. A mutant counts as killed if any run fails. Results are in `tests/uvm/logs/mutants.tsv`.
 
-@@MUTANTS@@
+| Mutant | What it breaks | Result | Checks that fired (error count over the runs) |
+|---|---|---|---|
+| M1 | timer wins over external when both are pending | killed | IRQ_PRIORITY(14) |
+| M2 | mret does not restore the interrupt enable | killed | IRQ_LOST_TIMER(5) IRQ_LOST_EXT(2) |
+| M3 | an interrupt can be taken with a CSR instruction in MEM | killed | SPIKE_RDVAL(68) SPIKE_STORE(8) |
+| M4 | an interrupt can be taken while EX is stalled (a divide in progress) | survived | - |
+| M5 | mepc of an interrupt skips the interrupted instruction | killed | SPIKE_EXTRA(91032) SPIKE_PC(6096) IRQ_MEPC(274) IRQ_MRET(199) SPIKE_RDVAL(24) SPIKE_SHORT(4) IRQ_MCAUSE(3) TIMEOUT(1) SB_NOEND(1) IRQ_LOST_TIMER(1) |
+| M6 | mret leaves MPIE clear: the next mret leaves interrupts off | killed | IRQ_LOST_TIMER(3) IRQ_LOST_EXT(2) |
+| M7 | the external interrupt input is ignored (never taken) | killed | IRQ_PRIORITY(140) IRQ_LOST_EXT(4) |
+| M8 | sltu compares signed | killed | SPIKE_RDVAL(640) SPIKE_STORE(44) |
+| M9 | a write to mepc drops bit 1 (breaks returns to halfword-aligned code) | killed | SPIKE_PC(5853) SPIKE_EXTRA(1671) IRQ_MRET(73) IRQ_MEPC(44) SPIKE_RDVAL(40) SPIKE_STORE(1) |
+
+**8 of 9 mutants killed.** Seven are interrupt faults (M1 to M7), two are ordinary instruction faults (M8, M9) that V2's lockstep also catches. The survivor, M4 (an interrupt taken while a divide holds EX), is probably an equivalent mutant: the stalled instruction has not committed, so squashing it and running it again after the handler is architecturally invisible; that is an argument, not a proof. M3 survived the first time, with the V2 mix of blocks; with more CSR blocks in the interrupt programs (`--irq` weights) it is killed, a case of a mutant improving the stimulus. M7 as first written (the pending test only) survived because the external source was taken together with timer interrupts; the stronger mutant (the input ignored) is killed by the priority and lost-interrupt checks.
 
 ## 7. How it compares with V1 and V2
 

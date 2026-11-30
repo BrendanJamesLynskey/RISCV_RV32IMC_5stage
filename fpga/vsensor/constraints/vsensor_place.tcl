@@ -1,4 +1,4 @@
-## vsensor_place.xdc — hard placement (applied after synthesis; Vivado 2025.2, xc7a100t)
+## vsensor_place.tcl — hard placement (sourced after synthesis; a Tcl file because it defines a proc; Vivado 2025.2, xc7a100t)
 ##
 ## Each delay line is one column of 32 SLICEs (a CARRY4 chain with its 128 tap flip-flops in the same slices),
 ## inside ONE clock region, so every tap flip-flop of a line sees the same clock-tree segment.
@@ -6,7 +6,7 @@
 ##   u_s0  near   : SLICE_X47, Y54..85, clock region X0Y1 (the load's region, one column beside it)
 ##   u_s1  other  : SLICE_X60, Y54..85, clock region X1Y1 (the next region to the right, same row)
 ##   u_s2  far    : SLICE_X60, Y154..185, clock region X1Y3 (two regions up)
-## The load generator is confined to X0Y1 (columns 0-15 and 28-45, rows 50-99).
+## The load generator (32 groups x 125 flip-flops, 125 + 31 LUTs each) is confined to X0Y1 (columns 0-15 and 28-45, rows 50-99: 6800 LUTs).
 ## Slice columns are from the device's geometry (columns 16-27 of X0Y1 hold block RAM and DSP, not slices).
 proc vs_sensor_pblock {name range inst} {
   set cells [concat \

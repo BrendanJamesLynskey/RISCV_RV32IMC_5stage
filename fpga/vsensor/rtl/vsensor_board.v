@@ -2,9 +2,9 @@
 // vsensor_board.v — the synthesis top: vsensor_top with the simulation-only model inputs tied off
 // ============================================================================
 module vsensor_board #(
-  parameter G            = 16,
-  parameter SAFE_GROUPS  = 16,
-  parameter LEV          = 4,
+  parameter G            = 32,
+  parameter SAFE_GROUPS  = 32,
+  parameter LEV          = 3,
   parameter CLKS_PER_BIT = 109,
   parameter INTERLOCK    = 1,
   parameter AMP_K        = 0

@@ -1,13 +1,13 @@
 # vivado_vsensor.tcl — synthesis, implementation and reports of the sensor + load-step bench (Nexys A7-100T).
 #
 #   vivado -mode batch -source fpga/vsensor/vivado_vsensor.tcl -tclargs <out_dir> [G] [SAFE_GROUPS] [LEV] [AMP_K] [bitstream]
-# Defaults: 16 groups of 625 flip-flops (LEV 4), SAFE_GROUPS 16, no amplifier, no bitstream.
+# Defaults: 32 groups of 125 flip-flops (LEV 3), SAFE_GROUPS 32, no amplifier, no bitstream.
 # Reports in <out_dir>: timing, exceptions, clocks, drc, utilisation, power (40 C ambient, still air, no heat sink),
 # placement of every chain, routed.dcp. The power sweep over load levels is vivado_vsensor_power.tcl (opens routed.dcp).
 set out    [lindex $argv 0]
-set G      [expr {[llength $argv] > 1 ? [lindex $argv 1] : 16}]
-set SAFE   [expr {[llength $argv] > 2 ? [lindex $argv 2] : 16}]
-set LEV    [expr {[llength $argv] > 3 ? [lindex $argv 3] : 4}]
+set G      [expr {[llength $argv] > 1 ? [lindex $argv 1] : 32}]
+set SAFE   [expr {[llength $argv] > 2 ? [lindex $argv 2] : 32}]
+set LEV    [expr {[llength $argv] > 3 ? [lindex $argv 3] : 3}]
 set AMPK   [expr {[llength $argv] > 4 ? [lindex $argv 4] : 0}]
 set BIT    [expr {[llength $argv] > 5 ? [lindex $argv 5] : 0}]
 set_param general.maxThreads 1
@@ -17,7 +17,7 @@ read_verilog [glob $here/rtl/*.v]
 read_xdc $here/constraints/vsensor_pins.xdc
 cd $out
 synth_design -top vsensor_board -part xc7a100tcsg324-1 -generic G=$G -generic SAFE_GROUPS=$SAFE -generic LEV=$LEV -generic AMP_K=$AMPK
-read_xdc $here/constraints/vsensor_place.xdc
+source $here/constraints/vsensor_place.tcl
 read_xdc $here/constraints/vsensor_timing.xdc
 write_checkpoint -force synth.dcp
 report_utilization -file utilization_synth.rpt

@@ -6,8 +6,9 @@
 // them (five inputs that all toggle make the output toggle too, so the LUTs
 // switch with the flip-flops), ending in one flip-flop per group. The tree outputs
 // are XOR-reduced to `sink` so nothing is removable; everything is DONT_TOUCH.
-// LEV = 4: 625 flip-flops and 156 LUTs per group; G = 16: 10,000 flip-flops.
-// The enable of a group is one register driving its 625 flip-flops (DONT_TOUCH, so the
+// LEV = 3 (the default of the board build): 125 flip-flops, 125 toggle LUTs and 31 tree LUTs per group; G = 32: 4,000 flip-flops.
+// LEV = 4: 625 flip-flops per group.
+// The enable of a group is one register driving its flip-flops (DONT_TOUCH, so the
 // tools do not replicate it and it is one net that changes at one instant).
 // ============================================================================
 module vs_load #(

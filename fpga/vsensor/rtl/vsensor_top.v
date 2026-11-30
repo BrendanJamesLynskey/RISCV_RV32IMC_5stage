@@ -16,9 +16,9 @@
 `timescale 1ns/1ps
 module vsensor_top #(
   parameter MODEL        = 0,
-  parameter G            = 16,
-  parameter SAFE_GROUPS  = 16,       // hard cap on groups, from the power report (doc/vsensor.md)
-  parameter LEV          = 4,        // 625 flip-flops per group
+  parameter G            = 32,
+  parameter SAFE_GROUPS  = 32,       // hard cap on groups, from the power report (doc/vsensor.md)
+  parameter LEV          = 3,        // 125 flip-flops per group (4: 625)
   parameter N            = 128,      // taps per delay line
   parameter PRE          = 0,
   parameter CLKS_PER_BIT = 109,      // 917 kbaud at 100 MHz; 868 gives 115200

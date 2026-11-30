@@ -151,7 +151,7 @@ RISCV_RV32IMC_5stage/
 │   └── tb/                           # UART monitor and RX feeder for the testbench
 ├── fpga/kem/                         # ML-KEM-512 key exchange over the UART: board program, host.py, UART-driving testbench (see doc/kem_demo.md)
 ├── fpga/vsensor/                     # On-die delay-line supply sensor, ring-oscillator cross-check, load-step bench, capture buffer, UART readout, host script (see doc/vsensor.md)
-├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh (see doc/secure_boot.md)
+├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── scripts/
@@ -179,7 +179,9 @@ RISCV_RV32IMC_5stage/
 │   ├── finite_fields.md              # Finite fields: CRCs, LFSRs, gfmul4, Reed–Solomon
 │   ├── lattice_crypto.md             # Arithmetic mod q for ML-KEM: the mq unit, NTT butterflies, test vectors
 │   ├── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
-│   └── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
+│   ├── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
+│   ├── masked_mlkem.md               # First-order masked ML-KEM Decaps: shares, arithmetic-to-boolean decode, masks from `seed`, why pipelines break masking and the share-separation fix, cost, what is not masked, a deliberately broken mask
+│   └── leakage_assessment.md         # Leakage assessment (TVLA) on a simulated power model of the RTL: unmasked, masked (before and after share separation) and broken-mask builds, the transition leak found and fixed, second order, model limits (simulated only)
 └── README.md
 ```
 
@@ -296,6 +298,9 @@ scripts/lint.sh                          # Verilator -Wall; waivers and reasons 
 tests/bench/run_bench.sh                 # build, run, check against Spike, report
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
 tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
+tests/bench/run_kem.sh                   # (MASKED=1: the masked Decaps, host test over ACVP vectors with HOST=1; see doc/masked_mlkem.md)
+tests/leakage/run_leak.sh <build> <target> <n> <seed>   # leakage windows under Verilator, per-cycle toggle trace (needs a heavy slot); SEP=<n> sets MASK_SEP; tests/leakage/tvla.py, make_report.py; see doc/leakage_assessment.md
+tests/leakage/run_decode_check.sh                 # the masked decode (assembly routine) checked on the core for every x in [0, q); tests/leakage/run_vectors_core.sh: masked Decaps over test vectors on the core
 tests/run_zkr_tests.sh                  # entropy source unit bench (flow, health tests, a source that dies); see doc/entropy_source.md
 tests/formal/run_sva.sh zkr             # SVA proofs: DEAD sticky, seed access rules; see doc/entropy_source.md
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md
@@ -467,11 +472,15 @@ replacement-policy model, 56 coverage bins, eviction under load with slow memory
 `tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
+
+**UVM environment** (V4, [`doc/verification/04-uvm.md`](doc/verification/04-uvm.md)): `tests/uvm/run_uvm.sh` runs a UVM 1.2 bench
+around the whole SoC in Vivado xsim, with random memory wait states, a timer, external and nested interrupt agent, a scoreboard against
+Spike and functional coverage (56 runs pass; local only, CI has no Vivado; logs in `tests/uvm/logs/`).
 What each layer proves and does not: [`doc/verification/README.md`](doc/verification/README.md).
 
 **Not yet covered:**
 - external interrupts other than the UART receive line (that one runs in the RTOS demo, [doc/rtos.md](doc/rtos.md): RTL and QEMU; the GPIO's is untested);
-- nested interrupts (the FreeRTOS port does not nest, doc/rtos.md).
+- nested interrupts in software (the FreeRTOS port does not nest, doc/rtos.md; the UVM bench's handlers do, one level, external inside timer).
 
 ## Bugs found and fixed
 
@@ -611,21 +620,16 @@ Each topic has public teaching material in the same account; this core is the wo
 
 | Topic | Material |
 |---|---|
-| ISA, privilege, extensions | [RISC-V, parts 01 to 05](https://github.com/BrendanJamesLynskey/Interview_RISC_V) |
-| Pipeline, hazards, prediction, caches | [Computer architecture](https://github.com/BrendanJamesLynskey/Interview_Computer_Architecture) |
-| Timing closure, Fmax | [FPGA design](https://github.com/BrendanJamesLynskey/Interview_FPGA) |
 | The AXI bus | [AMBA](https://github.com/BrendanJamesLynskey/AMBA), [AXI4 crossbar](https://github.com/BrendanJamesLynskey/AXI4_Crossbar) |
 | Coherence (one hart here, for contrast) | [MESI cache controller](https://github.com/BrendanJamesLynskey/Cache_Controller_MESI) |
-| Verification | [SystemVerilog](https://github.com/BrendanJamesLynskey/Interview_SystemVerilog), [software testing](https://github.com/BrendanJamesLynskey/Interview_Software_Testing) |
-| The extensions | [DSP](https://github.com/BrendanJamesLynskey/Interview_DSP), [cryptography](https://github.com/BrendanJamesLynskey/Interview_Cryptography) |
 | The same flow on another ISA | [AArch64 bare metal](https://github.com/BrendanJamesLynskey/AArch64_Bare_Metal) |
-| Software tiers, Linux later | [MMU](https://github.com/BrendanJamesLynskey/MMU), [PLIC](https://github.com/BrendanJamesLynskey/RISCV_PLIC), [SoC](https://github.com/BrendanJamesLynskey/RISCV_SoC), [embedded systems](https://github.com/BrendanJamesLynskey/Interview_Embedded_Systems) |
-| All of it | [The hub](https://github.com/BrendanJamesLynskey/Interview_Prep_Hub) |
+| Software tiers, Linux later | [MMU](https://github.com/BrendanJamesLynskey/MMU), [PLIC](https://github.com/BrendanJamesLynskey/RISCV_PLIC), [SoC](https://github.com/BrendanJamesLynskey/RISCV_SoC) |
 
 Verification track: [`doc/verification/README.md`](doc/verification/README.md) (layers and evidence) and
 [`doc/verification/01-formal.md`](doc/verification/01-formal.md) (formal verification walkthrough and exercises),
 [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md) (random streams, coverage and exercises),
-[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises) and
+[`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md) (unit benches, the pyuvm D-cache environment, mutation testing and exercises),
+[`doc/verification/04-uvm.md`](doc/verification/04-uvm.md) (the UVM environment in xsim, interrupts, coverage and exercises) and
 [`doc/verification/testplan.md`](doc/verification/testplan.md) (features, tests, coverage points and the sign-off table).
 
 Software on this core: bare metal (the benchmarks and firmware in `tests/`), an RTOS ([`doc/rtos.md`](doc/rtos.md): FreeRTOS, one ELF on the RTL and the QEMU model), and Linux (it boots to a shell on a Linux-capable variant of the QEMU model, [QEMU_BRV32P](https://github.com/BrendanJamesLynskey/QEMU_BRV32P) `docs/linux.md`; the RTL stages are planned).

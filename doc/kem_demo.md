@@ -6,9 +6,14 @@ KeyGen, Encaps and Decaps with its own cycle counter, for the reference C and fo
 
 **What is done:** the board program, the host script, the protocol, and the whole exchange in simulation: Icarus
 runs the board's top level (`rtl/board/nexys_a7_top.v`, the real UART RTL, the real core) with `host.py` on the other
-end of the UART pins. **What is not done:** the board. Nothing here has run on the Nexys A7; the numbers below are
-simulation, and the board's own counts are expected to match them exactly (the cycle counter is the core's, the UART
-is idle while an operation runs, and the SRAM is the same).
+end of the UART pins. **On the board (30 Nov 2026, Xbrvdsp build, 50 MHz, full `vivado_board.tcl` bitstream at main d9138f3):**
+both directions agreed a shared secret with the laptop; the board's `ek` and `ct` equalled the model's; `--tamper`
+gave implicit rejection equal to the model's `J(z || ct')`; `--selftest` was answered with a NAK for a bad CRC.
+With `--seed 1` from a fresh load, the board's cycles were **KeyGen 1,289,817, Encaps 1,311,253, Decaps
+1,397,493**, exactly equal to an Icarus simulation of the same RTL and firmware (and the secret hashes equal
+the `6337605a...`/`f979bf40...` below). A run that follows other exchanges differs by up to a few hundred
+cycles, because the predictor and caches start warm. The table below is an older simulation (before later core
+changes); the reference-C build has not been run on the board.
 
 | Where | What |
 |---|---|
@@ -88,7 +93,7 @@ fpga/kem/host.py --sim --backend ext --direction both --seed 1 --save fpga/kem/b
 fpga/kem/host.py --load fpga/kem/build/t_ref.json fpga/kem/build/t_ext.json --table
 ```
 
-On the board, in a later stage (not run): load `build/kem_ref.hex` or `kem_ext.hex` as the SRAM image the way
+On the board: load `build/kem_ref.hex` or `kem_ext.hex` as the SRAM image the way
 `doc/board_bringup.md` loads a program, then
 
 ```

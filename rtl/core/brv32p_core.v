@@ -154,6 +154,8 @@ module brv32p_core #(
   wire        if_adv_addr = !stall_if_raw && !mem_stall;
   wire        straddle_n = if_adv_addr ? (straddle_start || early_straddle) : straddle;
   wire        word_plus2 = if_adv_addr && straddle && early_straddle;
+  wire [31:0] pc_seq;                // declared here, driven below: xsim requires the declaration before use
+  reg  [31:0] pc_ex, pc_inc_ex;      // ID/EX registers used by the next-pc mux; assigned in the ID/EX block below
   assign imem_addr    = !rst_n     ? RESET_PC                       :   // pc_if is held at RESET_PC in reset
                         fetch_wait ? {pc_if[31:2], 2'b00}           :
                         straddle_n ? {pc_if[31:2] + (word_plus2 ? 30'd2 : 30'd1), 2'b00} :
@@ -235,9 +237,9 @@ module brv32p_core #(
   assign redirect = trap_enter || mret_ex || branch_mispredict_ex || fencei_take;
 
   // The next PC without a redirect: this is what addresses the I-cache
-  wire [31:0] pc_seq = !fetch_valid                   ? pc_if :
-                       (bp_pred_taken && bp_pred_valid) ? bp_pred_target :
-                                                        pc_if + pc_inc;
+  assign pc_seq = !fetch_valid                   ? pc_if :
+                  (bp_pred_taken && bp_pred_valid) ? bp_pred_target :
+                                                   pc_if + pc_inc;
 
   always @(*) begin
     if (trap_enter)
@@ -322,8 +324,7 @@ module brv32p_core #(
   // ════════════════════════════════════════════════════════════════════
   // ID/EX Pipeline Register
   // ════════════════════════════════════════════════════════════════════
-  reg [31:0]         pc_ex, rs1_data_ex, rs2_data_ex, imm_ex;
-  reg [31:0]         pc_inc_ex;
+  reg [31:0]         rs1_data_ex, rs2_data_ex, imm_ex;
   reg [4:0]          rs1_addr_ex, rs2_addr_ex, rd_addr_ex;
   reg [`CTRL_W-1:0]  ctrl_ex;
   reg                pred_taken_ex;

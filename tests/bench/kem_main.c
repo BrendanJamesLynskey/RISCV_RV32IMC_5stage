@@ -29,6 +29,13 @@
 void kem_keygen(uint8_t *ek, uint8_t *dk, const uint8_t *d, const uint8_t *z);
 void kem_encaps(uint8_t *key, uint8_t *c, const uint8_t *ek, const uint8_t *m);
 void kem_decaps(uint8_t *key, const uint8_t *dk, const uint8_t *c);
+#ifdef KEM_MASKED                       /* mlkem_masked.inc: the key as shares, a Decaps that never forms s */
+int kem_dk_share_g(const uint8_t *dk);
+int kem_decaps_masked_g(uint8_t *key, const uint8_t *c);
+#define DECAPS(key, dk, c) (kem_decaps_masked_g(key, c) ? 12 : 0)
+#else
+#define DECAPS(key, dk, c) (kem_decaps(key, dk, c), 0)
+#endif
 
 static int same(const uint8_t *a, const uint8_t *b, unsigned n)
 {
@@ -65,13 +72,16 @@ int main(void)
   if (!same(ct, kem_ct_expect, KEM_CT_BYTES)) return 8;
   if (!same(key, kem_key_expect, 32)) return 9;
 
+#ifdef KEM_MASKED
+  if (kem_dk_share_g(dk)) return 12;   /* provisioning, not timed: the entropy source is DEAD */
+#endif
   BENCH_MARK(4);
-  kem_decaps(key, dk, ct);
+  if (DECAPS(key, dk, ct)) return 12;
   BENCH_MARK(5);
   if (!same(key, kem_key_expect, 32)) return 10;
 
   BENCH_MARK(6);
-  kem_decaps(key, dk, kem_ct_bad);
+  if (DECAPS(key, dk, kem_ct_bad)) return 12;
   BENCH_MARK(7);
   if (!same(key, kem_key_bad_expect, 32)) return 11;
   return 0;

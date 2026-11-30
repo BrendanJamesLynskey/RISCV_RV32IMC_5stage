@@ -89,11 +89,23 @@ FACTS = {
     "rtospass": ("800648 cycles", "doc/rtos.md", "RESULT PASS 800648 cycles 348621 retired"),
     "randseeds": ("40", "doc/verification/02-random-and-coverage.md", "Forty random seeds"),
     "isa113": ("113", "doc/verification/02-random-and-coverage.md", "all 113 ISA, directed and new tests pass"),
+    "uvmruns": ("56 of 56", "doc/verification/04-uvm.md", "**56 of 56 runs pass**"),
+    "uvminsn": ("72,086", "doc/verification/04-uvm.md", "| Compared with Spike, instruction by instruction | 72,086 |"),
     "unitbins": ("244", "doc/verification/testplan.md", "244 of 244 bins"),
     "evict": ("483 evictions in one run", "doc/verification/03-cocotb-pyuvm.md", "483 evictions in 622 accesses"),
     "kill": ("104 of 108", "doc/verification/03-cocotb-pyuvm.md", "104 of 108 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
+    "kemmasked": ("2,222,757 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |"),
+    "kemunmasked": ("1,717,973 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |"),
+    "maskcost": ("29.4%", "doc/masked_mlkem.md", "+29.4% (1.29x)"),
+    "maskwords": ("8,837", "doc/masked_mlkem.md", "**8,837**"),
+    "tvlaun": ("82.7", "doc/leakage_assessment.md", "| 93 | 82.7 (FAIL) |"),
+    "tvlabr": ("25.7", "doc/leakage_assessment.md", "| 163 | 25.7 (FAIL) |"),
+    "tvlamk": ("18.8", "doc/leakage_assessment.md", "| 2999 | 18.8 (FAIL) |"),
+    "tvlash": ("199.3", "doc/leakage_assessment.md", "| 1803 | 199.3 (FAIL) |"),
+    "tvlama": ("3.9", "doc/leakage_assessment.md", "| 3799 | 3.9 (pass) |"),
+    "tvlasa": ("3.5", "doc/leakage_assessment.md", "| 3527 | 3.5 (pass) |"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]
@@ -326,10 +338,16 @@ def spec_html():
         counts[r[3]] = counts.get(r[3], 0) + 1
     out = []
     for head, rows in groups:
-        h = [f"<h3>{html_escape(head)}</h3><div class=\"tw\" tabindex=\"0\" role=\"region\" aria-label=\"{html_escape(head)} requirements, scrolls sideways\"><table class=\"req\"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>"]
+        gc = {}
+        for r in rows:
+            k = "met" if cls[r[3]] == "met" else cls[r[3]]
+            gc[k] = gc.get(k, 0) + 1
+        gsum = ", ".join(f"{gc[k]} {lab}" for k, lab in (("met", "met"), ("part", "partly met"), ("not", "not met"), ("pend", "pending")) if k in gc)
+        gid = "spec-" + re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")
+        h = [f'<details class="dr" id="{gid}"><summary>{html_escape(head)} <span class="dr-n">{len(rows)} requirements: {gsum}</span></summary><div class="tw" tabindex="0" role="region" aria-label="{html_escape(head)} requirements, scrolls sideways"><table class="req"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>']
         for r in rows:
             h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]}</th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
-        h.append("</tbody></table></div>")
+        h.append("</tbody></table></div></details>")
         out.append("".join(h))
     tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th></tr></thead><tbody>']
     ev = {"covered": 0, "pending": 0, "notcov": 0}
@@ -360,7 +378,7 @@ def commit():
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
-            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "repo": REPO_URL}
+            "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "leakage": json.load(open(os.path.join(SITE, "data", "leakage.json"))), "repo": REPO_URL}
     js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
     html = read("site/src/index.html")
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)

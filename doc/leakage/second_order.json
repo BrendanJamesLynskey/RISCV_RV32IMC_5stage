@@ -1,0 +1,42 @@
+[
+ {
+  "name": "order2_compare_shares_hw",
+  "build": "masked",
+  "model": "hw",
+  "n": 2000,
+  "window": [
+   0,
+   600
+  ],
+  "sigma": 5.0,
+  "first_order_max_abs_t_in_window": 3.32,
+  "second_order_max_abs_t": 28.9,
+  "second_order_at": [
+   364,
+   372
+  ],
+  "pairs_tested": 179700,
+  "pairs_over_4_5": 2304,
+  "label": "simulated, Hamming-weight model"
+ },
+ {
+  "name": "order2_compare_shares_hd",
+  "build": "masked",
+  "model": "hd",
+  "n": 2000,
+  "window": [
+   0,
+   600
+  ],
+  "sigma": 5.0,
+  "first_order_max_abs_t_in_window": 2.96,
+  "second_order_max_abs_t": 31.51,
+  "second_order_at": [
+   365,
+   367
+  ],
+  "pairs_tested": 179700,
+  "pairs_over_4_5": 2916,
+  "label": "simulated, Hamming-distance model"
+ }
+]

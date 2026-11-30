@@ -40,8 +40,8 @@ module zkr_entropy #(
                        .fail_rct(fail_rct), .fail_apt(fail_apt));
 
   assign health_fail = fail_rct | fail_apt;
-  assign bist_done_o = bist_done;
   reg        dead, bist_done, have16;
+  assign bist_done_o = bist_done;
   reg [15:0] pool;
   reg [4:0]  nbits;       // folded bits in the pool
   reg [3:0]  fcnt;        // raw samples in the current fold

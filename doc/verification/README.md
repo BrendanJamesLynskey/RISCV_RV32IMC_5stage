@@ -19,13 +19,12 @@ if a log or a CI job backs it.
 | pyuvm D-cache environment (V3) | the D-cache behind the real AXI fabric returns what a flat memory holds under random, eviction-storm and peripheral-bypass traffic, with slow memory and the core holding MEM; it fills and evicts as the LRU policy says; no store is lost; the peripheral window sees exactly the core's accesses | the I-cache; more than one core; a cache with a different `WAYS` or line size | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), CI job `benches`, `tests/pyuvm/logs/` |
 | Mutation check (V3) | the benches fail on 104 of 108 seeded faults in seven blocks; each survivor is explained | faults nobody seeded; that a killed mutant was killed for the right reason | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), nightly workflow, `tests/units/logs/mutation.md` |
 | Cache events in the trace (V3) | which cache hit, miss, eviction and uncached cells the tests reach | whether a hit cell was checked | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md), `tools/covtrace` |
+| UVM environment around the whole SoC, in xsim (V4) | 56 runs (8 random programs x 7 tests, some with random memory wait states) pass: 72,086 program instructions match Spike, and 1,164 interrupts (timer, external, 59 nested) are checked for mepc against Spike's next pc, the cause, the entry and return of the handler, and that no request is lost; coverage crosses instruction class x hazard and interrupt cause x the instruction it landed on | the handlers' own instructions against Spike (Spike cannot take an interrupt at a chosen instruction, and there is no library to link); interrupt sources other than the timer and one GPIO pin; cache internals | [04-uvm.md](04-uvm.md), `tests/uvm/logs/`. **Local only**: xsim needs Vivado, which CI does not have |
 
 The test plan, with each feature's tests, coverage points and the staged sign-off table, is [testplan.md](testplan.md).
 
 Two compliance bugs found by the V3 benches are fixed: reserved compressed encodings now trap (exhaustive check
 `tests/rvc_reserved/run_rvc_reserved.sh`, directed `tests/directed/rvc_reserved.S`) and `mstatus.MPP` reads `0b11`
 (`tests/directed/mstatus_mpp.S`); every Spike run uses `--priv=m`. See "Bugs found and fixed" in the top-level README.
-
-Stage V4 (UVM) adds rows as it lands.
 
 Gate for the Fmax work: every `fmax-*` pull request must pass `tests/formal/run_subset.sh` before it is merged.

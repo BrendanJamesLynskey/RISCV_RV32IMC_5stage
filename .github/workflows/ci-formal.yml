@@ -20,6 +20,11 @@ on:
     - cron: "17 4 * * *"
   workflow_dispatch:
 
+concurrency:
+  # a newer push to the same branch or PR cancels the older run (the runner queue backed up on 29-30 Nov)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
 jobs:
 
   # Formal: riscv-formal on the core's RVFI port (modest depths) and the SVA-style

@@ -30,6 +30,11 @@ env:
   SPIKE_REV: fb225a5f5e50d889305b8ef6e53c2b66d9e765f7          # riscv-isa-sim, the revision the results were taken with
   RISCV_TESTS_REV: 3df703cd52d5f0d8224e3c50bf03c6cb70efff98    # riscv-tests
 
+concurrency:
+  # a newer push to the same branch or PR cancels the older run (the runner queue backed up on 29-30 Nov)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
 jobs:
 
   # The whole of ML-KEM-512 (tests/bench/run_kem.sh): one job per polynomial

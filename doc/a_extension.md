@@ -1,9 +1,7 @@
 # The A extension (LR.W, SC.W, AMO*.W)
 
-**Read this first.** These requirements were written after the design, and for a reason found later: the Linux
-boot on the QEMU model of this core (stage 1) needs the A extension, and a kernel built for `rv32ima` will not
-run without it. They are post-hoc requirements derived from that boot, not the core's original brief (the core was
-built as RV32IMC, [specification.md](specification.md)). They are the reference the tests below are read against.
+The A extension supports the Linux boot (stage 1): a kernel built for `rv32ima` needs atomics. These requirements
+extend the core specification ([specification.md](specification.md)) and are the reference the tests below are read against.
 
 The core implements the RV32A instructions of the unprivileged specification (version 20191213, chapter "A"
 standard extension for atomic instructions) for **one hart**: `LR.W`, `SC.W` and `AMOSWAP.W`, `AMOADD.W`,

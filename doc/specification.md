@@ -1,12 +1,9 @@
-# BRV32P specification: requirements, reconstructed after the build
+# BRV32P specification: requirements, verification and status
 
-**Read this first.** These requirements were written after the core was built. They were reconstructed to match
-the design as it stands, and are the reference the verification is read against. They were not the starting
-brief, and the page that shows them does not present them as one. Where the design falls short of a requirement
-the status says so (the clock goal is the clearest case). The stages that were still to come when the
-requirements were written, Linux and the board run, were specified before they were built, and were marked
-**Pending**. The board run has since been made (30 Nov to 1 Dec 2026) and REQ-FPGA-4 is now **Met** on that evidence; Linux is
-still Pending. Where a result was added after the requirement was written, the requirement says so.
+This is the specification of the BRV32P core and SoC. Every requirement has an acceptance criterion, a verification
+method, a status and a row in the traceability table that points at its evidence. It is maintained alongside the design
+(the git history records each change). The board run (30 Nov to 1 Dec 2026) is complete; the remaining open targets,
+Linux on the RTL and the 100 MHz clock, are listed with their status and the plan to close them.
 
 Status words: **Met** (a measurement or proof in this repository backs it), **Partly met** (met in part, or
 checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,

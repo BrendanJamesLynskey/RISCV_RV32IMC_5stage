@@ -167,7 +167,8 @@ module test_harness #(
   assign rx_mask = masked;
 
   wire idle_full = (idle_cnt == IDLE_CLKS);
-  wire [31:0] calc_b = (({14'd0, t9} * 32'd7282) + 32'd32768) >> 16;      // t9 / 9, rounded
+  // REQ-TH-14: no DSP. The constant multiply is a few adders in fabric; without the attribute Vivado puts it in a DSP48.
+  (* use_dsp = "no" *) wire [31:0] calc_b = (({14'd0, t9} * 32'd7282) + 32'd32768) >> 16;      // t9 / 9, rounded
   wire [19:0] gap_lim = {bitp, 4'd0} + {bitp, 2'd0};                       // 2 byte times = 20 bit times
   wire [18:0] t1x3 = {1'b0, t1} + {t1, 1'b0};
   wire [18:0] t9x  = {1'b0, t9};

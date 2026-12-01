@@ -17,6 +17,9 @@
 //   The harness cannot read or write SRAM, ROM, the fuse block, the UART or GPIO registers, and cannot change boot_status.
 //   Every asynchronous input (RX, TX line, switches) goes through two flip-flops.
 // ============================================================================
+// REQ-TH-14: no DSP. The one constant multiply (the bit-time /9) is built in fabric; an attribute on the
+// wire alone was ignored by Vivado 2025.2 (measured: the DSP stayed), so it is set on the module.
+(* use_dsp = "no" *)
 module test_harness #(
   parameter [31:0] ID_VALUE   = 32'h5448_0001,   // "TH", version 1
   parameter        IDLE_CLKS  = 100000,          // the idle gap that arms the decoder: 2 ms at 50 MHz
@@ -167,8 +170,7 @@ module test_harness #(
   assign rx_mask = masked;
 
   wire idle_full = (idle_cnt == IDLE_CLKS);
-  // REQ-TH-14: no DSP. The constant multiply is a few adders in fabric; without the attribute Vivado puts it in a DSP48.
-  (* use_dsp = "no" *) wire [31:0] calc_b = (({14'd0, t9} * 32'd7282) + 32'd32768) >> 16;      // t9 / 9, rounded
+  wire [31:0] calc_b = (({14'd0, t9} * 32'd7282) + 32'd32768) >> 16;      // t9 / 9, rounded
   wire [19:0] gap_lim = {bitp, 4'd0} + {bitp, 2'd0};                       // 2 byte times = 20 bit times
   wire [18:0] t1x3 = {1'b0, t1} + {t1, 1'b0};
   wire [18:0] t9x  = {1'b0, t9};

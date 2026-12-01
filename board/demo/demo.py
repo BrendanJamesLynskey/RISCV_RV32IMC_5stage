@@ -6,6 +6,9 @@
     board/demo/demo.py --only D7 [--dry-run]  load the bitstream, run the host command, print PASS or FAIL
     board/demo/demo.py --only D0 --sim        the simulation route (no board, no bitstream)
     board/demo/demo.py --check                every file, script and requirement id a menu entry names exists
+    board/demo/demo.py --only SOAK --harness  use the harness bitstream (HARNESS_EN=1) and set the entry's switches through it
+    board/demo/demo.py --only STFT --harness --switches "SW0=1,SW1=1,SW5:3=4"   the switches by name (or a hex word), applied after the load
+    board/demo/demo.py --harness-check        the harness acceptance tests on the loaded bitstream (tests/harness/test_shared.py --target board)
 
 Each entry loads its bitstream into the configuration SRAM over JTAG (board/program_sram.tcl: volatile, never flash, only
 the cable of the owner's board), runs its host command and compares the output with the expected result. --dry-run prints
@@ -29,6 +32,10 @@ WORK = os.path.join(ROOT, "build", "demo")
 PORT = os.environ.get("BRV32P_PORT", "/dev/serial/by-id/usb-Digilent_Digilent_USB_Device_210292AE3B73-if01-port0")
 STFT_PORT = os.environ.get("BRV32P_STFT_PORT", "/dev/ttyUSB1")
 PY = sys.executable or "python3"
+# the harness (doc/test_harness.md): with --harness an entry loads its HARNESS_EN=1 bitstream and sets its switches through the UART,
+# so it runs with no hand on a switch; --switches overrides the entry's own switch set. SW15 up = LOCAL: the harness' override is off.
+OPTS = {"harness": False, "switches": None}
+H_BITS = {"soak_fixed": "soak_h", "stft": "stft_h", "dash": "dash_h"}
 
 # ---- bitstreams: key -> file name in the demo directory, a fallback inside build/, how to rebuild ------------------------
 # Every one is a full Vivado run (about 11 to 15 minutes; `updatemem` bitstreams do not run: doc/board_bringup.md). Take a
@@ -54,6 +61,15 @@ BITS = {
     "stft": dict(file="stft.bit", alt="build/stft/nexys_a7.bit", commit="main",
                  build=["board/sw/build.sh stft",
                         "vivado -mode batch -source scripts/vivado_board.tcl -tclargs board/sw/build/stft.hex build/stft STFT=1"]),
+    # the demo-switch builds with the test harness (HARNESS_EN=1; doc/test_harness.md): one full Vivado run each
+    "soak_h": dict(file="soak_harness.bit", alt="build/soak_h/nexys_a7.bit", commit="the test-harness PR",
+                   build=["HARNESS=1 board/soak/vivado_soak.sh"]),
+    "stft_h": dict(file="stft_harness.bit", alt="build/stft_h/nexys_a7.bit", commit="the test-harness PR",
+                   build=["board/sw/build.sh stft",
+                          "vivado -mode batch -source scripts/vivado_board.tcl -tclargs board/sw/build/stft.hex build/stft_h STFT=1 HARNESS_EN=1"]),
+    "dash_h": dict(file="dash_harness.bit", alt="build/dash_h/nexys_a7.bit", commit="the test-harness PR",
+                   build=["board/sw/build.sh menu",
+                          "vivado -mode batch -source scripts/vivado_board.tcl -tclargs board/sw/build/menu.hex build/dash_h HARNESS_EN=1"]),
 }
 
 
@@ -155,7 +171,7 @@ DEMOS = [
     ),
     dict(
         id="D1", title="Live counter dashboard on a monitor",
-        reqs=["REQ-SEC-3", "REQ-INT-3", "REQ-UA-2"], bits="dash", default="board", duration="2 min",
+        reqs=["REQ-SEC-3", "REQ-INT-3", "REQ-UA-2"], bits="dash", default="board", duration="2 min", hsw="",
         setup="VGA to the monitor or the capture chain (1280x720 at 60 Hz). Switches down. Button C holds the current benchmark.",
         look="The coloured bar: retired cycles and the ten stall causes, redrawn from the core's own counters for each of FIR, FFT, AES, "
              "polynomial multiply (2.4 s each); IPC, mispredict share, cache stalls per 1000 instructions. No software draws it. Display code d1.",
@@ -237,6 +253,7 @@ DEMOS = [
     dict(
         id="SOAK", title="Soak live: random programs on the board against Spike, with a live view",
         reqs=["REQ-VER-3", "REQ-ISA-1", "REQ-ISA-2", "REQ-ISA-6", "REQ-INT-1", "REQ-INT-3"], bits="soak_fixed", default="board",
+        hsw="SW14=1", hsoft=True,
         duration="2 min for 60 programs; leave it running for the interview",
         setup="SW14 UP. UART cable. Spike on the host. The view needs a terminal of at least 100x30.",
         look="Programs, match/mismatch/hang counts, programs per hour, the configuration mix, coverage events per 1000 instructions, "
@@ -251,7 +268,7 @@ DEMOS = [
     ),
     dict(
         id="STFT", title="Live spectrogram of the microphone on VGA and USB",
-        reqs=["REQ-EXT-1", "REQ-SEC-2"], bits="stft", default="board", duration="3 min",
+        reqs=["REQ-EXT-1", "REQ-SEC-2"], bits="stft", default="board", duration="3 min", hsw="SW0=1,SW1=1,SW5:3=4",
         setup="VGA to the monitor or capture chain. SW14 and SW15 down; SW0 plain/Xbrvdsp, SW1 tone, SW2 chirp, SW9 CQT, SW13 colour bars "
               "(video-path check). Use SW1 up (tone) in a quiet room so the waterfall is not black. USB: the FT2232's second channel.",
         look="The waterfall and the readouts (cycles per frame, CPU load, dropped frames). SW0 up: the Xbrvdsp build, fewer cycles per frame. Display code St.",
@@ -300,13 +317,43 @@ def run_stream(argv, timeout):
     return p.returncode, "".join(out)
 
 
-def run_steps(steps, dry, yes):
+def harness_apply(text, soft_reset=False):
+    """Set the switches through the harness; True when applied. A bitstream with no harness, or SW15 up (LOCAL), leaves the prompts in place."""
+    sys.path.insert(0, os.path.join(ROOT, "board", "harness"))
+    sys.path.insert(0, os.path.join(ROOT, "board", "soak"))
+    import harness
+    port = harness.open_port("board", PORT)
+    try:
+        h = harness.Harness(port)
+        if not h.present():
+            print("  no harness answers (ID read failed): this bitstream has none; set the switches by hand as the prompts say")
+            return False
+        if text:
+            h.set_from_text(text)
+        if h.is_local():
+            print("  SW15 is UP: local control. The harness holds the override but the physical switches are in force; "
+                  "put SW15 down for remote control (LD15 lit), or set the switches by hand")
+            return False
+        if soft_reset:
+            h.soft_reset()
+        print(f"  harness: switches set ({text or 'none'}); SW_EFF = 0x{h.read('SW_EFF'):05x}; LD15 shows REMOTE")
+        return True
+    except harness.HarnessError as e:
+        print(f"  harness: {e}")
+        return False
+    finally:
+        port.close()
+
+
+def run_steps(steps, dry, yes, entry=None):
     """Returns (verdict, notes): verdict PASS, FAIL or SKIP."""
     ctx, notes, manual_seen = {}, [], False
     for s in steps:
         k = s["kind"]
         if k == "say":
             print(f"  -- {s['text']}")
+        elif k == "pause" and ctx.get("by_harness") and re.search(r"SW\d|switch", s["text"], re.I):
+            print(f"  >> (set by the harness, no hand needed) {s['text']}")
         elif k == "pause":
             print(f"  >> {s['text']}")
             if not dry and not yes:
@@ -315,6 +362,11 @@ def run_steps(steps, dry, yes):
                 except EOFError:
                     pass
         elif k == "load":
+            key = H_BITS.get(s["key"], s["key"]) if OPTS["harness"] else s["key"]
+            if key != s["key"] and bit_path(key) is None:
+                print(f"  note: harness bitstream {BITS[key]['file']} not found; using {BITS[s['key']]['file']} (no harness)")
+                key = s["key"]
+            s = dict(s, key=key)
             p = bit_path(s["key"])
             b = BITS[s["key"]]
             if p is None:
@@ -353,6 +405,12 @@ def run_steps(steps, dry, yes):
                     if re.search(rx, uout, re.M):
                         return "FAIL", [f"unexpected UART output seen: /{rx}/"]
                 notes.append(f"UART after loading {b['file']}: matched {len(u.get('expect', []))} expected pattern(s)")
+            sw = OPTS["switches"] or (entry or {}).get("hsw")
+            if sw is not None and s["key"].endswith("_h") or OPTS["switches"]:
+                time.sleep(2)
+                if harness_apply(sw, soft_reset=bool((entry or {}).get("hsoft"))):
+                    ctx["by_harness"] = True
+                    notes.append(f"switches set through the harness ({sw})")
         elif k == "cmd":
             print(f"  $ {fmt(s['argv'])}")
             if dry:
@@ -419,7 +477,7 @@ def run_demo(d, sim, dry, yes):
         for t in d.get("story", []):
             print(f"  story: {t}")
     print(f"  expected: {d['expect']}")
-    verdict, notes = run_steps(steps, dry, yes)
+    verdict, notes = run_steps(steps, dry, yes, d)
     if dry:
         verdict = "DRY-RUN"
     print(f"  {verdict}: {d['id']} " + ("; ".join(notes[-2:]) if notes else ""))
@@ -486,7 +544,15 @@ def main():
     ap.add_argument("--sim", action="store_true", help="the simulation route (no board, no bitstream)")
     ap.add_argument("--yes", action="store_true", help="do not wait at the 'press / set a switch' prompts")
     ap.add_argument("--check", action="store_true", help="self-check: files, scripts and requirement ids exist")
+    ap.add_argument("--harness", action="store_true", help="load the HARNESS_EN=1 bitstream of an entry that has one (SOAK, STFT, D1) and set its "
+                    "switches through the harness (no hand on a switch)")
+    ap.add_argument("--switches", metavar="SPEC", help="switches to set through the harness after each load: 'SW1=1,SW5:3=4,BTNC=1' or a hex word; "
+                    "SW15 stays physical (up = LOCAL: the override is off and this says so)")
+    ap.add_argument("--harness-check", action="store_true", help="run the harness acceptance tests on the board that is loaded now")
     a = ap.parse_args()
+    OPTS["harness"], OPTS["switches"] = a.harness, a.switches
+    if a.harness_check:
+        return subprocess.call([PY, "tests/harness/test_shared.py", "--target", "board", "--port", PORT], cwd=ROOT)
     if a.check:
         errs = check()
         for e in errs:

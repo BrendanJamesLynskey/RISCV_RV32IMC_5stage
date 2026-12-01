@@ -94,6 +94,19 @@ It shows programs, match / mismatch / hang / error, programs per hour (whole log
 interrupts, the per-configuration counts, the counter events per 1000 instructions, and the last failure; `q` quits and a
 summary line is printed. Try it on any finished log: `board/soak/soak_view.py soak.jsonl --once`.
 
+## Switches by harness, and SW15 local or remote
+
+With a harness bitstream (`HARNESS_EN=1`: `soak_harness.bit`, `stft_harness.bit`, `dash_harness.bit`; builds in
+[test_harness.md](test_harness.md)) `demo.py --harness` sets the switches over the UART instead of asking for a hand:
+`demo.py --only STFT --harness` sets SW0, SW1 and SW5:3, `--only SOAK --harness` sets SW14 and soft-resets the SoC, and
+`--switches "SW1=1,SW2=1"` (or a hex word) sets any set after the load. `demo.py --harness-check` runs the three shared tests
+on the board that is loaded.
+
+**SW15 is the selector.** SW15 up = LOCAL: the harness' override is off, the physical switches count, the display shows the banner,
+and `demo.py` says "SW15 is UP: local control" and keeps its prompts. SW15 down = REMOTE: the override applies and LD15 is lit. To
+use the other switches by hand during a demo, put SW15 up. A bitstream without a harness answers no ID read; `demo.py` then keeps
+the physical-switch prompts.
+
 ## Known failure modes and recovery
 
 | Symptom | Cause | Recovery |

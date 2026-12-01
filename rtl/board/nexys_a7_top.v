@@ -13,6 +13,9 @@
 //   GPIO  : bits [15:0]  in = switches,   out = LEDs
 //           bits [20:16] in = buttons (debounced; C, U, L, R, D)
 //           bits [31:16] out = the four right-hand 7-segment digits, as hex
+//   Test harness (HARNESS_EN = 1, doc/test_harness.md): a hardware frame decoder on the UART RX pin that overrides the
+//           switches and buttons, resets or holds the SoC and snapshots the state, with the CPU hung or in reset.
+//           SW15 up = LOCAL (override off), down = REMOTE (override on, LD15 lit). MMIO slot 0x2000_0800.
 //   SRAM  : MEM_DEPTH words (32768 = 128 KB on the board; the SoC's 8192 stays
 //           the default for CI)
 //
@@ -38,7 +41,10 @@ module nexys_a7_top #(
   parameter [31:0]  RESET_PC     = 32'h0000_0000,  // 32'h8000_0000 for the secure-boot build: the ROM's base
   // Soak build (doc/board_soak.md), off by default: the board builds that do not set these are unchanged.
   parameter         SOAK_BREAK_RESET = 1'b0,   // 1: a serial BREAK (UART_TXD_IN low for 2^20 clocks, 21 ms) resets the SoC
-  parameter         DASH_EN      = 1'b1        // 0: no dashboard (the simulations of the soak: the picture is what makes them slow)
+  parameter         DASH_EN      = 1'b1,       // 0: no dashboard (the simulations of the soak: the picture is what makes them slow)
+  // Test harness (doc/test_harness.md), off by default: the builds that do not set this are unchanged.
+  parameter         HARNESS_EN   = 1'b0,       // 1: the in-FPGA test harness (REQ-TH-1)
+  parameter         HARNESS_IDLE_CLKS = 100000 // the RX idle gap that arms the harness decoder: 2 ms at 50 MHz (shorter only in simulation)
 )(
   input  wire        CLK100MHZ,
   input  wire        CPU_RESETN,
@@ -101,7 +107,8 @@ module nexys_a7_top #(
     else if (!brk_cnt[20]) brk_cnt <= brk_cnt + 21'd1;
   end
   initial begin brk_cnt = 21'd0; brk_q1 = 1'b1; brk_q2 = 1'b1; end
-  wire soc_rst_n = rst_n & ~brk;
+  wire soc_hold;                                 // the harness' soft reset or hold (0 without the harness)
+  wire soc_rst_n = rst_n & ~brk & ~soc_hold;
 
   // ── The SoC ─────────────────────────────────────────────────────────
   wire [31:0] gpio_out;
@@ -115,6 +122,11 @@ module nexys_a7_top #(
   wire        x_rd, x_wr;
   wire [31:0] x_wdata, x_rdata;
   wire        soc_uart_tx;
+  wire [20:0] gpio_in_w;
+  wire        soc_rx, h_tx, h_remote, h_rx_mask;
+  wire [7:0]  h_addr;
+  wire        h_rd, h_wr;
+  wire [31:0] h_wdata, h_rdata;
   brv32p_soc #(
     .MEM_DEPTH    (MEM_DEPTH),
     .INIT_FILE    (INIT_FILE),
@@ -127,17 +139,36 @@ module nexys_a7_top #(
   ) u_soc (
     .clk      (clk),
     .rst_n    (soc_rst_n),
-    .gpio_in  ({11'b0, btn_d, SW}),
+    .gpio_in  ({11'b0, gpio_in_w}),
     .gpio_out (gpio_out),
-    .uart_rx  (UART_TXD_IN),
+    .uart_rx  (soc_rx),
     .uart_tx  (soc_uart_tx),
     // boot_status: 0 running, 1 booted, 2 refused. Always 0 when SECBOOT_GATE = 0 (the fuse STATUS is only
     // written by the secure-boot ROM). It drives the RGB LEDs and, when refused, the display.
     .boot_status(boot_status),
     .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
     .x_slot(x_slot), .x_addr(x_addr), .x_rd(x_rd), .x_wr(x_wr), .x_wdata(x_wdata), .x_rdata(x_rdata),
+    .h_addr(h_addr), .h_rd(h_rd), .h_wr(h_wr), .h_wdata(h_wdata), .h_rdata(h_rdata),
     .perf_cnt (perf_cnt)
   );
+
+  // ── Test harness: the override at the one place the physical inputs reach the core, and the UART frame decoder ──
+  wire tx_pre;      // the SoC's TX (ANDed with the STFT stream in that build), before the harness' reply
+  generate if (HARNESS_EN) begin : g_th
+    test_harness #(.IDLE_CLKS(HARNESS_IDLE_CLKS)) u_th (
+      .clk(clk), .rst_n(rst_n), .soc_rst_n(soc_rst_n),
+      .rx_pin(UART_TXD_IN), .tx_line(tx_pre), .rx_mask(h_rx_mask), .h_tx(h_tx),
+      .sw_phys(SW), .btn_phys(btn_d), .gpio_in_eff(gpio_in_w), .remote(h_remote), .soc_hold(soc_hold),
+      .gpio_out(gpio_out), .boot_status(boot_status), .perf_cnt(perf_cnt),
+      .c_addr(h_addr), .c_rd(h_rd), .c_wr(h_wr), .c_wdata(h_wdata), .c_rdata(h_rdata));
+    assign soc_rx = UART_TXD_IN | h_rx_mask;      // the CPU sees the sync byte at most, never the rest of a harness frame
+  end else begin : g_noth
+    assign gpio_in_w = {btn_d, SW};
+    assign soc_rx    = UART_TXD_IN;
+    assign soc_hold  = 1'b0;
+    assign h_tx = 1'b1; assign h_remote = 1'b0; assign h_rx_mask = 1'b0;
+    assign h_rdata = 32'd0;
+  end endgenerate
 
   generate if (STFT == 0 && DASH_EN) begin : g_dash
     // ── The dashboard: the program name (software), the numbers (the counters), the picture (hardware) ──
@@ -166,13 +197,13 @@ module nexys_a7_top #(
     );
     assign x_rdata = 32'd0;
     assign M_CLK = 1'b0;  assign M_LRSEL = 1'b0;  assign AUD_PWM = 1'bz;  assign AUD_SD = 1'b0;
-    assign UART_RXD_OUT = soc_uart_tx;
+    assign tx_pre = soc_uart_tx;
   end else if (STFT == 0) begin : g_nodash
     // DASH_EN = 0 (the soak's simulations: the picture is what makes them slow): no picture, no audio
     assign {VGA_HS, VGA_VS, VGA_R, VGA_G, VGA_B} = 14'd0;
     assign x_rdata = 32'd0;
     assign M_CLK = 1'b0;  assign M_LRSEL = 1'b0;  assign AUD_PWM = 1'bz;  assign AUD_SD = 1'b0;
-    assign UART_RXD_OUT = soc_uart_tx;
+    assign tx_pre = soc_uart_tx;
   end else begin : g_stft
     // The STFT demo: the audio front end and the display memory on the extension bus, the 720p picture from the
     // second MMCM (as the dashboard), and the stream's UART line ANDed with the SoC's (both idle high).
@@ -183,10 +214,13 @@ module nexys_a7_top #(
       .m_clk(M_CLK), .m_lrsel(M_LRSEL), .m_data(M_DATA), .aud_pwm_low(pwm_low), .aud_sd(AUD_SD), .stream_tx(stream_tx),
       .pclk(pclk), .prst_n(prst_n), .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B));
     assign AUD_PWM = pwm_low ? 1'b0 : 1'bz;
-    assign UART_RXD_OUT = soc_uart_tx & stream_tx;
+    assign tx_pre = soc_uart_tx & stream_tx;
   end endgenerate
 
-  assign LED = gpio_out[15:0];
+  assign UART_RXD_OUT = HARNESS_EN ? (tx_pre & h_tx) : tx_pre;     // replies are ANDed onto the line, as the stream is
+
+  // LD15 shows REMOTE (SW15 down, the override applies) when the harness is built; otherwise the GPIO's bit
+  assign LED = HARNESS_EN ? {h_remote, gpio_out[14:0]} : gpio_out[15:0];
 
   // Secure-boot status: red = refused (2), green = booted (1); blue unused. LD16 and LD17 show the same.
   wire sb_refused = (boot_status == 2'd2);

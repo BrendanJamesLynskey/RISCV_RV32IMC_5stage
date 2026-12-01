@@ -3,11 +3,18 @@
 // byte, and one complete 1280x720 picture dumped as a PPM.
 //   -DHEX=<firmware image> -DWAKE=<mic wake-up clocks>
 //   +bits=<file>    the PDM bit stream, one 0/1 per line ($readmemb); "[tb] k0" is the bit the first strobe used
+//   -DHARNESS       the build has the test harness (HARNESS_EN = 1, idle gap 3000 clocks); +hframe=<hex bytes> are sent to the RX pin
+//                   at 1 Mbaud once the firmware runs (a harness frame from board/harness/harness.py, so the switches come from the harness)
 //   +sw=<hex>       the 16 switches (default 0)    +nfr=<n>  stream frames to capture (default 8)    +out=<prefix>
 // Writes <OUT>_stream.txt (one byte per line, hex, with the time in ns), <OUT>_picture.ppm. Ends with "TB DONE".
 `timescale 1ns/1ps
 `ifndef WAKE
 `define WAKE 4000
+`endif
+`ifdef HARNESS
+`define HPAR , .HARNESS_EN(1'b1), .HARNESS_IDLE_CLKS(3000)
+`else
+`define HPAR
 `endif
 module tb_stft_top;
   reg clk100 = 0;
@@ -25,12 +32,33 @@ module tb_stft_top;
   wire vhs, vvs;
   wire m_clk, m_lrsel, aud_pwm, aud_sd;
   reg  m_data = 1'b0;
+  reg  h_rx = 1'b1;
+`ifdef HARNESS
+  reg [8*400-1:0] hframe;
+  integer hi, hk, hn;
+  reg [7:0] hb;
+  initial begin
+    if ($value$plusargs("hframe=%s", hframe)) begin
+      #400000;                                 // the firmware is running, the line has been idle far longer than the gap
+      hn = 0;
+      while (hframe[8*(hn+1)-1 -: 8] != 8'h00 && hn < 50) hn = hn + 1;
+      for (hi = hn - 1; hi >= 1; hi = hi - 2) begin
+        // hex digits, two per byte, most significant first in the string
+        hb[7:4] = (hframe[8*(hi+1)-1 -: 8] >= "a") ? hframe[8*(hi+1)-1 -: 8] - "a" + 10 : hframe[8*(hi+1)-1 -: 8] - "0";
+        hb[3:0] = (hframe[8*hi-1 -: 8] >= "a") ? hframe[8*hi-1 -: 8] - "a" + 10 : hframe[8*hi-1 -: 8] - "0";
+        h_rx = 1'b0; #1000;
+        for (hk = 0; hk < 8; hk = hk + 1) begin h_rx = hb[hk]; #1000; end
+        h_rx = 1'b1; #1000;
+      end
+    end
+  end
+`endif
 
-  nexys_a7_top #(.USE_MMCM(0), .STFT(1), .MEM_DEPTH(32768), .INIT_FILE(`HEX), .STFT_WAKE(`WAKE)) dut (
+  nexys_a7_top #(.USE_MMCM(0), .STFT(1), .MEM_DEPTH(32768), .INIT_FILE(`HEX), .STFT_WAKE(`WAKE) `HPAR) dut (
     .CLK100MHZ(clk100), .CPU_RESETN(rst_btn_n), .SW(sw),
     .BTNC(1'b0), .BTNU(1'b0), .BTNL(1'b0), .BTNR(1'b0), .BTND(1'b0),
     .LED(led), .CA(ca), .CB(cb), .CC(cc), .CD(cd), .CE(ce), .CF(cf), .CG(cg), .DP(dp), .AN(an),
-    .UART_TXD_IN(1'b1), .UART_RXD_OUT(uart_tx),
+    .UART_TXD_IN(h_rx), .UART_RXD_OUT(uart_tx),
     .VGA_R(vr), .VGA_G(vg), .VGA_B(vb), .VGA_HS(vhs), .VGA_VS(vvs),
     .M_CLK(m_clk), .M_LRSEL(m_lrsel), .M_DATA(m_data), .AUD_PWM(aud_pwm), .AUD_SD(aud_sd));
 

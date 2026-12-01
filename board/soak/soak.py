@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "fpga", "kem"))
+sys.path.insert(0, os.path.join(ROOT, "board", "harness"))
 import gen_soak  # noqa: E402
 import sc_quantum  # noqa: E402
 import host as kem  # noqa: E402  (the KEM demo's framing: crc16, frame, SYNC, Timeout)
@@ -90,6 +91,10 @@ class Serial:
     def set_baud(self, baud):
         self.ser.baudrate = baud
 
+    def idle(self):
+        """The quiet time on the RX line that arms the harness' decoder (it needs 2 ms of idle line before a frame)."""
+        time.sleep(0.003)
+
     def brk(self):
         """A serial BREAK: the soak bitstream's SOAK_BREAK_RESET resets the SoC when the line stays low for 21 ms."""
         self.ser.send_break(0.3)
@@ -104,23 +109,44 @@ class Serial:
 class Sim:
     """Icarus running build/soak/tb_soak.vvp (the board top level, the ROM, the real UART RTL)."""
 
-    def __init__(self, workdir, maxcycles):
+    reply_timeout = 240.0          # the harness client's wait for a reply (wall seconds; Icarus is slow)
+
+    def __init__(self, workdir, maxcycles, harness=False, sw=0x4000):
         os.makedirs(workdir, exist_ok=True)
-        subprocess.run([os.path.join(HERE, "sim_soak.sh")], check=True, stdout=subprocess.DEVNULL)
-        self.rx, self.tx, self.brkf = (os.path.join(workdir, n) for n in ("host_to_board.bin", "board_to_host.hex", "brk"))
+        self.harness, self.nsent = harness, 0
+        subprocess.run([os.path.join(HERE, "sim_soak.sh")], check=True, stdout=subprocess.DEVNULL,
+                       env={**os.environ, "HARNESS": "1" if harness else "0"})
+        self.rx, self.tx, self.brkf, self.ctlf, self.idlef = (os.path.join(workdir, n) for n in
+                                                              ("host_to_board.bin", "board_to_host.hex", "brk", "ctl", "idle"))
         open(self.rx, "wb").close()
         open(self.tx, "w").close()
+        open(self.idlef, "w").close()
         open(self.brkf, "w").write("0")
+        open(self.ctlf, "w").write("%04x 00\n" % sw)
         self.out = open(self.rx, "ab", buffering=0)
         self.txf = open(self.tx, "r")
         self.buf = b""
-        self.proc = subprocess.Popen(["vvp", "-n", lib("build", "soak", "tb_soak.vvp"), f"+rx={self.rx}", f"+tx={self.tx}",
-                                      f"+brk={self.brkf}", f"+maxcycles={maxcycles}"],
+        self.proc = subprocess.Popen(["vvp", "-n", lib("build", "soak", "tb_soak_h.vvp" if harness else "tb_soak.vvp"),
+                                      f"+rx={self.rx}", f"+tx={self.tx}", f"+brk={self.brkf}", f"+maxcycles={maxcycles}"]
+                                     + ([f"+ctl={self.ctlf}", f"+idle={self.idlef}"] if harness else []),
                                      stdout=open(os.environ["SOAK_VVP_LOG"], "w") if os.environ.get("SOAK_VVP_LOG") else subprocess.DEVNULL,
                                      stderr=subprocess.STDOUT)
 
     def write(self, data):
         self.out.write(data)
+        self.nsent += len(data)
+
+    def idle(self):
+        """Harness builds: ask the testbench to leave the RX line quiet for its idle gap before the next byte (no gap for the board's 2 ms: the
+        simulation's harness is built with a shorter one, doc/test_harness.md, permitted differences)."""
+        if self.harness:
+            with open(self.idlef, "a") as f:
+                f.write(f"{self.nsent} 80\n")
+
+    def set_physical(self, sw, btn=0):
+        """The physical switches and buttons of the simulated board (the board has hands)."""
+        with open(self.ctlf, "w") as f:
+            f.write("%04x %02x\n" % (sw, btn))
 
     def read(self, n, timeout):
         end = time.time() + timeout
@@ -169,6 +195,8 @@ class Board:
     def __init__(self, port, timeout, sim):
         self.port, self.timeout, self.sim = port, timeout, sim
         self.baud = 115200
+        self.harness = None        # a harness.Harness: with soft_reset set, reset() uses it instead of the BREAK
+        self.soft_reset = False
 
     def read_frame(self, timeout):
         end = time.time() + timeout
@@ -222,7 +250,10 @@ class Board:
 
     def reset(self):
         """A serial BREAK resets the SoC (no JTAG): back to the bitstream's baud rate, wait for the ROM."""
-        self.port.brk()
+        if self.harness is not None and self.soft_reset:
+            self.harness.soft_reset()                    # the harness resets the SoC (REQ-TH-6), no 21 ms BREAK
+        else:
+            self.port.brk()
         self.baud = 115200
         self.port.set_baud(115200)
         time.sleep(0.2)
@@ -431,6 +462,11 @@ def main():
     ap.add_argument("--board-irq", action="store_true", help="--sim: draw the interrupt settings as the board run does (the sim default uses slower interrupts)")
     ap.add_argument("--kem", type=int, default=0, metavar="REPS", help="instead of random programs: the ML-KEM-512 known-answer "
                     "stress program (REPS repetitions per run) under interrupts; --count runs, interrupt seeds from --seed0 up")
+    ap.add_argument("--switches", help="harness builds: override switches before the run, e.g. 'SW14=1' or a hex word (doc/test_harness.md); "
+                    "with --soft-reset the ROM sees them at its reset")
+    ap.add_argument("--soft-reset", action="store_true", help="harness builds: reset the SoC through the harness (REQ-TH-6) instead of a serial BREAK, "
+                    "at the start and after a hang")
+    ap.add_argument("--harness-poll", action="store_true", help="harness builds: read the harness' counters between programs and report them (REQ-TH-10)")
     a = ap.parse_args()
     work = a.work or lib("build", "soak", "work_sim" if a.sim else "work")
     os.makedirs(work, exist_ok=True)
@@ -441,8 +477,24 @@ def main():
         a.baud = 0
     subprocess.run([lib("board", "soak", "build_rom.sh")], check=True, stdout=subprocess.DEVNULL)
 
-    port = Sim(os.path.join(work, "sim"), 4_000_000_000) if a.sim else Serial(a.port, 115200)
+    use_h = bool(a.switches or a.soft_reset or a.harness_poll)
+    port = Sim(os.path.join(work, "sim"), 4_000_000_000, harness=use_h, sw=0x0000 if a.switches else 0x4000) if a.sim else Serial(a.port, 115200)
+    import atexit
+    atexit.register(port.close)               # the simulation's vvp must not outlive an early exit
     board = Board(port, 30 if not a.sim else 900, a.sim)
+    hx = None
+    if use_h:
+        import harness
+        hx = harness.Harness(port, board)
+        if not hx.present():
+            sys.exit("--switches/--soft-reset/--harness-poll need a bitstream built with HARNESS_EN=1 (the harness does not answer)")
+        board.harness, board.soft_reset = hx, a.soft_reset
+        if a.switches:
+            hx.set_from_text(a.switches)
+            print(f"harness: switches {a.switches} " + ("(SW15 is up: LOCAL control, the override is stored but not applied)" if hx.is_local() else "applied"))
+        if a.soft_reset:
+            hx.soft_reset()
+            print("harness: SoC soft-reset")
     if not board.wait_hello(60 if not a.sim else 900):
         sys.exit("no HELLO from the board: is the soak bitstream loaded, SW14 up, and the board reset (CPU_RESET)?")
     h = board.hello()
@@ -526,6 +578,9 @@ def main():
                             "hang_pc": res["hang_pc"]})
                 if status == "mismatch":
                     rec["diff"] = diff_words(b["expected"], res["sig"])
+            if hx is not None and a.harness_poll:
+                c = hx.counters()
+                rec["harness"] = c
             rec["host_s"] = round(time.time() - t0, 3)
             logf.write(json.dumps(rec) + "\n")
             stats.add(res, status, rec["config"])
@@ -559,6 +614,11 @@ def main():
         print("interrupted")
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+        if hx is not None and a.harness_poll:
+            try:
+                print(f"harness counters: {hx.counters()}  (triggers on the loader's frames and bad-CRC drops are the measured false-trigger count)")
+            except Exception as e:
+                print(f"harness counters unavailable: {e!r}")
         print(stats.line())
         print(stats.coverage())
         port.close()

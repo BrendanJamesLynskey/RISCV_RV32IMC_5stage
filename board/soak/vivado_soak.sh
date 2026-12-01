@@ -7,5 +7,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 "$HERE/build_rom.sh"
 cd "$ROOT"
-vivado -mode batch -source scripts/vivado_board.tcl -tclargs build/soak/image.hex build/soak \
-  "RESET_PC=32'h80000000" SOAK_BREAK_RESET=1
+# HARNESS=1: the test harness built in (HARNESS_EN=1, doc/test_harness.md), written to build/soak_h/
+if [ "${HARNESS:-0}" = 1 ]; then OUT=build/soak_h; HG="HARNESS_EN=1"; else OUT=build/soak; HG=""; fi
+vivado -mode batch -source scripts/vivado_board.tcl -tclargs build/soak/image.hex "$OUT" \
+  "RESET_PC=32'h80000000" SOAK_BREAK_RESET=1 $HG

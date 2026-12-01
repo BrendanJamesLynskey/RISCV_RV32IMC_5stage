@@ -312,9 +312,10 @@
         <tr><th scope="row">STFT through the harness, 3000 Hz commanded</th><td>peaks 2999 to 3002 Hz, plain and Xbrvdsp; the chirp sweeps 197 to 7972 Hz</td></tr>
         <tr><th scope="row">Reply on the STFT stream, 1000 reads</th><td>28.8 % of replies lost at 115200 and 3.4 % at 1 Mbaud, because a stream frame started inside the reply; every request was executed; with retries 1000 of 1000 were answered within 3 attempts</td></tr>
         <tr><th scope="row">Hold</th><td>with the SoC held in reset the harness answers and an override write applies</td></tr>
+        <tr><th scope="row">Hung CPU</th><td>with a program spinning with interrupts off, the harness answers, applies an override, holds the SoC and brings the loader back with a soft reset</td></tr>
       </tbody>
     </table></div>
-    <p>Two defects came out of the board runs. The STFT test left the physical SW2 up (fixed by taking every input). The client talked at 115200 on the STFT build, where the 1 Mbaud stream takes the wire for 1.43 ms of every 3.28 ms and a long reply is often overlapped; it now talks at the stream's rate and retries. The logs are in <code>doc/board_evidence/2026-12-01/</code>. Still to do: the three Vivado builds with and without the harness (LUTs, flip-flops, timing: REQ-TH-14), the LOCAL case with SW15 up on the board, and a hung CPU on the board. The badge stays until then. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
+    <p>Two defects came out of the board runs. The STFT test left the physical SW2 up (fixed by taking every input). The client talked at 115200 on the STFT build, where the 1 Mbaud stream takes the wire for 1.43 ms of every 3.28 ms and a long reply is often overlapped; it now talks at the stream's rate and retries. The logs are in <code>doc/board_evidence/2026-12-01/</code>. Still to do: the three Vivado builds with and without the harness (LUTs, flip-flops, timing: REQ-TH-14) and the LOCAL case with SW15 up on the board. The badge stays until then. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
   </details>
 </div></section>
 

@@ -1,0 +1,9 @@
+# Hung CPU on the board, 1 Dec 2026: soak_harness.bit (commit 0ff53e9, HARNESS_EN=1), loader at 115200; program = csrci mstatus,8 ; j . (interrupts off, spin)
+run(): no RESULT within 3 s ( Timeout  )
+snapshot 1: cycle 2090708353 in_reset False
+snapshot 2: cycle 2157666683 in_reset False
+hung CPU: ID read OK
+hung CPU: effective inputs with override 0x4005: 0x04005
+HOLD: in_reset True
+soft reset recovers the hung CPU: loader HELLO
+RESULT PASS

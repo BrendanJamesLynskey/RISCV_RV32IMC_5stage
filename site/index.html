@@ -41,6 +41,7 @@
     <figcaption>BRV32P on a Nexys A7-100T (AMD Artix-7 XC7A100T), photographed on 30 Nov 2026. The secure-boot ROM has verified the application and started it (the two green RGB LEDs). Switch 15 puts the core's name, BRV32P, on the display; it reads <code>brU32P</code> because a seven-segment digit cannot draw a capital B, R or V.</figcaption>
   </figure>
   <p><span class="badge">MEASURED ON THE BOARD</span> At 50 MHz on this board (30 Nov 2026): the bring-up benchmarks and ML-KEM-512 KeyGen, Encaps and Decaps take exactly the cycles the simulation of the same build predicts, and secure boot refuses an image with one byte changed. Details in <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_bringup.md">doc/board_bringup.md</a> and <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/kem_demo.md">doc/kem_demo.md</a>.</p>
+  <p><span class="badge">MEASURED ON THE BOARD</span> Also on 30 Nov to 1 Dec 2026: 386,425 random programs run on the board overnight and checked against Spike, which found one core bug (<a href="#bug-4">bug 4</a>), and a live spectrogram on the VGA output (<a href="#extensions-live-spectrogram-plain-against-xbrvdsp">STFT demo</a>). Details in <a href="#checked-board-soak">the board soak</a>.</p>
   <p><span class="badge">IN PROGRESS</span> CoreMark on the board; a faster clock (the two-stage fetch is merged and did not move it; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core.</p>
 </div></section>
 
@@ -71,7 +72,7 @@
 
 <section id="bugs"><div class="wrap">
   <h2>Bugs the verification found</h2>
-  <p class="lead">Three real bugs in this core, each found by a method the older checks could not match, each with the evidence that it is gone. The first two are still animations of the real RTL: the same program, run on the core as it was before the fix and as it is now.</p>
+  <p class="lead">Four real bugs in this core, each found by a method the older checks could not match, each with the evidence that it is gone. The first two are still animations of the real RTL: the same program, run on the core as it was before the fix and as it is now. The fourth was found on the board.</p>
   <div class="bugs">
   <details class="dr" id="bug-1" open><summary>1. A CSR write right before <code>mret</code> was lost</summary>
   <article class="bug">
@@ -100,9 +101,25 @@
     <div id="bug-axi"></div>
     <details><summary>What the figure shows</summary><p>One write through the real <code>axi_interconnect.v</code> into a plain slave that is always ready on AW and W (<code>site/bugs/tb_axi_write.v</code>, Icarus Verilog). The upper panel is the fabric before commit cb56933; the slave accepts the one write six times. The lower panel is the fabric now: once. The withdrawn read address is the other half of the same fix and is described in the <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/verification/01-formal.md">V1 write-up</a>; it is not drawn here. Regenerate with <code>site/bugs.py axi</code>.</p></details>
   </article></details>
+  <details class="dr" id="bug-4"><summary>4. A stale branch prediction lost a divide (found on the board)</summary>
+  <article class="bug">
+    <dl><dt>Found by</dt><dd>The board soak: random programs run one after another on the board, each checked against Spike (<a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_soak.md" title="source: doc/board_soak.md">17 of the first 120 seeds</a> mismatched, the same set on a second run after a fresh load; 49 of the first 443 programs).</dd>
+        <dt>Symptom</dt><dd>One byte of a program's result wrong, with no interrupt: a <code>div</code> never wrote its register, so the following store wrote the old value. Seed 78 passed alone and after seed 77, and failed only after seeds 76 and 77 had run first.</dd>
+        <dt>Cause</dt><dd>The branch predictor is not cleared between programs. A taken-branch entry left by an earlier program sat at the address of a <code>div</code> in a later one. The core counts a taken prediction on a non-branch as a mispredict and flushes, and that flush also cleared the execute stage on the first cycle of the divide, while the divider was still holding the instruction there. The divide never reached MEM and never retired.</dd>
+        <dt>Why the others missed it</dt><dd>Simulation, Spike lockstep and the single-program replay all start with an empty predictor. Only a run of many programs on one board leaves the predictor trained by an earlier program, which is the part of the machine state a single-program test never has.</dd>
+        <dt>Fix and test</dt><dd>The mispredict of a non-branch is not taken while the divider is busy; it fires on the cycle the divide leaves EX (commit 0e0b32c, <code>rtl/core/brv32p_core.v</code>). The directed test <code>tests/directed/btb_alias_div.S</code> trains a taken branch at one address, overwrites it with <code>div</code>, <code>divu</code>, <code>rem</code> and <code>remu</code> in turn, and fails on the core before the fix. All 49 former failures, re-run on the board with the fixed core, match Spike.</dd></dl>
+    <svg viewBox="0 0 640 150" role="img" aria-label="Three runs on the board. Seed 78 alone: pass. Seeds 77 then 78: pass. Seeds 76, 77 then 78: seed 78 fails, because the predictor now holds a taken entry at the address of its divide." class="nchart">
+      <g font-size="12" fill="var(--fg)">
+        <text x="4" y="22" fill="var(--mut)">run</text><text x="150" y="22" fill="var(--mut)">programs, in order</text><text x="520" y="22" fill="var(--mut)">seed 78</text>
+        <text x="4" y="58">1</text><rect x="150" y="40" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--c-ok)" stroke-width="2"/><text x="205" y="58" text-anchor="middle">78</text><text x="520" y="58">pass</text>
+        <text x="4" y="94">2</text><rect x="150" y="76" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/><text x="205" y="94" text-anchor="middle">77</text><rect x="270" y="76" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--c-ok)" stroke-width="2"/><text x="325" y="94" text-anchor="middle">78</text><text x="520" y="94">pass</text>
+        <text x="4" y="130">3</text><rect x="150" y="112" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/><text x="205" y="130" text-anchor="middle">76</text><rect x="270" y="112" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/><text x="325" y="130" text-anchor="middle">77</text><rect x="390" y="112" width="110" height="26" rx="4" fill="var(--bg2)" stroke="var(--c-warn)" stroke-width="3" stroke-dasharray="6 3"/><text x="445" y="130" text-anchor="middle">78</text><text x="520" y="130" fill="var(--c-warn)" font-weight="700">fail: divide lost</text>
+      </g></svg>
+    <details><summary>What the figure shows</summary><p>Three runs on the board with the unfixed core, drawn from the symptom described above: the outcome of seed 78 depends on what ran before it. The first 120 seeds are board runs (the doc's first-run figure); the 443-program figure is the same programs run again. The failure was reproduced in Icarus only with the board's program sizes and interrupt settings (about 25 minutes), and with the fix seeds 76, 77 and 78 in one simulation all match. Details: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_soak.md">doc/board_soak.md, Found by the board soak</a>.</p></details>
+  </article></details>
   </div>
   <p class="lead">Two more, found later by the unit benches and not animated: the core expanded 1,633 reserved compressed encodings instead of raising illegal instruction, and <code>mstatus.MPP</code> read 0 where a machine-mode-only hart must read <code>0b11</code>. Spike lockstep had never executed a reserved encoding, and no test read <code>MPP</code>. Both are fixed, with <code>tests/rvc_reserved/run_rvc_reserved.sh</code>, <code>tests/directed/rvc_reserved.S</code> and <code>tests/directed/mstatus_mpp.S</code> failing on the old core, and every Spike run now uses <code>--priv=m</code> (<a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md">README, Bugs found and fixed</a>).</p>
-  <p class="src">Sources: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md">README, found by formal verification and by random streams</a>; the fixes are commits cb56933 and 578da57. Each fix keeps a failing test: <code>tests/directed/csrw_mret.S</code> fails on the old core, and the formal checks fail on the old RTL.</p>
+  <p class="src">Sources: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md">README, found by formal verification and by random streams</a>; the fixes are commits cb56933, 578da57 and 0e0b32c. Each fix keeps a failing test: <code>tests/directed/csrw_mret.S</code> and <code>tests/directed/btb_alias_div.S</code> fail on the old core, and the formal checks fail on the old RTL.</p>
 </div></section>
 
 <section id="cycles"><div class="wrap">
@@ -186,6 +203,22 @@
   <details class="dr" id="extensions-the-plain-limits"><summary>The plain limits</summary>
     <p>Whole ML-KEM is only <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">1.19×</a> faster, because three quarters of its time is Keccak, which the arithmetic unit does not touch. A Keccak instruction is estimated at <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">2.4×</a>; that is an estimate, not a measurement. Operand isolation on the mod-q unit saved <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">3 mW</a> of dynamic power in code that does not use it: real but small. The energy figure rests on a simulated-activity flow in which only 7% of nets matched, so it is an estimate.</p>
   </details>
+  <details class="dr" id="extensions-live-spectrogram-plain-against-xbrvdsp"><summary>Live spectrogram on the VGA output: plain against Xbrvdsp</summary>
+    <p>A short-time Fourier transform of the board's microphone, computed by the core: 512 points, Hann window, hop 128, 39.06 kHz sample rate, a Q15 FFT, drawn as a scrolling spectrogram at 1280 by 720 and streamed over USB. A switch selects the plain RV32IMC kernel or the Xbrvdsp one while it runs. A constant-Q view (12 bins per octave) is the stretch goal, simulated only. Method and the full requirement list: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/stft_demo.md">doc/stft_demo.md</a>.</p>
+    <figure class="board-photo">
+      <img src="img/stft_capture_2026-11-30.png" width="1280" height="720" decoding="async" alt="A frame grab of the board's VGA output: a spectrogram with frequency from 0 to 8 kHz on the vertical axis and the last 1.7 seconds on the horizontal axis, mostly black because the room is quiet. The top three lines of text read: BRV32P real-time STFT, 512-point Hann, hop 128; peak 190 Hz; build plain; source mic; cycles per frame 169377, CPU 102 percent, 296 frames per second, latency 5.2 ms, dropped 85, clip 0.">
+      <figcaption>A frame grab of the board's VGA output through the capture chain, 30 Nov 2026, plain build, microphone in a quiet room (so the picture is dark). The readout on the screen is a board measurement: 169,377 cycles per frame, CPU 102%, 296 frames a second, 85 frames dropped.</figcaption>
+    </figure>
+    <div class="tw" tabindex="0" role="region" aria-label="STFT cycles per frame, scrolls sideways"><table>
+      <caption class="sr">STFT cycles per frame and share of the hop, plain against Xbrvdsp</caption>
+      <thead><tr><th scope="col">Build</th><th scope="col">Cycles per frame</th><th scope="col">Share of the 163,840-cycle hop</th><th scope="col">How measured</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Plain RV32IMC</th><td>169,377 (the frame grab above); <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/stft_demo.md" title="source: doc/stft_demo.md">168,306 on the first board run</a></td><td>102%</td><td>on the board, the on-screen readout (<code>mcycle</code> around the frame)</td></tr>
+        <tr><th scope="row">Plain RV32IMC</th><td>167,780</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/stft_demo.md" title="source: doc/stft_demo.md">102.4%</a></td><td>simulation, the whole firmware on the RTL core</td></tr>
+        <tr><th scope="row">Xbrvdsp</th><td>120,894</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/stft_demo.md" title="source: doc/stft_demo.md">73.8%</a></td><td>simulation, the same firmware and marks; not yet read on the board</td></tr>
+      </tbody></table></div>
+    <p>The plain build just misses real time: at 102% of the hop it falls behind and drops frames (the DROPPED count on the screen). With Xbrvdsp the same frame is 1.39 times faster in simulation and fits. The requirement was 60% or less for Xbrvdsp and the simulated figure is 73.8%, so that requirement is <b>not met</b>: the 512-point arrays no longer fit the 2 KB data cache that the 64-point benchmark enjoys. The other measured results: the Vivado build meets timing on both clocks (core and 74.25 MHz pixel) with 14,087 LUTs; every display byte of the core's output equals the integer model in simulation; and the picture first did not lock the capture dongle, a cause the document says was not established.</p>
+  </details>
   <p class="src">Sources: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md">crypto_extensions.md</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md">lattice_crypto.md</a>, <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/README.md#fpga-results">README</a>.</p>
 </div></section>
 
@@ -203,6 +236,15 @@
   <h3>The t-test, drawn</h3>
   <p>Welch's t between the fixed and the random class at every cycle of a window, and the largest |t| against the number of traces used. Pick a result. Everything here is <b>simulated</b> from a model of the RTL with placeholder noise; nothing is measured on the board yet.</p>
   <div id="leak-fig"></div>
+  <details class="dr" id="security-lattice-news"><summary>News, 30 Nov 2026: a theoretical attack on lattice-based encryption</summary>
+  <p>On 30 November 2026 NPR reported that Anthropic had found a theoretical attack on lattice-based encryption, the family ML-KEM belongs to. As reported:</p>
+  <ul>
+    <li>The paper is unpublished; three researchers who reviewed it confirmed the finding to NPR and called the attack completely impractical.</li>
+    <li>It needs a quantum computer far beyond anything buildable: the article puts it at more qubits than there are atoms in the observable Universe.</li>
+    <li>It does not affect RSA. The article adds that a relatively simple change to lattice-based methods would protect against it.</li>
+  </ul>
+  <p><b>What it means here:</b> nothing in this project changes. The work on this page is about implementing ML-KEM-512 as standardised (FIPS 203): correctness against the reference, cycles, constant time and power leakage. A change to the standard would change the arithmetic the extensions accelerate, not the method. This note will be updated when the paper is published. Source: <a href="https://www.npr.org/2026/11/30/nx-s1-6058206/anthropic-ai-lattice-advanced-encryption">NPR, 30 Nov 2026</a>.</p>
+  </details>
   <details class="dr" id="security-what-it-does-not-cover"><summary>What it does not cover</summary>
   <p>Keccak and the re-encryption are not masked yet, so the recovered message is recombined before the hashes: a first-order weak spot that a later step closes. Whether the masked code has a first-order leak on this pipeline is answered only in a model: it did in the toggle model as first written, it passes after the share separation, and <b>nothing is measured on a board</b>; glitches are not in the model. Higher orders, EM probing and fault injection are out of scope. The Xbrvdsp build of the masked Decaps is checked in CI, not yet reported here. Requirement <a href="#REQ-SEC-6">REQ-SEC-6</a> states the acceptance criteria.</p>
   </details>
@@ -224,7 +266,7 @@
       <li><b>Block benches with models:</b> the ALU, divider, decoder, compressed-instruction expander, hazard unit and CSR file, each against a Python model with Hypothesis stimulus and coverage bins; and a pyuvm environment around the data cache and the bus. <b>Mutation testing</b> checks that these benches can fail: <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/verification/03-cocotb-pyuvm.md" title="source: doc/verification/03-cocotb-pyuvm.md">104 of 108</a> seeded faults are caught.</li>
       <li><b>Second implementation:</b> one ELF on QEMU and on the RTL.</li>
       <li><b>Constant-time cycle tests</b> for the Zkt requirement (the check that is merged: AES and syndromes through one call, two inputs).</li>
-      <li><b>Board run:</b> pending. Nothing on this page is a board measurement.</li>
+      <li><b>Board run:</b> the bring-up benchmarks, ML-KEM, and the random-program soak (see <a href="#checked-board-soak">Board soak</a>) are board measurements and are labelled so; every other figure on this page is simulation or a tool result.</li>
     </ul>
   </details>
   <details class="dr" id="checked-layers-and-what-each-does-not-prove"><summary>Layers, and what each does not prove</summary>
@@ -254,7 +296,7 @@
       <li><b>Random streams</b><span>40 programs of mixed hazards, traps and CSR traffic, in lockstep with Spike</span></li>
       <li><b>Block benches, cache environment, mutants</b><span>each block against a model; the D-cache under load; the benches shown able to fail</span></li>
       <li><b>Formal proofs</b><span>the retire stream for every input to a depth; the bus fabric unbounded</span></li>
-      <li class="todo"><b>Board run</b><span>cycle counts equal to simulation: in progress</span></li>
+      <li class="todo"><b>Board run</b><span>cycle counts equal to simulation, and random programs against Spike: measured; CoreMark: in progress</span></li>
     </ol>
   </details>
   <details class="dr" id="checked-forwarding-coverage-in-the-isa-suite-s-traces"><summary>Forwarding coverage in the ISA suite's traces</summary>
@@ -289,9 +331,24 @@
   <details class="dr" id="checked-board-side-work-simulation-and-tool-results-only"><summary>Board-side work, simulation and tool results only</summary>
     <p>The performance counters equal a replay of the pipeline trace <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/performance_counters.md" title="source: doc/performance_counters.md">cycle for cycle</a> at every marker, on two programs (<a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/performance_counters.md">doc/performance_counters.md</a>). The board build's tool power estimate is <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_bringup.md" title="source: doc/board_bringup.md">0.287 W</a> against the 2.0 W limit, a Vivado estimate at 40 C and not a measurement. The full build with the video dashboard meets timing on both clocks (core WNS +0.572 ns at 50 MHz, pixel WNS +1.332 ns at 74.25 MHz) at a 0.411 W estimate; a first attempt had failed on a wrongly named clock constraint, not on the logic (<a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_bringup.md">doc/board_bringup.md</a>). The audio and secure-boot demonstrations were run in simulation only.</p>
   </details>
+  <details class="dr" id="checked-board-soak"><summary>Board soak: random programs on the board, checked against Spike <span class="badge">MEASURED ON THE BOARD</span></summary>
+    <p>A loader in the boot ROM takes one program at a time over the UART, runs it on the real core on the Nexys A7, and returns a signature of the registers and memory it touched. The host runs the same program in Spike and compares. Programs come from eight generator configurations (mixed, ALU, memory, branch, divide-heavy, compressed-heavy, CSR and traps, and the A extension). Random timer interrupts hit the programs while they run; they are invisible to the architecture, so the signature must still equal Spike's, which takes none. No bitstream is rebuilt between programs. Method and limits: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_soak.md">doc/board_soak.md</a>.</p>
+    <div class="tw" tabindex="0" role="region" aria-label="Board soak results, scrolls sideways"><table>
+      <caption class="sr">Board soak results, measured on the Nexys A7 board</caption>
+      <thead><tr><th scope="col">Run</th><th scope="col">Programs</th><th scope="col">Core mismatches with Spike</th><th scope="col">Cause</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">First runs, core before the fix</th><td>first 120 seeds (<a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_soak.md" title="source: doc/board_soak.md">17 of the first 120 seeds</a> mismatched)</td><td>17, the same 17 twice; 49 of 443 in the larger set</td><td>a stale branch prediction lost a divide (<a href="#bug-4">bug 4</a>)</td></tr>
+        <tr><th scope="row">The same 443 programs, core fixed</th><td>443</td><td>0</td><td>all 49 former failures match</td></tr>
+        <tr><th scope="row">Overnight, 30 Nov to 1 Dec 2026, core fixed</th><td>386,425 to 08:16 (about 19.4 billion instructions, about 17.5 million interrupts; about 52,000 programs an hour)</td><td>0 in the seven non-A configurations</td><td>none</td></tr>
+        <tr><th scope="row">Overnight, A-extension configuration</th><td>included above</td><td>0 (12 mismatches, all in Spike's reference behaviour)</td><td>a reference-model artefact, below</td></tr>
+      </tbody></table></div>
+    <p class="src">All figures are in doc/board_soak.md ("Results on the board"). The overnight ones are the soak host's run summary at 08:16 on 1 Dec (programs, instructions and interrupts counted on the board); the run's log itself is not committed. Every figure here is a board run.</p>
+    <h3>A verification lesson: the reference was wrong, not the core</h3>
+    <p>The 12 mismatches in the A-extension configuration all had the same shape. Spike drops a single hart's load reservation every 5,000 instructions (its interleave quantum), so a store-conditional straight after a load-reserved that falls on a quantum boundary fails in Spike and succeeds on the core. Both outcomes are legal under the architecture. For the first 11 the core's signature equals that of a Spike patched to keep the reservation; the 12th has the same pattern in Spike's trace (load-reserved at commit 25,000, store-conditional at 25,002). <span class="badge">FIX IN REVIEW</span> The patched Spike and a classifier that tells this case from a real mismatch are in <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/68">pull request #68</a>, not yet merged. The lesson: a mismatch is a question about which side is wrong, and the answer needs the instruction trace, not the verdict.</p>
+  </details>
   <details class="dr" id="checked-what-is-not-covered"><summary>What is not covered</summary>
     <ul>
-      <li>Anything on the board: counts equal to simulation, power measured, audio heard. <span class="badge">IN PROGRESS</span></li>
+      <li>On the board: CoreMark, power measured, audio heard. <span class="badge">IN PROGRESS</span></li>
       <li>The GPIO interrupt and nested interrupts (<code>REQ-INT-4</code>).</li>
       <li>The I-cache has no proof; the D-cache proof tracks one word to a bounded depth; multiply and divide are stand-ins in the formal run; the full-depth formal run was not made.</li>
       <li>Timing and interrupts that Spike does not model; Linux on the RTL, which needs an MMU the core does not have.</li>
@@ -328,7 +385,7 @@ mmu		: sv32</pre></li>
   <p>The thread through this project: <b>the human work is specification and verification.</b></p>
   <p><b>Specification, by the owner:</b> deciding the requirements and their acceptance criteria (above), the architecture, the custom instructions, and how a result will be called a win or a tie before it is measured.</p>
   <p><b>Implementation, by AI coding agents under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>
-  <p><b>Verification and evaluation, chosen and judged by the owner, independent of who wrote the code:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, riscv-formal and bus proofs check the design, and three real bugs were found that way and are shown above. The owner chose the checks, read the results and decided what counted. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
+  <p><b>Verification and evaluation, chosen and judged by the owner, independent of who wrote the code:</b> every instruction is compared with Spike in CI, results are measured in simulation and in Vivado, riscv-formal and bus proofs check the design, and four real bugs were found that way and are shown above. The owner chose the checks, read the results and decided what counted. A change is kept only when a measurement says it helps; two of the Fmax changes above were not.</p>
   <p>The requirements themselves were reconstructed after the build (see <a href="#spec">Specification</a>), so they describe the core as it is; they did not steer the first design.</p>
 </div></section>
 

@@ -33,7 +33,7 @@ Fixed by the existing hardware: the core clock is 50 MHz; the microphone clock i
 | R16 | **Mutants that must fail:** bit-reversal off; window missing; Q15 overflow (no halving; and the saturating gain without its saturation) | `MUT=... run_stft.sh` exits non-zero |
 
 **Not claimed.** The microphone's own accuracy (an ADMP421 has its own response and noise); the speaker-to-mic acoustic
-path; any number measured on the board (none yet); that the plain build is "too slow" (it is only so if the measured
+path; any number measured on the board beyond those in the board results below; that the plain build is "too slow" (it is only so if the measured
 load says so); a real-input FFT optimisation (the imaginary part is zero, so a 256-point complex FFT could do the work:
 both builds forgo this, and the ratio between them does not depend on it); sub-1 dB accuracy on bins within 54 dB of the
 floor, where the quantisation of a Q15 FFT dominates; CQT bins below 110 Hz; HDMI (the Nexys A7 has no HDMI output: see
@@ -263,7 +263,17 @@ marks differ between inputs too).
 | 169,377 cycles per frame, CPU 102 %, 296 frames a second, 85 frames dropped | the second bitstream (30 Nov, 20:29), plain build, microphone in a quiet room | the on-screen readout of one VGA frame grab, which the firmware draws from its `mcycle` around the frame | `site/img/stft_capture_2026-11-30.png` (the picture itself); read by eye from the picture, not by a program |
 
 The simulated plain frame is 167,780 cycles (above): the board's two readings are 0.3 % and 0.9 % higher, the same order as
-the frame-to-frame change. The Xbrvdsp build and the CQT view have not been read on the board.
+the frame-to-frame change. The CQT view has not been read on the board; the Xbrvdsp build was read on 1 Dec (next).
+
+**Board results, 1 Dec 2026, Xbrvdsp build.** Bitstream built from branch `stft-labels` commit 4135e48 (main plus one firmware change: the LOUD and QUIET labels moved right of the colour bar, `board/sw/stft.c`; the bitstream hash was not recorded). One frame grab each through the VGA capture chain, the readout read by eye from the picture (the firmware draws it from `mcycle` around the frame). Files: `doc/board_evidence/2026-12-01/`.
+
+| Source (switches) | Cycles per frame, board | CPU | Frames a second | Latency | Dropped |
+|---|---|---|---|---|---|
+| Microphone (SW0 up) | 121,475 | 74 % | 305 | 2.4 ms | 0 |
+| Tone 251 Hz (SW0, SW1 up) | 123,543 | 74 % | not read | not read | 0 |
+| Chirp (SW0, SW1, SW2 up) | 122,699 | 75 % | 305 | 2.4 ms | 0 |
+
+The simulated Xbrvdsp frame is 120,894 cycles (73.8 %). On the board the Xbrvdsp build keeps real time with no dropped frame, where the plain build (102 % on the board) falls behind and drops frames. The frame cost varies with the input by up to about 1.7 % (121,475 to 123,543); the cause is not isolated. **R5 is still not met**: the board shows 74 to 75 % against the 60 % required. The chirp sweeps about 2 to 6 kHz across the 1.7 s window (the grab's peak readout is 5,873 Hz at bin 77); it is the headline picture on the site. R4 (no dropped frames) holds in these three frames, which is not an indefinite run; R3's latency of 2.4 ms is read in two of them.
 
 ### The VGA problem
 

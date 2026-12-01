@@ -5,7 +5,7 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 
 ### Results at a glance
 
-- **A core of its own design, checked against an independent reference:** every retired instruction of the ISA tests is compared with Spike on every push, and the riscv-formal checks pass on the retire stream ([Verification status](#verification-status)).
+- **A core built from an original design, checked against an independent reference:** every retired instruction of the ISA tests is compared with Spike on every push, and the riscv-formal checks pass on the retire stream ([Verification status](#verification-status)).
 - **431,759 random programs run on the FPGA board, each checked against Spike, with no core mismatches.** The soak found a bug only a board run could expose; it is fixed, a directed test catches it, and the 49 former failures match ([doc/board_soak.md](doc/board_soak.md)).
 - **ML-KEM-512 on the board, with constant-time Decaps measured there:** KeyGen, Encaps and Decaps take the cycles the simulation predicts, and Decaps takes equal cycles for valid and tampered ciphertexts for six keys ([doc/kem_demo.md](doc/kem_demo.md), [doc/constant_time.md](doc/constant_time.md)).
 - **Secure boot on the board:** a genuine image boots, an image with one bit flipped is refused ([doc/secure_boot.md](doc/secure_boot.md)).

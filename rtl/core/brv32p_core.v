@@ -557,12 +557,15 @@ module brv32p_core #(
   // A mispredict is a wrong direction, or taken to the wrong place (the
   // target fetch followed, pred_target_ex, differs from the real one). A taken
   // prediction for an instruction that is not a branch or jump (a BTB alias,
-  // or a stale entry) is also a mispredict: fall through to pc+len.
+  // or a stale entry) is also a mispredict: fall through to pc+len. Not while
+  // the divider holds that instruction in EX: the flush would clear EX with the
+  // divide still in it (it never reaches MEM), so the redirect waits for the
+  // cycle the divide leaves (found by the board soak, doc/board_soak.md).
   assign branch_mispredict_ex = !mem_stall && valid_ex &&
     ((is_branch_or_jump &&
       ((actual_taken != pred_taken_ex) ||
        (actual_taken && (branch_target_computed != pred_target_ex)))) ||
-     (!is_branch_or_jump && pred_taken_ex));
+     (!is_branch_or_jump && pred_taken_ex && !muldiv_busy));
 
   assign branch_target_ex = actual_taken ? branch_target_computed :
                             (pc_ex + pc_inc_ex);

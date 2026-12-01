@@ -89,6 +89,33 @@ module tb_soak;
     $display("pc %h", dut.u_soc.u_core.pc_wb); npc = npc + 1; end
   always @(dut.u_soc.gpio_out) $display("[tb] t=%0t gpio_out=%h", $time, dut.u_soc.gpio_out);
 `endif
+`ifdef TRACE
+  // +TRACE: divides finished and bus writes to one word (-DTRACE_ADDR=<word address>), with the cycle count
+  integer cyc = 0;
+  always @(posedge dut.u_soc.clk) begin
+    cyc <= cyc + 1;
+    if (dut.u_soc.u_core.u_muldiv.div_done)
+      $display("T %0d div a=%h b=%h res=%h op=%0d", cyc, dut.u_soc.u_core.u_muldiv.dividend, dut.u_soc.u_core.u_muldiv.divisor_reg,
+               dut.u_soc.u_core.u_muldiv.div_result, dut.u_soc.u_core.u_muldiv.div_rem);
+    if (dut.u_soc.u_dcache.mem_wr && dut.u_soc.u_dcache.mem_wr_done && dut.u_soc.u_dcache.mem_addr[31:2] == (`TRACE_ADDR >> 2))
+      $display("T %0d wr addr=%h data=%h strb=%b", cyc, dut.u_soc.u_dcache.mem_addr, dut.u_soc.u_dcache.mem_wdata, dut.u_soc.u_dcache.mem_wstrb);
+`ifdef TRACE_LO
+    // retire trace and the divider's control in a window of cycles (-DTRACE_LO=<cycle> -DTRACE_HI=<cycle>)
+    if (cyc >= `TRACE_LO && cyc < `TRACE_HI) begin
+      if (dut.u_soc.u_core.valid_wb)
+        $display("R %0d pc=%h insn=%h rd=%0d we=%b wd=%h", cyc, dut.u_soc.u_core.pc_wb, dut.u_soc.u_core.raw_wb,
+                 dut.u_soc.u_core.rd_addr_wb, dut.u_soc.u_core.wb_wr_en, dut.u_soc.u_core.wb_rd_data);
+      if (dut.u_soc.u_core.u_muldiv.div_active || dut.u_soc.u_core.u_muldiv.start)
+        $display("D %0d start=%b op=%0d a=%h b=%h act=%b cnt=%0d hold=%b kill=%b busy=%b valid=%b res=%h pc_ex=%h", cyc,
+                 dut.u_soc.u_core.u_muldiv.start, dut.u_soc.u_core.u_muldiv.op, dut.u_soc.u_core.u_muldiv.a, dut.u_soc.u_core.u_muldiv.b,
+                 dut.u_soc.u_core.u_muldiv.div_active, dut.u_soc.u_core.u_muldiv.div_count, dut.u_soc.u_core.u_muldiv.hold,
+                 dut.u_soc.u_core.u_muldiv.kill, dut.u_soc.u_core.u_muldiv.busy, dut.u_soc.u_core.u_muldiv.valid,
+                 dut.u_soc.u_core.u_muldiv.result, dut.u_soc.u_core.pc_ex);
+    end
+    if (cyc == `TRACE_HI) $fflush;
+`endif
+  end
+`endif
   integer maxcyc;
   initial begin
     if (!$value$plusargs("maxcycles=%d", maxcyc)) maxcyc = 400000000;

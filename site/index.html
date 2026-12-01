@@ -236,6 +236,15 @@
   <h3>The t-test, drawn</h3>
   <p>Welch's t between the fixed and the random class at every cycle of a window, and the largest |t| against the number of traces used. Pick a result. Everything here is <b>simulated</b> from a model of the RTL with placeholder noise; nothing is measured on the board yet.</p>
   <div id="leak-fig"></div>
+  <details class="dr" id="security-lattice-news"><summary>News, 30 Nov 2026: a theoretical attack on lattice-based encryption</summary>
+  <p>On 30 November 2026 NPR reported that Anthropic had found a theoretical attack on lattice-based encryption, the family ML-KEM belongs to. As reported:</p>
+  <ul>
+    <li>The paper is unpublished; three researchers who reviewed it confirmed the finding to NPR and called the attack completely impractical.</li>
+    <li>It needs a quantum computer far beyond anything buildable: the article puts it at more qubits than there are atoms in the observable Universe.</li>
+    <li>It does not affect RSA. The article adds that a relatively simple change to lattice-based methods would protect against it.</li>
+  </ul>
+  <p><b>What it means here:</b> nothing in this project changes. The work on this page is about implementing ML-KEM-512 as standardised (FIPS 203): correctness against the reference, cycles, constant time and power leakage. A change to the standard would change the arithmetic the extensions accelerate, not the method. This note will be updated when the paper is published. Source: <a href="https://www.npr.org/2026/11/30/nx-s1-6058206/anthropic-ai-lattice-advanced-encryption">NPR, 30 Nov 2026</a>.</p>
+  </details>
   <details class="dr" id="security-what-it-does-not-cover"><summary>What it does not cover</summary>
   <p>Keccak and the re-encryption are not masked yet, so the recovered message is recombined before the hashes: a first-order weak spot that a later step closes. Whether the masked code has a first-order leak on this pipeline is answered only in a model: it did in the toggle model as first written, it passes after the share separation, and <b>nothing is measured on a board</b>; glitches are not in the model. Higher orders, EM probing and fault injection are out of scope. The Xbrvdsp build of the masked Decaps is checked in CI, not yet reported here. Requirement <a href="#REQ-SEC-6">REQ-SEC-6</a> states the acceptance criteria.</p>
   </details>

@@ -29,10 +29,14 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "fpga", "kem"))
 import gen_soak  # noqa: E402
+import sc_quantum  # noqa: E402
 import host as kem  # noqa: E402  (the KEM demo's framing: crc16, frame, SYNC, Timeout)
 
 CROSS = os.environ.get("CROSS", "riscv64-unknown-elf-")
-SPIKE = os.environ.get("SPIKE") or os.path.expanduser("~/.local/opt/spike/bin/spike")
+# Spike: SPIKE overrides; else the patched build (tools/spike_patches: a single hart keeps its LR reservation across the
+# 5000-instruction quantum, so an SC right after such an LR is deterministic), else the stock one
+_SPIKE_PATCHED = os.path.expanduser("~/.local/opt/spike-soak/bin/spike")
+SPIKE = os.environ.get("SPIKE") or (_SPIKE_PATCHED if os.path.exists(_SPIKE_PATCHED) else os.path.expanduser("~/.local/opt/spike/bin/spike"))
 # the core's ISA string, as tests/random/run_random.sh (AMO=1 adds the A extension, which the "amo" configuration needs)
 MARCH = "rv32imac_zicsr_zifencei" if gen_soak.HAS_AMO else "rv32imc_zicsr_zifencei"
 PROG_BASE = 0x80004000
@@ -338,7 +342,7 @@ def irq_params(seed, fraction, sim):
 
 class Stats:
     def __init__(self):
-        self.programs = self.passed = self.failed = self.hangs = self.errors = 0
+        self.programs = self.passed = self.failed = self.hangs = self.errors = self.refs = 0
         self.instret = self.cycles = self.interrupts = 0
         self.hpm = {k: 0 for k in HPM_NAMES}
         self.configs = {}
@@ -350,6 +354,9 @@ class Stats:
         c[0] += 1
         if status == "match":
             self.passed += 1
+        elif status == "ref_sc_quantum":      # Spike artefact, not a core mismatch
+            self.refs += 1
+            c[1] += 1
         elif status == "hang":
             self.hangs += 1
             c[1] += 1
@@ -369,7 +376,7 @@ class Stats:
     def line(self):
         el = max(1e-9, time.time() - self.t0)
         return (f"[soak {time.strftime('%H:%M:%S')}] programs {self.programs}  match {self.passed}  mismatch {self.failed}  "
-                f"hang {self.hangs}  error {self.errors}  | instructions {self.instret:,}  cycles {self.cycles:,}  "
+                f"ref_sc_quantum {self.refs}  hang {self.hangs}  error {self.errors}  | instructions {self.instret:,}  cycles {self.cycles:,}  "
                 f"interrupts {self.interrupts:,}  | {self.programs / el * 3600:.0f} programs/h")
 
     def coverage(self):
@@ -506,6 +513,12 @@ def main():
             except (kem.Timeout, ValueError, BoardError) as e:
                 status = "hang"
                 rec["error"] = f"no result: {e!r}"
+            if status == "mismatch" and rec["config"] == "amo" and not sc_quantum.is_patched(SPIKE):
+                # cheap: only for a mismatching AMO program, and only with the stock Spike
+                art, bnd, _ = sc_quantum.is_ref_artefact(SPIKE, os.path.join(outdir, "spike.elf"), MARCH)
+                if art:
+                    status = "ref_sc_quantum"
+                    rec["ref_sc_quantum"] = bnd
             rec["status"] = status
             if res:
                 rec.update({"actual_hash": f"{res['sig_hash']:08x}", "cycles": res["cycles"], "instret": res["instret"],

@@ -149,6 +149,26 @@ no earlier test reached, because it needs predictor state left by an earlier pro
 * **Why Spike, lockstep and the cold replay did not see it:** they start from an empty predictor. The soak sees what
   earlier programs left behind, which is the part of the machine state a single-program test never has.
 
+## Found by the board soak: Spike dropped a load reservation (a reference artefact, not a core bug)
+
+The overnight run's `amo` configuration (about 54,000 programs) had 12 signature mismatches, about 1 in 4,500. All of them
+were the reference model, not the core.
+
+* **Symptom.** An `sc.w` that follows its `lr.w` (same address) wrote `rd = 1` (failed) in Spike and `rd = 0` in the core.
+  Seed 264081: `lr.w a6,(s3)` is Spike commit 5000 and the `sc.w.aqrl a6,t2,(s3)` right after it is commit 5001.
+* **Cause.** `sim_t::step` in Spike calls `yield_load_reservation()` every `INTERLEAVE` (5000) instructions, even with a
+  single hart, so an LR at the end of a quantum loses its reservation. An SC may fail spuriously, so both outcomes are
+  legal; the core keeps the reservation (it has no reason to drop it), and a deterministic comparison needs the same
+  outcome on both sides.
+* **Evidence.** `board/soak/sc_quantum.py` over the Spike commit log of the first eleven failing programs found a failing SC
+  whose LR lies on the other side of a 5000-commit boundary in every one (1 to 4 per program; for example seed 264081 at
+  commits 5000/5001, seed 10377 at 40000/40002). With the patched Spike the expected signature hash equals the hash
+  the board returned in all eleven (see `tools/spike_patches/README.md`); the twelfth (seed 378537, found after that check) shows the same pattern (LR at commit 25,000, SC at 25,002).
+* **Fix.** `tools/spike_patches/0001-single-hart-keep-reservation.patch` skips the yield when there is one processor. The
+  CI applies it when it builds Spike; `soak.py`, `replay.py` and `tests/random/run_random.sh` use
+  `~/.local/opt/spike-soak/bin/spike` when it exists. With the stock Spike, `soak.py` reports such a program as
+  `ref_sc_quantum` (kept apart from `mismatch`) after re-running Spike with a commit log for the mismatching AMO program only.
+
 ## Results on the board (30 Nov to 1 Dec 2026)
 
 * **First runs, core before the fix** (bitstream from PR #66): seeds 1-120, 17 mismatches, the same 17 after a fresh load;

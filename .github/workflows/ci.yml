@@ -143,6 +143,68 @@ jobs:
           make -C fpga/audio/test
           ! grep -q '<failure' fpga/audio/test/results.xml
 
+  # REQ-TH-15: the in-FPGA test harness (doc/test_harness.md). The harness' unit tests, the board top level with the harness, and the
+  # two tests that run from one source on the simulation and on the board (switch override, soak smoke). Same Spike cache as the others.
+  harness:
+    name: Test harness (unit, top level, switch override and soak smoke on the simulation target)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+          pip install numpy pillow
+
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
+
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+          # Keep the source and generated headers: the DSP extension's Spike
+          # model compiles against them (tools/spike_xbrvdsp/build.sh)
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"   # -L: softfloat links into its submodule
+          cp config.h insn_list.h "$HOME/spike/src/build/"
+
+      - name: Harness unit tests (decoder, override, snapshot, reset, listen-before-talk)
+        run: tests/harness/run_unit.sh
+
+      - name: Harness unit tests with the production idle gap (2 ms)
+        run: tests/harness/run_unit.sh prod
+
+      - name: Board top level with the harness (MMIO, soft reset and hold, three baud rates, a hung CPU, the loader next to harness frames)
+        run: |
+          tests/harness/run_top.sh prog
+          tests/harness/run_top.sh hung
+          tests/harness/run_top.sh loader
+
+      - name: One test, two targets - switch override and soak smoke, simulation target
+        run: SPIKE="$HOME/spike/bin/spike" tests/harness/test_shared.py --target sim --only override,soak --soak-count 3
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-logs
+          path: build/harness/*.log
+
   lint:
     name: Verilator lint
     runs-on: ubuntu-24.04

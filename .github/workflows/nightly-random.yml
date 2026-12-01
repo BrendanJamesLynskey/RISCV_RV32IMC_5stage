@@ -80,3 +80,45 @@ jobs:
             tests/random/build/*.S
             tests/random/build/*.trace
             tests/random/build/*.spike
+
+  # REQ-TH-15: the STFT check of the test harness on the simulation target (the harness sets SW0, SW1 and SW5:3; the stream's peak is the
+  # commanded tone), the 1000-read test with the STFT-like stream running, and a longer soak smoke. Same Spike cache as the other jobs.
+  harness:
+    name: Test harness, nightly (STFT check, 1000 reads with the stream running, soak smoke)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain and simulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf iverilog device-tree-compiler
+          pip install numpy pillow matplotlib
+      - name: Restore Spike
+        id: spike-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/spike
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
+      - name: Build Spike
+        if: steps.spike-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
+          cd /tmp/spike-src
+          git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
+          git submodule update --init --depth 1
+          mkdir build && cd build
+          ../configure --prefix="$HOME/spike" --with-boost=no
+          make -j"$(nproc)"
+          make install
+          # the source headers too, so every job saves the same cache (the DSP-extension plugin compiles against them)
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
+          cp config.h insn_list.h "$HOME/spike/src/build/"
+      - name: STFT check (one source, the simulation target)
+        run: tests/harness/test_shared.py --target sim --only stft
+      - name: 1000 reads with the STFT-like stream running
+        run: tests/harness/run_unit.sh stream
+      - name: Soak smoke, 12 programs
+        run: SPIKE="$HOME/spike/bin/spike" tests/harness/test_shared.py --target sim --only soak --soak-count 12

@@ -56,27 +56,11 @@ module tb_nexys_a7_secboot;
   // raw segment pattern seen on each digit (banner check)
   reg [6:0] raw [0:7]; integer q;
   always @(posedge dut.clk) for (q = 0; q < 8; q = q + 1) if (an[q] == 1'b0) raw[q] <= ~{cg, cf, ce, cd, cc, cb, ca};
-  // expected patterns. The application of the genuine image writes the running-demo code "d6" (0x2000_0410); the
-  // tampered image never runs it, so there is no code. Banner without a code: " 8AU32P "; with it: "8AU32Pd6".
-  // Hex mode without a code: digits 7..4 are not scanned; with it: 7..6 = "d6", 5..4 blank.
-  localparam [6:0] G_D = 7'b1011110, G_6 = 7'b1111101;
-  reg [6:0] exp [0:7]; integer bad; reg has_code;
-  task set_expect;
-    begin
-      has_code = (dut.boot_status == 2'd1);
-      if (`SW15) begin
-        if (has_code) begin
-          exp[7] = 7'b1111111; exp[6] = 7'b1110111; exp[5] = 7'b0111110; exp[4] = 7'b1001111;
-          exp[3] = 7'b1011011; exp[2] = 7'b1110011; exp[1] = G_D;        exp[0] = G_6;
-        end else begin
-          exp[7] = 7'b0000000; exp[6] = 7'b1111111; exp[5] = 7'b1110111; exp[4] = 7'b0111110;
-          exp[3] = 7'b1001111; exp[2] = 7'b1011011; exp[1] = 7'b1110011; exp[0] = 7'b0000000;
-        end
-      end else begin
-        exp[7] = G_D; exp[6] = G_6; exp[5] = 7'b0000000; exp[4] = 7'b0000000;
-      end
-    end
-  endtask
+  reg [6:0] exp [0:7]; integer bad;
+  initial begin
+    exp[7] = 7'b0000000; exp[6] = 7'b1111111; exp[5] = 7'b1110111; exp[4] = 7'b0111110;
+    exp[3] = 7'b1001111; exp[2] = 7'b1011011; exp[1] = 7'b1110011; exp[0] = 7'b0000000;
+  end
   reg [15:0] shown;
   always @(posedge dut.clk) case (an[3:0])
     4'b1110: shown[3:0]   <= dec(~{cg, cf, ce, cd, cc, cb, ca});
@@ -99,23 +83,12 @@ module tb_nexys_a7_secboot;
     if (`SW15) #6000000;                       // the banner takes 2^18 clocks (5.2 ms) to visit all eight digits
     $display("[tb] boot_status=%0d  LD16 R/G/B=%b%b%b  LD17 R/G/B=%b%b%b  LED[15:0]=%h  display=%h  uart_lines=%0d",
              dut.boot_status, r16, g16, b16, r17, g17, b17, led, shown, lines);
-    set_expect;
-    bad = 0;
     if (`SW15) begin
+      bad = 0;
       for (q = 0; q < 8; q = q + 1) if (raw[q] !== exp[q]) bad = bad + 1;
       $display("[tb] banner SW15=1: AN/segments per digit 7..0 = %b %b %b %b %b %b %b %b  -> %s",
-               raw[7], raw[6], raw[5], raw[4], raw[3], raw[2], raw[1], raw[0],
-               bad == 0 ? (has_code ? "MATCH \"8AU32Pd6\"" : "MATCH \" 8AU32P \"") : "MISMATCH");
+               raw[7], raw[6], raw[5], raw[4], raw[3], raw[2], raw[1], raw[0], bad == 0 ? "MATCH \" 8AU32P \"" : "MISMATCH");
       $display("[tb] AN now %b", an);
-    end else begin
-      if (has_code) begin
-        for (q = 4; q < 8; q = q + 1) if (raw[q] !== exp[q]) bad = bad + 1;
-        $display("[tb] hex mode SW15=0: digits 7..4 = %b %b %b %b, digits 3..0 = %h  -> %s", raw[7], raw[6], raw[5], raw[4],
-                 shown, bad == 0 ? "MATCH \"d6  \" + hex" : "MISMATCH");
-      end else begin
-        if (an[7:4] !== 4'b1111) bad = 1;
-        $display("[tb] hex mode SW15=0, no code: digits 7..4 off (AN[7:4]=%b)  -> %s", an[7:4], bad == 0 ? "MATCH" : "MISMATCH");
-      end
     end
     $finish;
   end

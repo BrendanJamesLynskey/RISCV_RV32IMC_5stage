@@ -13,8 +13,6 @@
 #define GPIO_OUT    (*(volatile uint32_t *)(GPIO_BASE + 0x00))
 #define GPIO_IN     (*(volatile uint32_t *)(GPIO_BASE + 0x04))
 #define GPIO_DIR    (*(volatile uint32_t *)(GPIO_BASE + 0x08))
-/* the running-demo code on the 7-segment display: two ASCII characters, see doc/board_bringup.md */
-#define DEMO_CODE(a, b) (*(volatile uint32_t *)0x20000410u = ((uint32_t)(a) << 8) | (uint32_t)(b))
 #define UART_TX     (*(volatile uint32_t *)(UART_BASE + 0x00))
 #define UART_STATUS (*(volatile uint32_t *)(UART_BASE + 0x08))   /* bit 0: tx busy */
 
@@ -65,7 +63,6 @@ static uint32_t k_div(void) { return div_run(); }
 static void hex8(uint32_t v) { for (int i = 28; i >= 0; i -= 4) putc_("0123456789abcdef"[(v >> i) & 15]); }
 
 int main(void) {
-  DEMO_CODE('d', '0');
   GPIO_DIR = 0xFFFF0000u | 0xFFFFu;          /* LEDs and display are outputs; the switches and buttons read back */
   GPIO_OUT = 0xB001u << 16 | 0x00FFu;         /* rung "first retirement": display b001, eight LEDs */
   for (int i = 0; i < 512; i++) buf[i] = (uint8_t)(i * 7 + 3);

@@ -1,0 +1,16 @@
+diff --git a/riscv/sim.cc b/riscv/sim.cc
+index 349d6e3..1cff385 100644
+--- a/riscv/sim.cc
++++ b/riscv/sim.cc
+@@ -374,7 +374,10 @@ void sim_t::step(size_t n)
+     if (current_step == INTERLEAVE)
+     {
+       current_step = 0;
+-      procs[current_proc]->get_mmu()->yield_load_reservation();
++      // One hart: nothing else can take the reservation, so keep it across the quantum (an LR at the
++      // end of a quantum otherwise makes the following SC fail, which is legal but not deterministic)
++      if (procs.size() > 1)
++        procs[current_proc]->get_mmu()->yield_load_reservation();
+       if (++current_proc == procs.size()) {
+         current_proc = 0;
+         reg_t rtc_ticks = INTERLEAVE / INSNS_PER_RTC_TICK;

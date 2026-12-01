@@ -1,0 +1,47 @@
+# Board soak, 30 Nov to 1 Dec 2026: extract of the host's log. The full log (16903862 bytes, 51823 lines, sha256 5774179a73e56d6d9496beaffc9c967b892c59d0afa9a5509cd356c5a2a7c082) stays on the host.
+# Kept here: the two start lines, the first progress block, every MISMATCH record, and the last progress block (the run was stopped at 09:08 on 1 Dec).
+board: {'id': 'S', 'version': 1, 'rom_ok': True, 'sw14': True, 'sram_kb': 128}
+UART at 921600 baud
+[soak 00:51:16] programs 25  match 25  mismatch 0  hang 0  error 0  | instructions 1,049,275  cycles 3,482,362  interrupts 1,115  | 50629 programs/h
+  coverage: load_use 34,161 (32.6/1000 instr); mul_use 18,256 (17.4/1000 instr); csr_use 26,373 (25.1/1000 instr); muldiv_busy 1,070,550 (1020.3/1000 instr); mispredict_flush 185,430 (176.7/1000 instr); trap_mret_fencei 84,864 (80.9/1000 instr); icache_miss_cyc 653,058 (622.4/1000 instr); dcache_miss_cyc 334,181 (318.5/1000 instr); straddle 34,044 (32.4/1000 instr); other 0 (0.0/1000 instr); icache_stalls 55,303 (52.7/1000 instr); dcache_stalls 91,500 (87.2/1000 instr); retired conditional branches 84,244 (80.3/1000 instr), mispredicted redirects (branches and jumps) 61,894 (59.0/1000 instr)
+  configs (programs, failures): alu 4/0, amo 3/0, branch 3/0, csr 3/0, div 3/0, mem 3/0, mixed 3/0, rvc 3/0
+# ---- mismatch records ----
+seed 10377 (amo): MISMATCH  saved to soak_overnight_fail/seed10377  (replay: board/soak/replay.sh soak_overnight_fail/seed10377/record.jsonl)
+   first differences: rnd_buf[14] exp 584ed2e8 got 584ed2e9
+--
+seed 48169 (amo): MISMATCH  saved to soak_overnight_fail/seed48169  (replay: board/soak/replay.sh soak_overnight_fail/seed48169/record.jsonl)
+   first differences: rnd_buf[51] exp b94f0002 got ffff0002, rnd_buf[58] exp 8000b94f got 0000ffff
+--
+seed 57065 (amo): MISMATCH  saved to soak_overnight_fail/seed57065  (replay: board/soak/replay.sh soak_overnight_fail/seed57065/record.jsonl)
+   first differences: rnd_buf[24] exp fa47aa02 got fad7aa02, rnd_buf[57] exp fa47aa02 got fad7aa02
+--
+seed 64185 (amo): MISMATCH  saved to soak_overnight_fail/seed64185  (replay: board/soak/replay.sh soak_overnight_fail/seed64185/record.jsonl)
+   first differences: rnd_buf[9] exp e2044880 got e2048680, rnd_buf[16] exp 9e9f2a57 got 9e9eec57, rnd_buf[40] exp 62044000 got 62040200
+--
+seed 67433 (amo): MISMATCH  saved to soak_overnight_fail/seed67433  (replay: board/soak/replay.sh soak_overnight_fail/seed67433/record.jsonl)
+   first differences: rnd_buf[61] exp 41330f57 got c132c97b
+--
+seed 185161 (amo): MISMATCH  saved to soak_overnight_fail/seed185161  (replay: board/soak/replay.sh soak_overnight_fail/seed185161/record.jsonl)
+   first differences: rnd_buf[19] exp ffb0e81a got 7fb0a14e
+--
+seed 198625 (amo): MISMATCH  saved to soak_overnight_fail/seed198625  (replay: board/soak/replay.sh soak_overnight_fail/seed198625/record.jsonl)
+   first differences: rnd_buf[15] exp f22afeed got f22a76ed, rnd_buf[20] exp 00000001 got 00000000, rnd_buf[61] exp d19a4d5e got d19a4d5f
+--
+seed 264081 (amo): MISMATCH  saved to soak_overnight_fail/seed264081  (replay: board/soak/replay.sh soak_overnight_fail/seed264081/record.jsonl)
+   first differences: rnd_buf[35] exp 7dff0080 got fdff007c
+--
+seed 270121 (amo): MISMATCH  saved to soak_overnight_fail/seed270121  (replay: board/soak/replay.sh soak_overnight_fail/seed270121/record.jsonl)
+   first differences: rnd_buf[17] exp 85e05d3f got 948b9e2f, rnd_buf[63] exp ffff1c4f got ffff5d3f
+--
+seed 289217 (amo): MISMATCH  saved to soak_overnight_fail/seed289217  (replay: board/soak/replay.sh soak_overnight_fail/seed289217/record.jsonl)
+   first differences: rnd_buf[0] exp 56790de9 got b4790de9, rnd_buf[6] exp a31cb36d got 5c1cb36d, rnd_buf[33] exp 84420ead got 84420eac, rnd_buf[39] exp fed4aa46 got fed4aae4
+--
+seed 342841 (amo): MISMATCH  saved to soak_overnight_fail/seed342841  (replay: board/soak/replay.sh soak_overnight_fail/seed342841/record.jsonl)
+   first differences: rnd_buf[1] exp ffb55334 got 7fb50db0, rnd_buf[13] exp 800045b4 got 8000343d, rnd_buf[33] exp 51500c39 got 51508839, rnd_buf[47] exp 51508839 got 51500c39
+--
+seed 378537 (amo): MISMATCH  saved to soak_overnight_fail/seed378537  (replay: board/soak/replay.sh soak_overnight_fail/seed378537/record.jsonl)
+   first differences: rnd_buf[26] exp 00002bb7 got 00002c37
+# ---- last progress block ----
+[soak 09:08:31] programs 431650  match 431638  mismatch 12  hang 0  error 0  | instructions 21,704,666,473  cycles 83,973,246,889  interrupts 19,538,677  | 52081 programs/h
+  coverage: load_use 1,043,672,791 (48.1/1000 instr); mul_use 391,295,501 (18.0/1000 instr); csr_use 391,679,148 (18.0/1000 instr); muldiv_busy 25,336,200,276 (1167.3/1000 instr); mispredict_flush 4,214,719,473 (194.2/1000 instr); trap_mret_fencei 1,328,626,025 (61.2/1000 instr); icache_miss_cyc 20,422,451,692 (940.9/1000 instr); dcache_miss_cyc 8,507,807,222 (392.0/1000 instr); straddle 767,895,242 (35.4/1000 instr); other 0 (0.0/1000 instr); icache_stalls 1,703,828,696 (78.5/1000 instr); dcache_stalls 2,314,792,364 (106.6/1000 instr); retired conditional branches 1,359,905,617 (62.7/1000 instr), mispredicted redirects (branches and jumps) 1,410,071,414 (65.0/1000 instr)
+  configs (programs, failures): alu 53957/0, amo 53957/12, branch 53956/0, csr 53956/0, div 53956/0, mem 53956/0, mixed 53956/0, rvc 53956/0

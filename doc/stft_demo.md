@@ -253,6 +253,18 @@ hop even in the Xbrvdsp build, so it fits but with little to spare; the plain bu
 build and mic: 168,306 cycles per frame, CPU 102 %, peak 190 Hz from room noise, clip 0. The VGA picture did not lock the capture
 dongle; the cause was not found in simulation (below).
 
+**Two board readings of the cycles per frame, plain build, and how each was read.** They are different frames from different bitstreams
+and are not expected to be equal: the frame time depends on the data and on the predictor and cache state (the simulated
+marks differ between inputs too).
+
+| Figure | Build | How it was read | Source |
+|---|---|---|---|
+| 168,306 cycles per frame, CPU 102 % | the first bitstream (30 Nov, before the simulations below) | the firmware's own `mcycle` readout, as relayed by the main session after the first board run (the USB stream worked); the log was not kept | this document only; no committed log |
+| 169,377 cycles per frame, CPU 102 %, 296 frames a second, 85 frames dropped | the second bitstream (30 Nov, 20:29), plain build, microphone in a quiet room | the on-screen readout of one VGA frame grab, which the firmware draws from its `mcycle` around the frame | `site/img/stft_capture_2026-11-30.png` (the picture itself); read by eye from the picture, not by a program |
+
+The simulated plain frame is 167,780 cycles (above): the board's two readings are 0.3 % and 0.9 % higher, the same order as
+the frame-to-frame change. The Xbrvdsp build and the CQT view have not been read on the board.
+
 ### The VGA problem
 
 The dashboard (`vga_dash.v`) locks the capture dongle on the same chain and this picture did not. The simulation shows the sync

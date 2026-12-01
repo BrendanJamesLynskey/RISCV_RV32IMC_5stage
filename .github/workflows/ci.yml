@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -39,6 +39,8 @@ jobs:
           git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
           cd /tmp/spike-src
           git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
           git submodule update --init --depth 1
           mkdir build && cd build
           ../configure --prefix="$HOME/spike" --with-boost=no
@@ -111,7 +113,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog
-          pip install cocotb==2.0.1
+          pip install cocotb==2.0.1 numpy   # numpy: the audio benches (fpga/audio/test)
 
       - name: Verilog testbench
         run: |
@@ -134,6 +136,12 @@ jobs:
           cp ../firmware/firmware.hex .
           make
           ! grep -q '<failure' results.xml
+
+      # REQ-SEC-2: the audio blocks (PWM open-drain rule, FIFO, wake, tone end to end); about two minutes
+      - name: Audio blocks (cocotb)
+        run: |
+          make -C fpga/audio/test
+          ! grep -q '<failure' fpga/audio/test/results.xml
 
   lint:
     name: Verilator lint
@@ -173,7 +181,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -181,11 +189,17 @@ jobs:
           git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
           cd /tmp/spike-src
           git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
           git submodule update --init --depth 1
           mkdir build && cd build
           ../configure --prefix="$HOME/spike" --with-boost=no
           make -j"$(nproc)"
           make install
+          # the source headers too, so every job saves the same cache (the DSP-extension plugin compiles against them)
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
+          cp config.h insn_list.h "$HOME/spike/src/build/"
 
       - name: Random streams, seeds 1 to 40
         run: SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60

@@ -19,6 +19,7 @@ from the repo.
 | `coverage.py`, `data/coverage.json` | forwarding source x operand x other stall cause, counted over every ISA-suite `+pipe=` trace |
 | `bugs.py`, `bugs/`, `data/bug_*.json` | "Bugs the verification found": the same program on the core before and after each fix (the pre-fix RTL is taken from git history into a scratch tree), and the AXI write seen by a plain slave. Run by hand; the JSON is committed |
 | `data/linux_boot_excerpt.txt` | nine lines of the QEMU model's Linux boot log (the build host name is removed) |
+| `img/stft_capture_2026-11-30.png` | a frame grab of the STFT demo's VGA output on the board, shown in the Extensions section |
 | `og.png`, `tools/` | social card, and `tools/og.js` which renders `tools/og_card.html` to it; `favicon.svg` is the icon |
 
 Rebuild: `python3 site/build.py` (and `--traces` after `tests/isa/run_isa.sh`). Check:
@@ -29,7 +30,7 @@ Hosting is Vercel, from `origin/main`, by the owner's deploy script; the repo do
 ## Tile text (for the portfolio's sites page)
 
 BRV32P: an RV32IMC RISC-V core with a two-stage fetch, measured. Real pipeline traces you can step through cycle by
-cycle, three real bugs shown before and after their fixes, CPI by cause, five branch predictors, cache sweeps, the
+cycle, four real bugs (three shown before and after their fixes), the board soak of 332,250 random programs checked against Spike, a live STFT spectrogram, CPI by cause, five branch predictors, cache sweeps, the
 Fmax history on an Artix-7 (including a change that was tried and rejected), and the formal and random checks, with
 every number linked to the document it comes from. Open results (the board run, the next clock step) are marked in
 progress.

@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -39,6 +39,8 @@ jobs:
           git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
           cd /tmp/spike-src
           git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
           git submodule update --init --depth 1
           mkdir build && cd build
           ../configure --prefix="$HOME/spike" --with-boost=no
@@ -173,7 +175,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -181,6 +183,8 @@ jobs:
           git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike-src
           cd /tmp/spike-src
           git checkout "$SPIKE_REV"
+          # a single hart keeps its LR reservation across the 5000-instruction quantum (tools/spike_patches/README.md)
+          git apply "$GITHUB_WORKSPACE/tools/spike_patches/0001-single-hart-keep-reservation.patch"
           git submodule update --init --depth 1
           mkdir build && cd build
           ../configure --prefix="$HOME/spike" --with-boost=no

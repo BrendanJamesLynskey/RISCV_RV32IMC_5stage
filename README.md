@@ -158,6 +158,7 @@ RISCV_RV32IMC_5stage/
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
+├── tools/spike_patches/              # Patch to Spike (a single hart keeps its LR reservation across the 5000-instruction quantum), build.sh, README
 ├── scripts/
 │   ├── lint.sh                       # Verilator -Wall lint
 │   ├── pipeview.py                   # Pipeline trace: check, diagrams, JSON for animation

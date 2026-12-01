@@ -20,7 +20,13 @@ current_hw_device $dev
 set_property PROGRAM.FILE $bit $dev
 program_hw_devices $dev
 refresh_hw_device $dev
-puts "DONE=[get_property REGISTER.CONFIG_STATUS.BIT15_DONE $dev] (1 = configured)"
+# The DONE bit's property name differs between Vivado releases (2025.2: BIT14_DONE_PIN, not BIT15_DONE); try each.
+set done ""
+foreach p {REGISTER.CONFIG_STATUS.BIT14_DONE_PIN REGISTER.CONFIG_STATUS.BIT15_DONE REGISTER.IR.BIT5_DONE} {
+  if {![catch {get_property $p $dev} v] && $v ne ""} { set done $v; break }
+}
+puts "DONE=$done (1 = configured)"
+if {$done ne "1"} { exit 4 }
 close_hw_target
 disconnect_hw_server
 close_hw_manager

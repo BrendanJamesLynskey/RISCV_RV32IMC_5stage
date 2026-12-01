@@ -106,6 +106,10 @@ FACTS = {
     "tvlash": ("199.3", "doc/leakage_assessment.md", "| 1803 | 199.3 (FAIL) |"),
     "tvlama": ("3.9", "doc/leakage_assessment.md", "| 3799 | 3.9 (pass) |"),
     "tvlasa": ("3.5", "doc/leakage_assessment.md", "| 3527 | 3.5 (pass) |"),
+    "soak17": ("17 of the first 120 seeds", "doc/board_soak.md", "seeds 1-120, 17 mismatches"),
+    "stftboard": ("168,306 on the first board run", "doc/stft_demo.md", "168,306 cycles measured with the plain"),
+    "stftplain": ("102.4%", "doc/stft_demo.md", "**102.4 %**"),
+    "stftdsp": ("73.8%", "doc/stft_demo.md", "**73.8 %**"),
     "mispen": ("three", "doc/cpi_breakdown.md", "the three bubbles of a branch resolved wrongly"),
 }
 DOCNAME = lambda p: p.split("/")[-1]

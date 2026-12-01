@@ -151,7 +151,7 @@ no earlier test reached, because it needs predictor state left by an earlier pro
 
 ## Found by the board soak: Spike dropped a load reservation (a reference artefact, not a core bug)
 
-The overnight run of the `amo` configuration (41,532 programs) had 10 signature mismatches, about 1 in 4,000. All of them
+The overnight run's `amo` configuration (about 54,000 programs) had 12 signature mismatches, about 1 in 4,500. All of them
 were the reference model, not the core.
 
 * **Symptom.** An `sc.w` that follows its `lr.w` (same address) wrote `rd = 1` (failed) in Spike and `rd = 0` in the core.
@@ -160,16 +160,32 @@ were the reference model, not the core.
   single hart, so an LR at the end of a quantum loses its reservation. An SC may fail spuriously, so both outcomes are
   legal; the core keeps the reservation (it has no reason to drop it), and a deterministic comparison needs the same
   outcome on both sides.
-* **Evidence.** `board/soak/sc_quantum.py` over the Spike commit log of each of the eleven failing programs found a failing SC
+* **Evidence.** `board/soak/sc_quantum.py` over the Spike commit log of the first eleven failing programs found a failing SC
   whose LR lies on the other side of a 5000-commit boundary in every one (1 to 4 per program; for example seed 264081 at
   commits 5000/5001, seed 10377 at 40000/40002). With the patched Spike the expected signature hash equals the hash
-  the board returned in all eleven (see `tools/spike_patches/README.md`).
+  the board returned in all eleven (see `tools/spike_patches/README.md`); the twelfth (seed 378537, found after that check) shows the same pattern (LR at commit 25,000, SC at 25,002).
 * **Fix.** `tools/spike_patches/0001-single-hart-keep-reservation.patch` skips the yield when there is one processor. The
   CI applies it when it builds Spike; `soak.py`, `replay.py` and `tests/random/run_random.sh` use
   `~/.local/opt/spike-soak/bin/spike` when it exists. With the stock Spike, `soak.py` reports such a program as
   `ref_sc_quantum` (kept apart from `mismatch`) after re-running Spike with a commit log for the mismatching AMO program only.
 
-## Results (30 Nov 2026, simulation and tools; not yet on the board)
+## Results on the board (30 Nov to 1 Dec 2026)
+
+* **First runs, core before the fix** (bitstream from PR #66): seeds 1-120, 17 mismatches, the same 17 after a fresh load;
+  seeds 1-443, 49 mismatches. Cause: the stale prediction above.
+* **Core fixed** (commit 0e0b32c, soak bitstream rebuilt: timing met, WNS +0.565 ns at 50 MHz): the same 443 programs (same
+  expected signature hashes) 443/443 match, including all 49 former failures; seeds 1-450 with the A-extension configuration 450/450.
+* **Overnight** (seed 1000 upward, all eight configurations, random interrupts on about 70 % of programs; host summary at
+  08:16 on 1 Dec): 386,425 programs, 19.4 billion instructions, 75.2 billion cycles, 17.46 million interrupts taken, about
+  52,000 programs an hour. **0 mismatches in the seven configurations without the A extension, 0 hangs, 0 errors.** The A-extension
+  configuration had 12 mismatches (about 1 in 4,000 of its programs), all a reference-model artefact, not the core:
+  Spike drops a single hart's load reservation every 5,000 instructions (its interleave quantum), so a store-conditional
+  just after a load-reserved across that boundary fails in Spike and succeeds on the core; both are legal. For 11 of them the
+  core's signature equals that of a Spike patched to keep the reservation (`tools/spike_patches/`, PR #68); the 12th (seed
+  378537) shows the same pattern in Spike's commit log (load-reserved at commit 25,000, store-conditional at 25,002).
+  The run's log stays on the host (it is not committed).
+
+## Results in simulation (30 Nov 2026, before the board runs)
 
 * `soak.py --sim` on the board top level through the loader (UART divisor 7, programs of 12-14 blocks, up to 60 repeats): 12 programs
   (seeds 10-21) first run: 8 matched, 4 mismatched. Cause: `mscratch` keeps the previous program's value (0xff) while Spike starts at 0;

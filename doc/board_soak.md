@@ -155,9 +155,10 @@ no earlier test reached, because it needs predictor state left by an earlier pro
   seeds 1-443, 49 mismatches. Cause: the stale prediction above.
 * **Core fixed** (commit 0e0b32c, soak bitstream rebuilt: timing met, WNS +0.565 ns at 50 MHz): the same 443 programs (same
   expected signature hashes) 443/443 match, including all 49 former failures; seeds 1-450 with the A-extension configuration 450/450.
-* **Overnight** (seed 1000 upward, all eight configurations, random interrupts on about 70 % of programs; the run was stopped at 09:08
-  on 1 Dec, host summary at that time): 431,650 programs, 21.7 billion instructions (21,704,666,473), 84.0 billion cycles (83,973,246,889),
-  19.54 million interrupts taken (19,538,677), about 52,000 programs an hour (52,081). **0 mismatches in the seven configurations
+* **Overnight** (seed 1000 upward, all eight configurations, random interrupts on about 70 % of programs; the run was stopped at 09:08:39
+  on 1 Dec; totals summed over every record of the run's JSONL log): 431,759 programs (431,747 match), 21.7 billion instructions
+  (21,710,008,095), 84.0 billion cycles (83,993,585,980), 19.54 million interrupts taken (19,542,934), about 52,000 programs an hour
+  (the host's last printed summary, 09:08:31, said 431,650 programs; the log holds 109 more that ran before the stop). **0 mismatches in the seven configurations
   without the A extension, 0 hangs, 0 errors.** The A-extension configuration (about 54,000 programs) had 12 mismatches (about 1 in 4,500 of its programs), all a
   reference-model artefact, not the core: Spike drops a single hart's load reservation every 5,000 instructions (its interleave
   quantum), so a store-conditional just after a load-reserved across that boundary fails in Spike and succeeds on the core; both are

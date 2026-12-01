@@ -106,7 +106,7 @@ FACTS = {
     "tvlash": ("199.3", "doc/leakage_assessment.md", "| 1803 | 199.3 (FAIL) |"),
     "tvlama": ("3.9", "doc/leakage_assessment.md", "| 3799 | 3.9 (pass) |"),
     "tvlasa": ("3.5", "doc/leakage_assessment.md", "| 3527 | 3.5 (pass) |"),
-    "soakprog": ("431,650 programs", "doc/board_soak.md", "431,650 programs"),
+    "soakprog": ("431,759 programs", "doc/board_soak.md", "431,759 programs"),
     "soakinstr": ("21.7 billion instructions", "doc/board_soak.md", "21.7 billion instructions"),
     "soakcyc": ("84.0 billion cycles", "doc/board_soak.md", "84.0 billion cycles"),
     "soakirq": ("19.54 million interrupts", "doc/board_soak.md", "19.54 million interrupts"),

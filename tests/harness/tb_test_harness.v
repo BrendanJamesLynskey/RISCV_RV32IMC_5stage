@@ -137,10 +137,9 @@ module tb_test_harness;
     // arming: a frame without an idle gap before it is not decoded, and does not even trigger
     hread(B115, 8'h0E); r1 = qdata;
     wclk(GAP); send_frame(B115, 8'h01, 8'h00, 32'd0);
-    wclk(`ICLK / 2);                         // shorter than the arming gap
     fork
-      send_frame(B115, 8'h01, 8'h00, 32'd0);
-      recv_frame(B115, 20000);               // the reply to the first frame arrives while the second goes in
+      begin wclk(`ICLK / 2); send_frame(B115, 8'h01, 8'h00, 32'd0); end   // half the arming gap after the first frame
+      recv_frame(B115, 100000);              // the reply to the first frame arrives while the second goes in
     join
     chk("REQ-TH-8", rp_ok, "the armed frame is answered");
     recv_frame(B115, 20000);

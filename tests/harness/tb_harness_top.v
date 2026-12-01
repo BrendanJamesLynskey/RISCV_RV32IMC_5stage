@@ -50,6 +50,8 @@ module tb_harness_top;
   localparam HB = B1M;                      // the bit time of most host frames in this test (the slow Icarus top level: short frames)
   integer ntx = 0, nrst = 0;
   always @(posedge dut.u_soc.u_uart.tx_busy) ntx = ntx + 1;           // the CPU's own transmissions
+  reg [7:0] last_tx = 8'h00;
+  always @(posedge dut.u_soc.u_uart.tx_busy) begin #1 last_tx = dut.u_soc.u_uart.tx_shift; end
   always @(negedge dut.u_soc.rst_n) nrst = nrst + 1;
   integer cpu_tx_edges = 0;
   always @(negedge dut.tx_pre) cpu_tx_edges = cpu_tx_edges + 1;
@@ -83,6 +85,7 @@ module tb_harness_top;
   reg [7:0] pl [0:127];
   reg [7:0] lf [0:127];
   integer lf_n, lf_ok;
+  reg [15:0] got_crc;
   task recv_c3;                                   // a CPU frame: the type in lf[0], lf_n payload bytes in lf[1..]
     input integer tmo;
     integer q, len;
@@ -97,9 +100,9 @@ module tb_harness_top;
         recv_byte(B115, 20000); len = len + rb * 256; c = crc16f(c, rb);
         for (q = 0; q < len; q = q + 1) begin recv_byte(B115, 20000); lf[1 + q] = rb; c = crc16f(c, rb); end
         lf_n = len;
-        recv_byte(B115, 20000); r1[7:0] = rb;
-        recv_byte(B115, 20000); r1[15:8] = rb;
-        lf_ok = (r1[15:0] == c);
+        recv_byte(B115, 20000); got_crc[7:0] = rb;
+        recv_byte(B115, 20000); got_crc[15:8] = rb;
+        lf_ok = (got_crc == c);
       end
     end
   endtask
@@ -111,8 +114,9 @@ module tb_harness_top;
     $display("[th-top] IDLE_CLKS=%0d", `ICLK);
 `ifdef T_PROG
     // the program prints 'B', counts its starts in MODE, reads the harness by MMIO and copies GPIO_IN into MBOX1
-    recv_byte(HB, 400000);
-    chk("REQ-TH-13", rok && rb == 8'h42, "the program's banner 'B' arrives on the shared TX line");
+    wait (ntx >= 1);                                // the program's first transmission (the UART's busy flag rose)
+    wait (dut.u_soc.u_uart.tx_busy == 1'b0);
+    chk("REQ-TH-13", last_tx == 8'h42, "the program's banner 'B' was sent by the CPU's UART (the line is shared with the harness)");
     wclk(2000);
     hread(HB, 8'h10);
     chk("REQ-TH-13", rp_ok && qdata == 32'h5448_0001, "MBOX0: the CPU read ID by MMIO at 0x2000_0800 and the host reads the same value");
@@ -212,9 +216,14 @@ module tb_harness_top;
     chk("REQ-TH-10", rp_ok && qdata == 32'h5448_0001, "harness frame with the loader ROM running");
     // override SW14 and soft reset: in place of a physical flip and a button press
     hwrite(B115, 8'h04, 32'h4000_4000);
-    hwrite(B115, 8'h01, 32'h3);
-    recv_c3(2000000);
-    chk("REQ-TH-6", lf_ok && lf[0] == 8'h80 && lf[4] == 8'h01, "SW14 forced high + soft reset: the ROM sends HELLO with sw14 = 1 (no switch, no button)");
+    wclk(GAP); send_frame(B115, 8'h02, 8'h01, 32'h3);     // the reply may be lost against the ROM's HELLO: not waited for
+    recv_frame(B115, 200000);                       // the harness' reply to the soft-reset write: it goes out before the ROM (which first hashes itself) says HELLO
+    // The reply to the soft-reset write and the restarted ROM's first HELLO may overlap on the line (the ROM starts to talk within the
+    // reply's 4 ms), and both are then damaged: not waited for. The host lets the line settle and pings, as soak.py's wait_hello does.
+    wclk(400000);
+    pl[0] = 0;
+    send_c3(8'h00, 0, -1); recv_c3(2000000);
+    chk("REQ-TH-6", lf_ok && lf[0] == 8'h80 && lf[4] == 8'h01, "SW14 forced high + soft reset: the ROM answers a PING with HELLO sw14 = 1 (no switch, no button)");
     // PING between harness frames
     hread(B115, 8'h00);
     chk("REQ-TH-10", rp_ok && qdata == 32'h5448_0001, "harness read between loader frames");
@@ -234,8 +243,10 @@ module tb_harness_top;
     hread(B115, 8'h0C); r2 = qdata;
     pl[4] = 8'h3C; pl[5] = 8'h11; pl[6] = 8'h22;
     send_c3(8'h10, 64, 4);
-    send_byte(B115, 8'h00); for (i = 0; i < 80; i = i + 1) send_byte(B115, 8'h00);
-    recv_c3(400000);
+    fork
+      begin for (i = 0; i < 81; i = i + 1) send_byte(B115, 8'h00); end     // the zeros that finish the frame the loader is still waiting for
+      recv_c3(400000);
+    join
     chk("REQ-TH-10", lf_ok && lf[0] == 8'hFF && lf[1] == 8'h01, "stall before a 0x3C payload byte: detected, the loader answers NAK (bad CRC), nothing from the harness");
     recv_byte(B115, 20000);
     chk("REQ-TH-10", !rok, "no harness byte followed on TX");

@@ -229,8 +229,11 @@ class Harness:
         self.board.load(addr, image)
 
     def counters(self):
+        """The decoder's counters. false_triggers = triggers - frames_ok - 2: the reads of FRAMES_OK and TRIG_CNT are themselves triggers
+        that were counted before their own frame executed (a sync byte that was not a good frame, or a damaged frame)."""
         e = self.read("ERR_CNT")
-        return {"bad_crc": e & 0xFFFF, "aborted": e >> 16, "frames_ok": self.read("FRAMES_OK"), "triggers": self.read("TRIG_CNT"),
+        ok, trig = self.read("FRAMES_OK"), self.read("TRIG_CNT")
+        return {"bad_crc": e & 0xFFFF, "aborted": e >> 16, "frames_ok": ok, "triggers": trig, "false_triggers": trig - ok - 2,
                 "ruler_clocks": self.read("RULER")}
 
 

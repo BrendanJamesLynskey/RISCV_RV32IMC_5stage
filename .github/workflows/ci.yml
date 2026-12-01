@@ -183,6 +183,9 @@ jobs:
           cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"   # -L: softfloat links into its submodule
           cp config.h insn_list.h "$HOME/spike/src/build/"
 
+      - name: Harness structure (REQ-TH-5, REQ-TH-13, REQ-TH-16)
+        run: python3 tests/harness/check_safety.py
+
       - name: Harness unit tests (decoder, override, snapshot, reset, listen-before-talk)
         run: tests/harness/run_unit.sh
 

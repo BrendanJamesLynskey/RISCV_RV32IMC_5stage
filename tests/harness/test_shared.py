@@ -41,7 +41,7 @@ def report(name, ok, text):
 
 def test_override(target, port, h):
     sim = target == "sim"
-    if sim:
+    if sim:      # target-specific: Physical inputs
         port.set_physical(0x0000)                        # SW15 down (REMOTE), nothing else up
         time.sleep(0.2)
     if not h.present():
@@ -86,7 +86,7 @@ def test_override(target, port, h):
         ok = False
         why.append(f"after clear SW_EFF 0x{eff:05x}, physical was 0x{phys:05x}")
     # (5) SW15 up = LOCAL (the simulation can flip it; on the board it is a hand)
-    if sim:
+    if sim:      # target-specific: Physical inputs
         h.set_switches(0x0006, 0x0006)
         port.set_physical(0x8000)
         time.sleep(0.2)
@@ -119,7 +119,7 @@ def test_soak(target, port_path, count):
 
 def test_stft(target, port_path, stft_port, code=4):
     want_hz = TONE_HZ[code]
-    if target == "sim":
+    if target == "sim":      # target-specific: Observability
         p = subprocess.run([os.path.join(ROOT, "fpga", "audio", "test", "run_stft_harness.sh"), str(code)], capture_output=True, text=True)
         tail = (p.stdout + p.stderr).strip().splitlines()[-3:]
         sys.stdout.write("".join("    | " + l + "\n" for l in tail))
@@ -169,7 +169,7 @@ def main():
             test_override(a.target, port, harness.Harness(port))
         finally:
             port.close()
-    if "soak" in want:
+    if "soak" in want:     # target-specific: Speed and program size
         test_soak(a.target, a.port, a.soak_count or (3 if a.target == "sim" else 20))
     if "stft" in want:
         test_stft(a.target, a.port, a.stft_port)

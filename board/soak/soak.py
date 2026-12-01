@@ -479,6 +479,8 @@ def main():
 
     use_h = bool(a.switches or a.soft_reset or a.harness_poll)
     port = Sim(os.path.join(work, "sim"), 4_000_000_000, harness=use_h, sw=0x0000 if a.switches else 0x4000) if a.sim else Serial(a.port, 115200)
+    import atexit
+    atexit.register(port.close)               # the simulation's vvp must not outlive an early exit
     board = Board(port, 30 if not a.sim else 900, a.sim)
     hx = None
     if use_h:

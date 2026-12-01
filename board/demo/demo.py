@@ -80,7 +80,10 @@ def bit_path(key):
 # py(fn, label)                  a host-side Python step; fn(ctx) returns (ok, text)
 # verify(fn, label)              fn(ctx) -> (ok, text), compares what earlier steps captured
 
-def load(key): return dict(kind="load", key=key)
+def load(key, uart=None):
+    """uart=dict(secs, expect, forbid): read the UART from just before the load, for a program that prints at configuration
+    (no CPU_RESET press needed)."""
+    return dict(kind="load", key=key, uart=uart)
 def cmd(argv, expect=(), forbid=(), rc=0, capture=None, timeout=600, label=None):
     return dict(kind="cmd", argv=argv, expect=list(expect), forbid=list(forbid), rc=rc, capture=capture or {}, timeout=timeout, label=label)
 def pause(text): return dict(kind="pause", text=text)
@@ -198,15 +201,13 @@ DEMOS = [
         id="D6", title="Secure boot: the good image boots, one flipped bit is refused",
         reqs=["REQ-SEC-1", "REQ-EXT-2"], bits="secboot_good", default="board", duration="3 min (two loads)",
         setup="SW15 up for the ` brU32P ` banner (SW15 down shows 600d / dead). Green LD16/LD17 = booted, red = refused. "
-              "CPU_RESET reruns the ROM after loading.",
+              "The UART is read from just before each load (the ROM prints at configuration); CPU_RESET reruns the ROM.",
         look="LEDs and display, and the UART: hash, the cycle count (0xc32b in both), BOOT or REFUSED.",
         expect="Good: 'secboot: hash 411899a0 cycles 0000c32b BOOT', 'secboot app: running', DONE. Tampered: 'hash 94849c7a ... REFUSED'.",
         sim=[cmd(["board/sim_secboot.sh", "good"], timeout=900), cmd(["board/sim_secboot.sh", "tampered"], timeout=900)],
-        board=[load("secboot_good"), pause("press CPU_RESET so the ROM runs with the UART open (read in the next step)"),
-               cmd([PY, "board/uart_log.py", "6", PORT], expect=[r"secboot: hash 411899a0 cycles 0000c32b BOOT", r"secboot app: running", r"DONE"]),
+        board=[load("secboot_good", uart=dict(secs=30, expect=[r"secboot: hash 411899a0 cycles 0000c32b BOOT", r"secboot app: running", r"DONE"])),
                say("Now the same ROM and application with one bit of the image flipped (a second bitstream; the digest fuse is the same)."),
-               load("secboot_tampered"), pause("press CPU_RESET"),
-               cmd([PY, "board/uart_log.py", "6", PORT], expect=[r"secboot: hash 94849c7a cycles 0000c32b REFUSED"], forbid=[r"app: running"])],
+               load("secboot_tampered", uart=dict(secs=30, expect=[r"secboot: hash 94849c7a cycles 0000c32b REFUSED"], forbid=[r"app: running"]))],
     ),
     dict(
         id="BUG", title="Seeded bug: a check that can fail (found only on the board, fixed, replayed)",
@@ -328,9 +329,30 @@ def run_steps(steps, dry, yes):
             print(f"  $ {fmt(argv)}")
             if dry:
                 continue
+            u = s.get("uart")
+            if u:   # start reading before the load: the program prints as soon as the FPGA is configured
+                uargv = [PY, "board/uart_log.py", str(u["secs"]), PORT]
+                print(f"  $ {fmt(uargv)}    (started before the load)")
+                up = subprocess.Popen(uargv, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+                time.sleep(2)
             rc, out = run_stream(argv, 300)
             if rc != 0 or "DONE=1" not in out:
+                if u:
+                    up.kill()
                 return "FAIL", [f"load of {b['file']} failed (rc {rc}); see 'Known failure modes' in doc/demo_runbook.md"]
+            if u:
+                uout, _ = up.communicate(timeout=u["secs"] + 30)
+                uout = uout.replace("\r", "")
+                for l in uout.splitlines():
+                    if l.strip():
+                        print("    | " + l)
+                for rx in u.get("expect", []):
+                    if not re.search(rx, uout, re.M):
+                        return "FAIL", [f"expected UART output not seen: /{rx}/"]
+                for rx in u.get("forbid", []):
+                    if re.search(rx, uout, re.M):
+                        return "FAIL", [f"unexpected UART output seen: /{rx}/"]
+                notes.append(f"UART after loading {b['file']}: matched {len(u.get('expect', []))} expected pattern(s)")
         elif k == "cmd":
             print(f"  $ {fmt(s['argv'])}")
             if dry:

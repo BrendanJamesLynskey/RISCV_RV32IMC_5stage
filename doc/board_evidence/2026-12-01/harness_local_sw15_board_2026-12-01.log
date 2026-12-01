@@ -1,0 +1,8 @@
+# LOCAL (SW15 up) on the board, 1 Dec 2026: soak_harness.bit (commit 8818fd9, HARNESS_EN=1); physical SW15, SW2, SW1, SW0 up
+is_local(): True
+effective inputs before any override: 0x08007 (SW15 bit 1)
+after an override write of 0x2AAA in LOCAL: 0x08007
+SW_OVR stored: 0x2aaa7fff (kept, applies when SW15 goes down)
+snapshot keys: ['local']
+override cleared
+RESULT PASS

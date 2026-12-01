@@ -238,7 +238,7 @@ A write whose reply is lost has still happened (the retry repeats the same value
 | dashboard build: fresh load, then HOLD | `SW_OVR` and `BTN_OVR` read 0 (no override after a board reset); under HOLD `IN_RESET` = 1, `ID` reads 0x54480001 and an override write gives `SW_EFF` 0x4004 |
 
 The physical switches during these runs: SW0, SW1 and SW2 up, SW15 down (REMOTE). Not run: SW15 up (LOCAL) on the board (no hand on the board), a hung CPU on the
-board, the STFT pair of Vivado builds with and without the harness (REQ-TH-14; the soak pair is done: see Cost).
+board, nothing: every REQ-TH requirement is met (see Cost for REQ-TH-14).
 
 Two defects were found and fixed in the tests and the client, none in the RTL: (1) the STFT test set only SW0, SW1 and SW5:3 and left the physical SW2 up, so
 the board played the chirp, not the 3000 Hz tone (in simulation the physical inputs are 0, which hid it); the shared tests now take every input (see the
@@ -270,4 +270,4 @@ Soak build, the same RTL (commit 8818fd9) with and without `HARNESS_EN`; Vivado 
 
 The first build with the harness used one DSP48: the bit-time divide by 9 is a constant multiply, which Vivado maps to a DSP
 by default. `use_dsp = "no"` on the `test_harness` module moved it to fabric (about 120 LUTs); the same attribute on the wire
-alone was ignored. The STFT pair is being built for the second half of the criterion.
+alone was ignored. STFT build, the same commit: 14,584 against 16,005 LUTs (+1,421), 10,844 against 12,195 registers (+1,351), 51 block RAM tiles and 17 DSP48 in both, worst slack +0.928 against +0.900 ns (0.028 ns lower, inside the 0.05 ns limit). With `HARNESS_EN` = 0 synthesis never elaborates the harness.

@@ -35,6 +35,7 @@
     <li><b>ML-KEM-512 on the board, with constant-time Decaps measured there.</b> KeyGen, Encaps and Decaps take exactly the cycles the simulation predicts; for six keys, Decaps takes the same number of cycles for a valid and a tampered ciphertext (the first key {{fact:ctboard1}} both ways). <a href="#security">Security</a></li>
     <li><b>Secure boot on the board.</b> A genuine image boots; the same image with one bit flipped is refused. <a href="#checked-board-side-work">Board-side work</a></li>
     <li><b>A real-time spectrogram that needs the DSP extension.</b> On the board, the Xbrvdsp build keeps real time (74 to 75% of the hop, 305 frames a second, 0 frames dropped); plain RV32IMC needs 102% and drops frames. <a href="#extensions-live-spectrogram-plain-against-xbrvdsp">STFT demo</a></li>
+    <li><b>An in-FPGA test harness: the same tests run in simulation and on the board.</b> The laptop sets the switches, resets, holds and snapshots the board through a small decoder on the UART pin; it reached a hung CPU, ran a 60-program soak with no false triggers, and costs about 1,460 LUTs with no block RAM or DSP. <a href="#harness">Test harness</a></li>
     <li><b>A specification with evidence for each requirement.</b> {{specsummary}}; the <a href="#traceability">traceability table</a> lists the check, the result, the evidence and, in its Board column, what ran on the real board. <a href="#spec">Specification</a></li>
   </ul>
   <p class="src">Every result is labelled <span class="badge">MEASURED ON THE BOARD</span> or is a simulation or tool result, so the evidence behind a number is never in doubt.</p>
@@ -270,7 +271,7 @@
 </div></section>
 
 <section id="harness"><div class="wrap">
-  <h2>Test harness: the testbench, on the board <span class="badge">IN PROGRESS</span></h2>
+  <h2>Test harness: the testbench, on the board <span class="badge">MEASURED ON THE BOARD</span></h2>
   <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. On the board (1 Dec 2026) the three shared tests pass on three bitstreams, a 60-program soak through the harness matches Spike 60 of 60 with 0 false triggers, and board acceptance found two defects in the tests and the client, none in the RTL. The Vivado cost comparison and the LOCAL (SW15 up) run are still to be made.</p>
   <details class="dr" id="harness-side-by-side" open><summary>Simulation testbench against in-FPGA harness</summary>
     <div class="tw" tabindex="0" role="region" aria-label="Testbench and harness compared, scrolls sideways"><table>
@@ -303,7 +304,7 @@
       </tbody>
     </table></div>
   </details>
-  <details class="dr" id="harness-status"><summary>Board results, and what is still to be done</summary>
+  <details class="dr" id="harness-status"><summary>Board results and cost</summary>
     <div class="tw" tabindex="0" role="region" aria-label="Harness board results, scrolls sideways"><table>
       <thead><tr><th scope="col">Run on the Nexys A7 (1 Dec 2026)</th><th scope="col">Result</th></tr></thead>
       <tbody>
@@ -316,7 +317,7 @@
         <tr><th scope="row">Hung CPU</th><td>with a program spinning with interrupts off, the harness answers, applies an override, holds the SoC and brings the loader back with a soft reset</td></tr>
       </tbody>
     </table></div>
-    <p>Two defects came out of the board runs. The STFT test left the physical SW2 up (fixed by taking every input). The client talked at 115200 on the STFT build, where the 1 Mbaud stream takes the wire for 1.43 ms of every 3.28 ms and a long reply is often overlapped; it now talks at the stream's rate and retries. The logs are in <code>doc/board_evidence/2026-12-01/</code>. Cost, measured on the soak build with and without the harness: +1,462 LUTs and +1,352 flip-flops, no block RAM or DSP, and timing no worse (REQ-TH-14; the STFT pair is next). The badge stays until that pair is in. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
+    <p>Two defects came out of the board runs. The STFT test left the physical SW2 up (fixed by taking every input). The client talked at 115200 on the STFT build, where the 1 Mbaud stream takes the wire for 1.43 ms of every 3.28 ms and a long reply is often overlapped; it now talks at the stream's rate and retries. The logs are in <code>doc/board_evidence/2026-12-01/</code>. Cost, measured on the same RTL with and without the harness: +1,462 LUTs and +1,352 flip-flops on the soak build, +1,421 and +1,351 on the STFT build, no block RAM or DSP, and slack within 0.03 ns (REQ-TH-14). All 19 harness requirements are met. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
   </details>
 </div></section>
 

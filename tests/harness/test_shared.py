@@ -7,9 +7,12 @@
 
 The three tests are written once; only the transport differs (harness.open_port):
   override  set a mask and value, read SW_EFF and the snapshot, clear, confirm the physical inputs are back; SW15 up reports LOCAL
-  soak      override SW14, soft reset, load and run N programs, 0 mismatch and 0 hang against Spike (soak.py --switches --soft-reset)
-  stft      override SW0, SW1 and SW5:3 so the on-chip tone plays, read the stream's frames, the peak is the commanded tone within
+  soak      override SW14 (all other inputs low), soft reset, load and run N programs, 0 mismatch and 0 hang against Spike (soak.py --switches --soft-reset)
+  stft      override SW0, SW1 and SW5:3 (all other inputs low) so the on-chip tone plays, read the stream's frames, the peak is the commanded tone within
             one bin (76.3 Hz). Sim: the STFT top level (fpga/audio/test/run_stft_harness.sh); board: the stream port.
+Ownership rule: a test that needs an input takes every overridable input (SW0..SW14 and the buttons, Harness.set_all or a hex word),
+because on the board the physical inputs are whatever the hands left (a raised SW2 turned the commanded 3000 Hz tone into the chirp)
+and the simulation's are 0. check_safety.py enforces it. The override test is the exception: it measures the physical inputs.
 Where the target differs is named below and in doc/test_harness.md (permitted differences): the simulation sets the physical
 inputs itself, the board's are whatever the hands left; the soak runs fewer programs in simulation.
 Exit status 0: every test selected passed (a test that cannot run, e.g. SW15 up on the board, is reported SKIP and fails the run
@@ -105,7 +108,7 @@ def test_soak(target, port_path, count):
     os.makedirs(os.path.dirname(log), exist_ok=True)
     if os.path.exists(log):
         os.remove(log)
-    argv = [sys.executable, os.path.join(ROOT, "board", "soak", "soak.py"), "--count", str(count), "--switches", "SW14=1", "--soft-reset",
+    argv = [sys.executable, os.path.join(ROOT, "board", "soak", "soak.py"), "--count", str(count), "--switches", "0x4000", "--soft-reset",
             "--harness-poll", "--log", log, "--fail-dir", os.path.join(ROOT, "build", "harness", f"soak_fail_{target}")]
     argv += ["--sim"] if target == "sim" else ["--port", port_path]
     p = subprocess.run(argv, capture_output=True, text=True)
@@ -117,9 +120,15 @@ def test_soak(target, port_path, count):
            f"{match} of {count} programs match Spike, {bad} mismatch/hang/error; harness counters {recs[-1].get('harness') if recs else None}")
 
 
-def test_stft(target, port_path, stft_port, code=4):
+def test_stft(target, port_path, stft_port, code=4, variant="tone"):
+    """variant: tone (SW0 up, Xbrvdsp build, fixed tone), plain (SW0 down, plain RV32IMC build), chirp (SW0, SW1, SW2: 200 Hz to 8 kHz sweep).
+    The simulation runs the tone variant only (fpga/audio/test/run_stft_harness.sh)."""
     want_hz = TONE_HZ[code]
+    name = "stft" if variant == "tone" else f"stft-{variant}"
+    sw = {"tone": 0x1 | 0x2, "plain": 0x2, "chirp": 0x1 | 0x2 | 0x4}[variant] | (0 if variant == "chirp" else code << 3)
     if target == "sim":      # target-specific: Observability
+        if variant != "tone":
+            return report(name, None, "the board runs this variant only")
         p = subprocess.run([os.path.join(ROOT, "fpga", "audio", "test", "run_stft_harness.sh"), str(code)], capture_output=True, text=True)
         tail = (p.stdout + p.stderr).strip().splitlines()[-3:]
         sys.stdout.write("".join("    | " + l + "\n" for l in tail))
@@ -131,25 +140,34 @@ def test_stft(target, port_path, stft_port, code=4):
     try:
         h = harness.Harness(port)
         if not h.present():
-            return report("stft", False, "no harness answers on the CPU's UART")
-        h.set_from_text(f"SW0=1,SW1=1,SW5:3={code}")
+            return report(name, False, "no harness answers on the CPU's UART")
+        h.set_all(sw)                                  # SW0, SW1, SW5:3 = code (variant: see above); every other switch low, buttons released (the hands are not trusted)
         if h.is_local():
-            return report("stft", None, "SW15 is up: local control; put SW15 down and rerun")
+            return report(name, None, "SW15 is up: local control; put SW15 down and rerun")
     finally:
         port.close()
     ser = serial.Serial(stft_port, 1_000_000, timeout=0.2)
-    buf, frames, end = bytearray(), [], time.time() + 8
+    buf, frames, end = bytearray(), [], time.time() + (6 if variant == "chirp" else 8)     # the chirp is read for 6 s: it sweeps slowly
     ser.reset_input_buffer()
-    while time.time() < end and len(frames) < 10:
+    while time.time() < end and (variant == "chirp" or len(frames) < 10):
         buf += ser.read(4096)
+        if variant != "chirp":
+            frames = list(SF.frames(bytes(buf)))
+    if variant == "chirp":
         frames = list(SF.frames(bytes(buf)))
     ser.close()
     if len(frames) < 4:
-        return report("stft", False, f"only {len(frames)} stream frames read from {stft_port}")
-    peaks = [hd["peak_hz"] for hd, _ in frames[2:]]
-    ok = all(abs(pk - want_hz) <= 76.3 for pk in peaks) and all(hd["flags"] & 1 and hd["flags"] & 4 for hd, _ in frames[2:])
-    report("stft", ok, f"commanded {want_hz} Hz (SW5:3={code}); {len(frames)} frames, peaks {sorted(set(peaks))} Hz, flags dsp+tone "
-                      f"{'set' if ok else 'wrong or peak out of one bin'}")
+        return report(name, False, f"only {len(frames)} stream frames read from {stft_port}")
+    body = frames[2:]
+    peaks = [hd["peak_hz"] for hd, _ in body]
+    dsp = all(bool(hd["flags"] & 1) == (variant != "plain") for hd, _ in body)
+    if variant == "chirp":
+        ok = dsp and all(hd["flags"] & 4 and hd["flags"] & 8 for hd, _ in body) and max(peaks) - min(peaks) > 1000
+        return report(name, ok, f"SW0, SW1, SW2 commanded; {len(frames)} frames, peaks {min(peaks)}..{max(peaks)} Hz (a sweep), flags dsp+tone+chirp "
+                                f"{'set' if ok else 'wrong or no sweep'}")
+    ok = all(abs(pk - want_hz) <= 76.3 for pk in peaks) and dsp and all(hd["flags"] & 4 and not hd["flags"] & 8 for hd, _ in body)
+    report(name, ok, f"commanded {want_hz} Hz (SW5:3={code}, {'Xbrvdsp' if variant == 'tone' else 'plain RV32IMC'}); {len(frames)} frames, peaks "
+                     f"{sorted(set(peaks))} Hz, flags {'as commanded' if ok else 'wrong or peak out of one bin'}")
 
 
 def main():
@@ -157,6 +175,7 @@ def main():
     ap.add_argument("--target", choices=["sim", "board"], required=True)
     ap.add_argument("--port", default=harness.kem.DEFAULT_PORT)
     ap.add_argument("--stft-port", default=os.environ.get("BRV32P_STFT_PORT", "/dev/ttyUSB1"))
+    ap.add_argument("--stft-variants", default="tone", help="board: tone (default), plain, chirp, comma separated")
     ap.add_argument("--only", default="override,soak,stft")
     ap.add_argument("--soak-count", type=int, default=None, help="programs (default: 3 in simulation, 20 on the board)")
     ap.add_argument("--allow-skip", action="store_true")
@@ -172,7 +191,8 @@ def main():
     if "soak" in want:     # target-specific: Speed and program size
         test_soak(a.target, a.port, a.soak_count or (3 if a.target == "sim" else 20))
     if "stft" in want:
-        test_stft(a.target, a.port, a.stft_port)
+        for v in a.stft_variants.split(","):
+            test_stft(a.target, a.port, a.stft_port, variant=v)
     failed = [n for n, ok in results if ok is False or (ok is None and not a.allow_skip)]
     print(f"== {len([1 for _, ok in results if ok])} passed, {len(failed)} failed or skipped: {', '.join(failed) or 'none'} ==")
     sys.exit(1 if failed else 0)

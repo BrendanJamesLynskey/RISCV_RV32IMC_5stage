@@ -25,6 +25,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "fpga", "kem"))
+sys.path.insert(0, os.path.join(ROOT, "board", "soak"))
 import host as kem  # noqa: E402  (crc16, Timeout)
 
 SYNC = 0x3C
@@ -42,6 +43,7 @@ for _i in range(15):
     REGS[f"SNAP_PERF{_i}"] = 0x20 + _i
 RO = {"ID", "STATUS", "SW_EFF", "SNAP_GPIO_OUT", "SNAP_GPIO_IN", "SNAP_CYCLE", "SNAP_STATUS", "ERR_CNT", "FRAMES_OK", "TRIG_CNT",
       "RULER"} | {f"SNAP_PERF{i}" for i in range(15)}
+FULL_SW_MASK, FULL_BTN_MASK = 0x7FFF, 0x1F             # every overridable input: SW0..SW14 (never SW15) and the five buttons
 BUTTONS = {"C": 0, "U": 1, "L": 2, "R": 3, "D": 4}
 PERF_NAMES = ["minstret", "load_use", "mul_use", "csr_use", "muldiv_busy", "mispredict_flush", "trap_mret_fencei",
               "icache_miss_cyc", "dcache_miss_cyc", "straddle", "other", "cond_branches", "mispredicts", "icache_stalls",
@@ -66,12 +68,13 @@ def frame(op, addr, data=0):
 
 
 def parse_switches(text):
-    """'SW1=1,SW2=0,SW5:3=3,BTNC=1' or a hex word '4000' -> (sw_mask, sw_value, btn_mask, btn_value). SW15 is never overridden."""
+    """'SW1=1,SW2=0,SW5:3=3,BTNC=1' or a hex word '4000' -> (sw_mask, sw_value, btn_mask, btn_value). SW15 is never overridden.
+    A named list overrides only what it names; a hex word takes SW0..SW14 and the five buttons (buttons released): the form for a test."""
     sm = sv = bm = bv = 0
     text = text.strip()
     if text.lower().startswith("0x") or all(c in "0123456789abcdefABCDEF" for c in text) and "=" not in text:
         v = int(text, 16)
-        return 0x7FFF, v & 0x7FFF, 0, 0
+        return 0x7FFF, v & 0x7FFF, 0x1F, 0            # a hex word is the whole input set: every switch except SW15, and the buttons released
     for item in filter(None, (t.strip() for t in text.split(","))):
         name, _, val = item.partition("=")
         name = name.strip().upper()
@@ -97,9 +100,11 @@ def parse_switches(text):
 
 
 class Harness:
-    def __init__(self, port, board=None, tries=3, reply_timeout=1.0):
-        self.port, self.board, self.tries = port, board, tries
-        self.reply_timeout = getattr(port, "reply_timeout", reply_timeout)     # the simulation is slow: its transport asks for longer
+    def __init__(self, port, board=None, tries=None, reply_timeout=None):
+        self.port, self.board = port, board
+        streaming = getattr(port, "stream", False)       # the line carries the STFT stream (1 Mbaud): replies can collide with a frame start
+        self.tries = tries or (12 if streaming else 3)
+        self.reply_timeout = reply_timeout or getattr(port, "reply_timeout", 0.15 if streaming else 1.0)    # the simulation is slow: its transport asks for longer
         self.local = None            # the LOCAL flag of the last reply: True = SW15 up, the override is off
         self.attempts = 0            # attempts used by the last transaction
         self.retries = 0             # retries over the whole session
@@ -172,6 +177,11 @@ class Harness:
         self.set_switches(sm, sv, bm, bv)
         return sm, sv, bm, bv
 
+    def set_all(self, value):
+        """Take every input: SW0..SW14 from `value`, the five buttons released (SW15 stays physical). What a test uses, so that the
+        hands on a board (or the simulation's physical inputs) cannot change its stimulus (doc/test_harness.md, permitted differences)."""
+        self.set_switches(FULL_SW_MASK, value, FULL_BTN_MASK, 0)
+
     def clear_switches(self):
         self.write("SW_OVR", 0)
         self.write("BTN_OVR", 0)
@@ -239,15 +249,41 @@ class Harness:
 
 # ---- transports (the soak's own, plus idle()) -------------------------------------------------------------------------
 
+def stream_present(port, listen=0.15):
+    """True when the line carries the STFT stream (its A5 5A sync bytes at 1 Mbaud): the port must already be at 1 Mbaud."""
+    port.flush_input()
+    buf, end = b"", time.time() + listen
+    while time.time() < end:
+        try:
+            buf += port.read(1, 0.02)
+        except kem.Timeout:
+            pass
+        if b"\xA5\x5A" in buf:
+            return True
+    return False
+
+
 def open_port(target, port_path=None, **kw):
-    """target 'board': the USB-UART (soak.Serial at 115200); 'sim': the board top level in Icarus with the harness built in."""
+    """target 'board': the USB-UART (soak.Serial); 'sim': the board top level in Icarus with the harness built in.
+    Board baud (kw baud=): 115200, 1000000, or "auto" (the default): 1 Mbaud when the STFT stream is on the line, else 115200.
+    The harness answers at the rate of the host's frame. On the STFT build a reply at 115200 takes 0.8 ms of a 1.85 ms gap between
+    stream frames and one starts in the reply about a quarter of the time (measured, doc/test_harness.md); at 1 Mbaud the reply is
+    90 us and one in twenty is hit. The harness cannot see a stream frame start once its own reply has begun, so the client talks at
+    the stream rate and retries (every request is idempotent): port.stream is set and Harness takes more tries and a shorter wait."""
     import soak
     if target == "sim":
         p = soak.Sim(kw.pop("workdir", os.path.join(ROOT, "build", "harness", "sim_work")), kw.pop("maxcycles", 400_000_000),
                      harness=True, **kw)
     else:
-        p = soak.Serial(port_path or kem.DEFAULT_PORT, 115200)
+        baud = kw.pop("baud", "auto")
+        p = soak.Serial(port_path or kem.DEFAULT_PORT, 1_000_000 if baud == "auto" else baud)
         p.idle = lambda: time.sleep(0.003)
+        p.stream = baud == 1_000_000                    # asked for 1 Mbaud: the STFT build
+        if baud == "auto":
+            if stream_present(p):
+                p.stream = True
+            else:
+                p.set_baud(115200)
     return p
 
 
@@ -255,10 +291,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--port", default=kem.DEFAULT_PORT)
     ap.add_argument("--sim", action="store_true")
+    ap.add_argument("--baud", default="auto", help="board: 115200, 1000000 or auto (1 Mbaud when the STFT stream is on the line)")
     ap.add_argument("cmd", choices=["read", "write", "snapshot", "sw", "soft-reset", "hold", "release", "status", "counters"])
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
-    port = open_port("sim" if a.sim else "board", a.port)
+    port = open_port("sim" if a.sim else "board", a.port, **({} if a.sim else {"baud": a.baud if a.baud == "auto" else int(a.baud)}))
     h = Harness(port)
     try:
         if a.cmd == "read":

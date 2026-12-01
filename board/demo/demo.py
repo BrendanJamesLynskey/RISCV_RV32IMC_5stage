@@ -8,7 +8,7 @@
     board/demo/demo.py --check                every file, script and requirement id a menu entry names exists
     board/demo/demo.py --only SOAK --harness  use the harness bitstream (HARNESS_EN=1) and set the entry's switches through it
     board/demo/demo.py --only STFT --harness --switches "SW0=1,SW1=1,SW5:3=4"   the switches by name (or a hex word), applied after the load
-    board/demo/demo.py --harness-check        the harness acceptance tests on the loaded bitstream (tests/harness/test_shared.py --target board)
+    board/demo/demo.py --harness-check [override,soak,stft]  the harness acceptance tests on the loaded bitstream (tests/harness/test_shared.py --target board)
 
 Each entry loads its bitstream into the configuration SRAM over JTAG (board/program_sram.tcl: volatile, never flash, only
 the cable of the owner's board), runs its host command and compares the output with the expected result. --dry-run prints
@@ -548,11 +548,12 @@ def main():
                     "switches through the harness (no hand on a switch)")
     ap.add_argument("--switches", metavar="SPEC", help="switches to set through the harness after each load: 'SW1=1,SW5:3=4,BTNC=1' or a hex word; "
                     "SW15 stays physical (up = LOCAL: the override is off and this says so)")
-    ap.add_argument("--harness-check", action="store_true", help="run the harness acceptance tests on the board that is loaded now")
+    ap.add_argument("--harness-check", nargs="?", const="", metavar="TESTS", help="run the harness acceptance tests on the board that is loaded now; "
+                    "TESTS (override,soak,stft; default all) picks the ones that fit the bitstream: soak build override,soak; STFT build override,stft; dashboard override")
     a = ap.parse_args()
     OPTS["harness"], OPTS["switches"] = a.harness, a.switches
-    if a.harness_check:
-        return subprocess.call([PY, "tests/harness/test_shared.py", "--target", "board", "--port", PORT], cwd=ROOT)
+    if a.harness_check is not None:
+        return subprocess.call([PY, "tests/harness/test_shared.py", "--target", "board", "--port", PORT] + (["--only", a.harness_check] if a.harness_check else []), cwd=ROOT)
     if a.check:
         errs = check()
         for e in errs:

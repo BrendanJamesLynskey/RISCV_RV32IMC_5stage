@@ -1,0 +1,8 @@
+UART at 921600 baud
+[soak 18:25:08] programs 25  match 25  mismatch 0  ref_sc_quantum 0  hang 0  error 0  | instructions 616,750  cycles 2,383,638  interrupts 562  | 26656 programs/h
+  configs (programs, failures): alu 3/0, amo 4/0, branch 3/0, csr 3/0, div 3/0, mem 3/0, mixed 3/0, rvc 3/0
+[soak 18:25:11] programs 50  match 50  mismatch 0  ref_sc_quantum 0  hang 0  error 0  | instructions 1,796,477  cycles 7,511,374  interrupts 1,716  | 26979 programs/h
+  configs (programs, failures): alu 6/0, amo 7/0, branch 7/0, csr 6/0, div 6/0, mem 6/0, mixed 6/0, rvc 6/0
+harness counters: {'bad_crc': 0, 'aborted': 0, 'frames_ok': 246, 'triggers': 248, 'false_triggers': 0, 'ruler_clocks': 54}  (triggers on the loader's frames and bad-CRC drops are the measured false-trigger count)
+[soak 18:25:13] programs 60  match 60  mismatch 0  ref_sc_quantum 0  hang 0  error 0  | instructions 1,984,988  cycles 8,290,542  interrupts 1,939  | 26785 programs/h
+  configs (programs, failures): alu 7/0, amo 8/0, branch 8/0, csr 8/0, div 8/0, mem 7/0, mixed 7/0, rvc 7/0

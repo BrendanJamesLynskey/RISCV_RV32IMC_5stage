@@ -1,0 +1,4 @@
+  115200 baud: 1000 reads, 712 answered intact, 288 without a reply (28.8 %); harness executed 1000 of 1000, REPLY_DROPPED 0, bad_crc 0, abandoned 0, false triggers 1
+           with up to 12 tries per read: 1000 reads, attempts needed {1: 821, 2: 167, 3: 12}, 0 never answered, 1000 answered within 3 attempts
+ 1000000 baud: 1000 reads, 966 answered intact, 34 without a reply (3.4 %); harness executed 1000 of 1000, REPLY_DROPPED 0, bad_crc 0, abandoned 0, false triggers 0
+           with up to 12 tries per read: 1000 reads, attempts needed {1: 969, 2: 30, 3: 1}, 0 never answered, 1000 answered within 3 attempts

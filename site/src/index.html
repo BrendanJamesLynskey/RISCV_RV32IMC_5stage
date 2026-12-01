@@ -271,7 +271,7 @@
 
 <section id="harness"><div class="wrap">
   <h2>Test harness: the testbench, on the board <span class="badge">IN PROGRESS</span></h2>
-  <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. It is written and simulated; the board runs and the Vivado builds are still to be made.</p>
+  <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. On the board (1 Dec 2026) the three shared tests pass on three bitstreams, a 60-program soak through the harness matches Spike 60 of 60 with 0 false triggers, and board acceptance found two defects in the tests and the client, none in the RTL. The Vivado cost comparison and the LOCAL (SW15 up) run are still to be made.</p>
   <details class="dr" id="harness-side-by-side" open><summary>Simulation testbench against in-FPGA harness</summary>
     <div class="tw" tabindex="0" role="region" aria-label="Testbench and harness compared, scrolls sideways"><table>
       <thead><tr><th scope="col">Role</th><th scope="col">Simulation testbench (PC)</th><th scope="col">In-FPGA harness (board)</th></tr></thead>
@@ -290,7 +290,7 @@
     <p><b>Local or remote.</b> Switch 15 up means local: the override is off and the physical switches count. Switch 15 down means remote: the override applies, and LD15 is lit. One switch disables the override, so the others can be used by hand for a demo.</p>
   </details>
   <details class="dr" id="harness-one-test"><summary>One test, two targets, and where they may differ</summary>
-    <p>A test is written once against a host library and runs unchanged in CI (the board top level in Icarus) and on the board. Three run that way: the switch override (set a mask, read the effective inputs and the snapshot, clear, confirm the physical inputs are back), the soak smoke test (override SW14, soft reset, load and run programs, none differing from Spike), and one STFT check (set the on-chip tone through the harness; the stream's peak is the commanded tone within one bin, 76.3 Hz). Any difference between the targets must be a row of this table; anything else is a defect.</p>
+    <p>A test is written once against a host library and runs unchanged in CI (the board top level in Icarus) and on the board. Three run that way: the switch override (set a mask, read the effective inputs and the snapshot, clear, confirm the physical inputs are back), the soak smoke test (override SW14, soft reset, load and run programs, none differing from Spike), and one STFT check (set the on-chip tone through the harness; the stream's peak is the commanded tone within one bin, 76.3 Hz). The physical switches on the board are whatever the hands left: the first STFT run on the board found SW2 up, so the 3000 Hz tone became the chirp. A test that needs inputs now takes every one of them (SW0 to SW14 and the five buttons), and a check in the repository fails a test that does not. Any difference between the targets must be a row of this table; anything else is a defect.</p>
     <div class="tw" tabindex="0" role="region" aria-label="Permitted differences, scrolls sideways"><table>
       <thead><tr><th scope="col">Aspect</th><th scope="col">Simulation</th><th scope="col">Board</th><th scope="col">Why allowed, and the bound</th></tr></thead>
       <tbody>
@@ -299,12 +299,22 @@
         <tr><th scope="row">State across programs</th><td>starts empty</td><td>keeps predictor and cache state</td><td>never a way to skip a failure: the soak sim also runs programs back to back</td></tr>
         <tr><th scope="row">Observability</th><td>waveforms</td><td>frame grabs, LEDs, the snapshot</td><td>named in each test</td></tr>
         <tr><th scope="row">Clock and reset</th><td>ideal; testbench reset</td><td>50 MHz; button, BREAK or soft reset</td><td>soft reset must be identical on both</td></tr>
-        <tr><th scope="row">Idle gap and bit rate of harness frames</th><td>60 µs gap, fast UART</td><td>2 ms gap, 115200 or 921600</td><td>the production gap and the three rates are tested on their own</td></tr>
+        <tr><th scope="row">Idle gap and bit rate of harness frames</th><td>60 µs gap, fast UART</td><td>2 ms gap, 115200, 921600 or 1 Mbaud</td><td>the production gap and the three rates are tested on their own</td></tr>
       </tbody>
     </table></div>
   </details>
-  <details class="dr" id="harness-status"><summary>What exists, and what is still to be done</summary>
-    <p>Written and simulated: the decoder and registers, the override with local and remote, soft reset and hold, the snapshot, the listen-before-talk reply, the CPU-side access, the client library and the three shared tests. Still to do: the three Vivado builds (soak, STFT, dashboard) with their LUT, flip-flop and timing figures, the board runs of the shared tests, and the false-trigger count over a 60-program board soak. This section will then report the register count, the cost, the false-trigger count and the three tests on both targets, and the badge will change. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
+  <details class="dr" id="harness-status"><summary>Board results, and what is still to be done</summary>
+    <div class="tw" tabindex="0" role="region" aria-label="Harness board results, scrolls sideways"><table>
+      <thead><tr><th scope="col">Run on the Nexys A7 (1 Dec 2026)</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Override test, soak, STFT and dashboard builds</th><td>passes on all three bitstreams; after a fresh load no override is set</td></tr>
+        <tr><th scope="row">Soak through the harness, 60 programs</th><td>60 of 60 match Spike; 248 triggers, 246 good frames, 0 bad-CRC drops, 0 abandoned frames, 0 false triggers</td></tr>
+        <tr><th scope="row">STFT through the harness, 3000 Hz commanded</th><td>peaks 2999 to 3002 Hz, plain and Xbrvdsp; the chirp sweeps 197 to 7972 Hz</td></tr>
+        <tr><th scope="row">Reply on the STFT stream, 1000 reads</th><td>28.8 % of replies lost at 115200 and 3.4 % at 1 Mbaud, because a stream frame started inside the reply; every request was executed; with retries 1000 of 1000 were answered within 3 attempts</td></tr>
+        <tr><th scope="row">Hold</th><td>with the SoC held in reset the harness answers and an override write applies</td></tr>
+      </tbody>
+    </table></div>
+    <p>Two defects came out of the board runs. The STFT test left the physical SW2 up (fixed by taking every input). The client talked at 115200 on the STFT build, where the 1 Mbaud stream takes the wire for 1.43 ms of every 3.28 ms and a long reply is often overlapped; it now talks at the stream's rate and retries. The logs are in <code>doc/board_evidence/2026-12-01/</code>. Still to do: the three Vivado builds with and without the harness (LUTs, flip-flops, timing: REQ-TH-14), the LOCAL case with SW15 up on the board, and a hung CPU on the board. The badge stays until then. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
   </details>
 </div></section>
 

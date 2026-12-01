@@ -1,0 +1,23 @@
+# dashboard harness build, fresh JTAG load, nothing cleared by the host (REQ-TH-3: a board reset leaves no override)
+0x00000000
+0x00000000
+0x00000007
+in_reset=0 boot_status=0 reply_dropped=0 local=0
+# HOLD (REQ-TH-6, REQ-TH-9: the harness answers with the SoC in reset)
+in_reset=1 boot_status=0 reply_dropped=0 local=0
+0x54480001
+override applied (SW15 down)
+0x00000007
+override applied (SW15 down)
+in_reset=0 boot_status=0 reply_dropped=0 local=0
+0x00000000
+0x00000000
+{'bad_crc': 0, 'aborted': 0, 'frames_ok': 19, 'triggers': 21, 'false_triggers': 0, 'ruler_clocks': 434}
+# dashboard harness build, physical SW0, SW1, SW2 up (0x0007). HOLD, then override SW0=0, SW1=0, SW14=1: expect SW_EFF 0x04004 (REQ-TH-6, REQ-TH-9)
+in_reset=1 boot_status=0 reply_dropped=0 local=0
+0x54480001
+override applied (SW15 down)
+0x00004004
+override applied (SW15 down)
+0x00000007
+in_reset=0 boot_status=0 reply_dropped=0 local=0

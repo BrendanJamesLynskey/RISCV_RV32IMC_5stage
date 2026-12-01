@@ -74,7 +74,7 @@ and skip everything else) see at most the sync byte of a harness frame.
    idle for 2 character times (20 bit times) at the measured rate. If it cannot start within 50 ms (`LBT_GIVEUP`) it drops the
    reply and sets `STATUS.REPLY_DROPPED` (cleared when STATUS is read); the host retries (every request is idempotent). It cannot
    see a CPU transmission that starts after the reply has begun: the rule for hosts is no harness frames while a CPU transaction is
-   in flight.
+   in flight. **The STFT stream is such a transmission** (see "Replies on the STFT build" below).
 
 Residual risk, honestly: (a) a false trigger inside a CPU frame needs a 2 ms stall in the host's own write stream and a payload byte
 equal to 0x3C (1 in 256 of such stalls). The CPU frame then loses the 8 bytes the harness consumed and fails its CRC; this is
@@ -82,8 +82,9 @@ detected, not silent (`tests/harness/tb_harness_top.v`, the stall case: the load
 `fpga/kem/host.py` does; the soak host would time out and reset). (b) A false accept by chance per false trigger: type valid (about
 1/32) times address valid (about 1/4) times CRC (2^-16), below 1e-6. (c) The harness counts triggers, good frames and bad frames,
 so the real false-trigger rate can be measured instead of estimated: `TRIG_CNT` against `FRAMES_OK` (a trigger that is not a
-good frame was a false trigger or a damaged frame). `soak.py --harness-poll` logs them. The board figure is **Pending** (a board
-run); simulation figures are in the table of results below.
+good frame was a false trigger or a damaged frame). `soak.py --harness-poll` logs them. Board figure (1 Dec 2026, soak build, a 60-program soak
+with polls): 248 triggers, 246 good frames, 0 bad-CRC drops, 0 abandoned frames, so 0 false triggers (`doc/board_evidence/2026-12-01/harness_soak_60_poll.log`);
+simulation figures are in the table of results below.
 
 ## Frames and errors
 
@@ -177,7 +178,7 @@ Any difference not in this table is a defect.
 | Aspect | Simulation | Board | Why it is permitted, and how it is bounded |
 |---|---|---|---|
 | Speed and program size | Slow (the soak sim caps the program count and uses `DASH_EN=0`); a test caps cycles | Real time, hours possible | Tests take a `--count` and a timeout per target; results are compared as pass/fail and signatures, never as time |
-| Physical inputs | PDM microphone and the VGA picture are not modelled (the STFT check uses the on-chip tone); the simulation sets SW and buttons itself (`Sim.set_physical`) | Real microphone, monitor, hands on the switches | Tests that need them are board-only and say so; mic-free paths must give identical stream bytes |
+| Physical inputs | PDM microphone and the VGA picture are not modelled (the STFT check uses the on-chip tone); the simulation sets SW and buttons itself (`Sim.set_physical`) | Real microphone, monitor, hands on the switches | Tests that need them are board-only and say so; mic-free paths must give identical stream bytes. **Physical inputs are arbitrary on the board** (a raised SW2 turned a commanded 3000 Hz tone into the chirp on 1 Dec 2026; in simulation they are 0), so a shared test must not depend on them: every test except the override test takes every overridable input (SW0..SW14 and the five buttons: `Harness.set_all`, or a hex word to `--switches`) with explicit values, and `check_safety.py` fails a shared test that sets a partial mask |
 | Warm state across programs | Each sim run starts empty | The board keeps predictor, cache and memory state from earlier programs (`doc/board_soak.md`, bug 4) | Not a way to hide failures: the soak sim must also run programs back to back without reset; a board-only mismatch is a defect to investigate, never a skip |
 | Observability | Waveforms, full traces | Frame grabs, LEDs, 7-segment, the snapshot | A check needing waveforms is sim-only; one needing a frame grab is board-only; both are named in the test |
 | Clock | Ideal | 50 MHz from the MMCM | None beyond the cycle-count equality already shown (REQ-FPGA-4) |
@@ -196,21 +197,52 @@ Any difference not in this table is a defect.
 | board top level: hung CPU | `tests/harness/run_top.sh hung` | 4 of 4 |
 | board top level: loader ROM next to harness frames, stall, BREAK | `tests/harness/run_top.sh loader` | 13 of 13 |
 | structure: REQ-TH-5, no user of 0x2000_08xx, REQ-TH-16 | `python3 tests/harness/check_safety.py` | pass |
-| one test, two targets (simulation target) | `tests/harness/test_shared.py --target sim` | override pass; soak 2 of 2 programs match Spike (harness counters afterwards: 11 triggers, 9 frames, 0 false triggers); STFT pass (14 of 14 frames bit-exact, peak 3002 Hz for 3000 Hz) |
+| one test, two targets (simulation target, `--target sim`) | `tests/harness/test_shared.py --target sim` | override pass; soak 2 of 2 programs match Spike (harness counters afterwards: 11 triggers, 9 frames, 0 false triggers); STFT pass (14 of 14 frames bit-exact, peak 3002 Hz for 3000 Hz) |
 
 The false-trigger count over the soak is `triggers - frames_ok - 2` (the reads of the two counters are themselves triggers counted before their frames
-ran). The board figure over a 60-program soak is Pending.
+ran). The board figure over a 60-program soak is 0 false triggers (the `false_triggers` field of `counters()` is trigger minus good frames minus 2; it reads 1 too high, most likely when the client had to retry the `TRIG_CNT` read, because the retry is a second trigger and a second good frame; `ERR_CNT` stays 0 and is the reliable check).
 
 Existing suites unchanged with `HARNESS_EN=0` (the default): `tests/isa/run_isa.sh` (Spike lockstep), the KEM end to end
 (`fpga/kem/host.py --sim`), the secure-boot simulation (`board/sim_secboot.sh`), `soak.py --sim`, the STFT end to end
 (`fpga/audio/test/run_stft_e2e.sh`).
 
-## Board acceptance (Pending, the main session's runs)
+## Replies on the STFT build
 
-`board/demo/demo.py --harness-check` (the three shared tests on the loaded bitstream); `demo.py --only STFT --harness` sets SW0, SW1
-and SW5:3 through the harness (then SW2 for the chirp, SW9 for the CQT view with `--switches`); a 60-program soak with a harness poll between
-programs (`soak.py --switches SW14=1 --soft-reset --harness-poll --count 60`) with the `TRIG_CNT` and `ERR_CNT` figures recorded; the
-three Vivado builds above with their utilisation and timing.
+On the STFT build the stream (143-byte frames at 1 Mbaud, 305 a second: 1.43 ms of every 3.28 ms) shares the TX wire with the harness' reply. The
+reply waits for 20 quiet bit times, but it cannot see a stream frame that starts after the reply has begun, and the two are ANDed, so such a reply
+arrives damaged. Measured on the board (`tests/harness/board_reply_loss.py`, 1000 ID reads, one attempt each, `doc/board_evidence/2026-12-01/harness_stft_reply_loss.log`):
+
+| Host rate | Reply length | Replies lost at the first attempt | Requests executed | `REPLY_DROPPED` | Attempts needed with up to 12 tries |
+|---|---|---|---|---|---|
+| 115200 | 0.78 ms | 288 of 1000 (28.8 %) | 1000 of 1000 | 0 | 1: 821, 2: 167, 3: 12 |
+| 1 Mbaud | 0.09 ms | 34 of 1000 (3.4 %) | 1000 of 1000 | 0 | 1: 969, 2: 30, 3: 1 |
+
+So the harness is not at fault (every request arrived, was executed and was counted; no bad CRC, no abandoned frame; the drop flag is for a line
+that stays busy 50 ms): the reply loses a race with a stream frame that a listen-before-talk harness cannot win. The earlier simulation claim (1000 of
+1000 at the first attempt) holds for its stream, which the testbench starts at a fixed phase from the request; the board has no such phase. The client's rules,
+in `board/harness/harness.py`: (1) on a build whose line carries the stream (A5 5A seen at 1 Mbaud), talk at 1 Mbaud, so a reply is 9 times shorter;
+(2) retry up to 12 times with a 0.15 s wait (every request is idempotent), instead of 3 tries and 1 s. With these, 1000 of 1000 reads were answered within
+3 attempts. The first board runs used 115200 and 3 tries and failed: the override test (a `BTN_OVR` write lost all three replies) and the STFT test.
+A write whose reply is lost has still happened (the retry repeats the same value).
+
+## Board acceptance (1 Dec 2026, Nexys A7, SRAM loads of `soak_harness`, `stft_harness` and `dash_harness`; main + banner 0ff53e9)
+
+| Run | Result |
+|---|---|
+| soak build: `test_shared.py --target board --only override,soak` (twice, and once through `demo.py --harness-check override,soak`) | override pass; soak 20 of 20 programs match Spike each time; counters 0 bad CRC, 0 abandoned, 0 false triggers |
+| soak build: 60 programs, `--switches 0x4000 --soft-reset --harness-poll` | 60 of 60 match, 0 hang, 0 error; 248 triggers, 246 good frames, 0 false triggers |
+| STFT build: `--only override,stft --stft-variants tone,plain,chirp` | override pass; 3000 Hz commanded (SW5:3 = 4): peaks 3000 and 3002 Hz (Xbrvdsp), 2999 to 3002 Hz (plain), 28 frames each; chirp (SW0, SW1, SW2): 1833 frames, peaks 197 to 7972 Hz |
+| STFT build: `demo.py --harness-check override,stft` | override pass; STFT pass (peaks 2999 to 3002 Hz) |
+| STFT build: reply loss | table above |
+| dashboard build: `--only override` and `demo.py --harness-check override` | pass; counters 0 bad CRC, 0 abandoned, 0 false triggers |
+| dashboard build: fresh load, then HOLD | `SW_OVR` and `BTN_OVR` read 0 (no override after a board reset); under HOLD `IN_RESET` = 1, `ID` reads 0x54480001 and an override write gives `SW_EFF` 0x4004 |
+
+The physical switches during these runs: SW0, SW1 and SW2 up, SW15 down (REMOTE). Not run: SW15 up (LOCAL) on the board (no hand on the board), a hung CPU on the
+board, the three Vivado builds with and without the harness (REQ-TH-14, Pending: utilisation and timing).
+
+Two defects were found and fixed in the tests and the client, none in the RTL: (1) the STFT test set only SW0, SW1 and SW5:3 and left the physical SW2 up, so
+the board played the chirp, not the 3000 Hz tone (in simulation the physical inputs are 0, which hid it); the shared tests now take every input (see the
+permitted-differences table) and `check_safety.py` enforces it. (2) The client's reply handling on the STFT stream (above).
 
 ## Notes on the specification text (dated)
 

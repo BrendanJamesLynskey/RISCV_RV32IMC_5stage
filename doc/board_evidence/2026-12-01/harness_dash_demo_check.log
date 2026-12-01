@@ -1,0 +1,3 @@
+== shared harness tests, target board ==
+  PASS override: set/read/snapshot/clear matched the model (physical 0x00007)
+== 1 passed, 0 failed or skipped: none ==

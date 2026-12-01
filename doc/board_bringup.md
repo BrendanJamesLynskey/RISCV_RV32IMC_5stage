@@ -165,11 +165,35 @@ Vivado 2025.2 (30 Nov 2026, one thread, about 15 minutes each, same RTL and the 
 timing met in both (WNS +0.349 ns, WHS +0.049 ns, no failing endpoints), 14,895 LUTs (23.5 %), 34 block-RAM tiles (25.2 %).
 Bitstreams: `build/secboot_good/nexys_a7.bit`, `build/secboot_tampered/nexys_a7.bit` (3.8 MB each; `build/` is not committed).
 
+### Running-demo code on the display
+
+Each demo firmware writes a two-character code once at start, before any timed region, and the 7-segment display
+shows it beside the banner (SW15 up) or beside the hex digits (SW15 down). The write goes over the existing dashboard
+channel to the top level: **`0x2000_0410`** (dash address 0x10; bits [15:8] the left character, [7:0] the right; reset
+value 0 = no code; the program name uses dash addresses 0x00 to 0x0C). The C macro is `DEMO_CODE('d', '1')`.
+
+| Code | Firmware | Source |
+|---|---|---|
+| `d0` | board bring-up | `board/sw/bringup.c` |
+| `d1` | dashboard menu | `board/sw/menu.c` |
+| `d3` | ML-KEM board program (the same build serves the d7 demo) | `fpga/kem/kem_board.c` |
+| `d6` | secure-boot application (the ROM is unchanged and shows nothing) | `fpga/secboot/secboot_app_board.S` |
+| `So` | soak loader ROM | `board/soak/rom/soak_rom.c` |
+| `St` | STFT | `board/sw/stft.c` |
+
+Layouts. SW15 up, no code: ` 8AU32P ` exactly as below. SW15 up with a code: `8AU32P` on digits 7..2 and the code on
+digits 1..0 (for example `8AU32Pd6`). SW15 down with a code: the program's four hex digits stay on digits 3..0, the
+code is on digits 7..6 and digits 5..4 are blank (all eight digits are then scanned at 190 Hz each; with no code the
+four-digit scan is unchanged). Glyphs: 0 to 9, `d`, `S` (as 5), `o`, `t`, `b`, `u`, blank (space or 0x00) and `-` for
+any other character. A refused secure boot never runs the application, so it shows no code (`dEAD` in hex mode, the plain
+banner in banner mode). The soak itself is not firmware and has no code. Simulated by `SW15=0|1 board/sim_secboot.sh
+good|tampered` and by the directed test `board/sim_code.sh` (`tb/tb_nexys_a7_code.v`: every glyph class, both modes, clearing).
+
 ### Banner mode (for the photo)
 
 SW15 up: all eight 7-segment digits show the static banner ` 8AU32P ` (BRV32P in capitals as far as seven segments allow: B as 8, R as A, V as U), each digit refreshed at
 190 Hz (50 MHz / 2^18 for the eight-digit scan; the hex display keeps its four-digit scan). SW15 down: the display
-is as before (four hex digits from GPIO bits [31:16], AN[7:4] off). SW15 passes through its own two-flop
+is as before (four hex digits from GPIO bits [31:16], AN[7:4] off unless a demo code is shown, see above). SW15 passes through its own two-flop
 synchroniser; the GPIO input path (SW15 is still GPIO bit 15) and every cycle count are untouched; the change is
 in `nexys_a7_top.v` only. For the photo: load `build/secboot_good/nexys_a7.bit` with SW15 up before or after
 loading; the green LD16/LD17 and the banner show together. Simulated (`SW15=1 board/sim_secboot.sh good`): the

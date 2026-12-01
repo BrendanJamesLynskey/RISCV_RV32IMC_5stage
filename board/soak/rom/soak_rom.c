@@ -28,6 +28,8 @@
 #include <stdint.h>
 
 #define GPIO_BASE   0x20000000u
+/* the running-demo code on the 7-segment display: two ASCII characters, see doc/board_bringup.md */
+#define DEMO_CODE(a, b) (*(volatile uint32_t *)0x20000410u = ((uint32_t)(a) << 8) | (uint32_t)(b))
 #define UART_BASE   0x20000100u
 #define TIMER_BASE  0x20000200u
 #define GPIO_OUT    (*(volatile uint32_t *)(GPIO_BASE + 0x00))
@@ -334,6 +336,7 @@ void loader_loop(void)
 
 void rom_main(void)
 {
+  DEMO_CODE('S', 'o');
   GPIO_DIR = 0xFFFFFFFFu;
   C->intr = 0; C->lfsr = 0; C->irq_on = 0; C->mcause = 0; C->hang_pc = 0; C->t_start = 0; C->budget = 0x7FFFFFFF;
   rom_hash0 = sig_hash((const volatile uint32_t *)__rom_text_start, (uint32_t)(__rom_text_end - __rom_text_start) / 4);

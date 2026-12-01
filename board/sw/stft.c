@@ -24,6 +24,8 @@
 #define GPIO_OUT REG(0x20000000u)
 #define GPIO_IN  REG(0x20000004u)
 #define GPIO_DIR REG(0x20000008u)
+/* the running-demo code on the 7-segment display: two ASCII characters, see doc/board_bringup.md */
+#define DEMO_CODE(a, b) (*(volatile uint32_t *)0x20000410u = ((uint32_t)(a) << 8) | (uint32_t)(b))
 #define A_CTRL   REG(0x20000500u)
 #define A_TONE   REG(0x20000504u)
 #define A_FTW    REG(0x20000508u)
@@ -98,6 +100,7 @@ static void read_pairs(int16_t *dst, uint32_t first_pair, int n)
 
 int main(void)
 {
+  DEMO_CODE('S', 't');
   GPIO_DIR = 0xFFFFFFFFu;
   clear_text();
   draw_axes(0);

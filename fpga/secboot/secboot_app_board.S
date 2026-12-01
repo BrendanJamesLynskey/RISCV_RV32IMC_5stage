@@ -9,6 +9,9 @@ _start:
   sw      t1, 8(t0)               /* all pins are outputs */
   li      t1, 0x600d00ff
   sw      t1, 0(t0)               /* LEDs 0x00FF, display 600d */
+  li      t0, 0x20000410          /* running-demo code on the 7-segment display: "d6" (doc/board_bringup.md) */
+  li      t1, 0x6436
+  sw      t1, 0(t0)
   li      t0, 0x20000100          /* UART: tx at +0, status at +8 (bit 0 = busy) */
   la      t2, msg
 1:

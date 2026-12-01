@@ -143,7 +143,7 @@ DEMOS = [
         id="D0", title="Boot and cycle counts: the board equals the simulation",
         reqs=["REQ-FPGA-4", "REQ-SW-1"], bits="bringup", default="sim", duration="2 min on the board, 1 min in simulation",
         setup="Nexys A7 on USB-UART (J6), power on. Switches all down. Read the UART at 115200 8N1. CPU_RESET reruns the program.",
-        look="The three program lines on the terminal: cycle and instruction counts that were printed by the simulation first.",
+        look="The three program lines on the terminal: cycle and instruction counts that were printed by the simulation first. Display code d0 (SW15 up: 8AU32Pd0).",
         expect="BRV32P up; crc32 cycles=32902 instret=31245; fir cycles=17169 instret=14860; div cycles=4838 instret=587; DONE.",
         sim=[cmd(["board/sw/build.sh", "bringup"]),
              cmd(["board/sim.sh", "bringup"], expect=[r"crc32 cycles=32902 instret=31245", r"fir cycles=17169 instret=14860",
@@ -158,7 +158,7 @@ DEMOS = [
         reqs=["REQ-SEC-3", "REQ-INT-3", "REQ-UA-2"], bits="dash", default="board", duration="2 min",
         setup="VGA to the monitor or the capture chain (1280x720 at 60 Hz). Switches down. Button C holds the current benchmark.",
         look="The coloured bar: retired cycles and the ten stall causes, redrawn from the core's own counters for each of FIR, FFT, AES, "
-             "polynomial multiply (2.4 s each); IPC, mispredict share, cache stalls per 1000 instructions. No software draws it.",
+             "polynomial multiply (2.4 s each); IPC, mispredict share, cache stalls per 1000 instructions. No software draws it. Display code d1.",
         expect="A stable picture (the monitor locks) whose bar changes shape from benchmark to benchmark. Judged by eye; nothing to compare on the host.",
         sim=[cmd(["board/sim_dash_unit.sh"], expect=[r"hsync 40 pixels, line 1650 pixels, vsync 5 lines"], timeout=900)],
         board=[load("dash"), pause("watch the monitor: the bar should change shape every 2.4 s; the committed capture is "
@@ -169,7 +169,7 @@ DEMOS = [
         id="D3", title="ML-KEM-512 key exchange between the board and the laptop",
         reqs=["REQ-EXT-5", "REQ-EXT-2"], bits="kem_ext", default="board", duration="1 min (30 s run)",
         setup="UART cable to the laptop. Switches down. Load from cold and use --seed 1 so the cycle counts repeat.",
-        look="'equals the model's KeyGen', 'shared secrets MATCH' in both directions, and the three core-cycle counts.",
+        look="'equals the model's KeyGen', 'shared secrets MATCH' in both directions, and the three core-cycle counts. Display code d3.",
         expect="Both directions MATCH; ext build; KeyGen 1,289,817 and Decaps 1,397,493 for --seed 1 from a cold load.",
         sim=[cmd(["fpga/kem/build.sh", "ext"]),
              cmd([PY, "fpga/kem/host.py", "--sim", "--backend", "ext", "--direction", "board-keygen", "--seed", "1"],
@@ -202,7 +202,7 @@ DEMOS = [
         reqs=["REQ-SEC-1", "REQ-EXT-2"], bits="secboot_good", default="board", duration="3 min (two loads)",
         setup="SW15 up for the ` 8AU32P ` banner (SW15 down shows 600d / dead). Green LD16/LD17 = booted, red = refused. "
               "The UART is read from just before each load (the ROM prints at configuration); CPU_RESET reruns the ROM.",
-        look="LEDs and display, and the UART: hash, the cycle count (0xc32b in both), BOOT or REFUSED.",
+        look="LEDs and display (the application shows code d6; a refused image shows none), and the UART: hash, the cycle count (0xc32b in both), BOOT or REFUSED.",
         expect="Good: 'secboot: hash 411899a0 cycles 0000c32b BOOT', 'secboot app: running', DONE. Tampered: 'hash 94849c7a ... REFUSED'.",
         sim=[cmd(["board/sim_secboot.sh", "good"], timeout=900), cmd(["board/sim_secboot.sh", "tampered"], timeout=900)],
         board=[load("secboot_good", uart=dict(secs=30, expect=[r"secboot: hash 411899a0 cycles 0000c32b BOOT", r"secboot app: running", r"DONE"])),
@@ -240,7 +240,7 @@ DEMOS = [
         duration="2 min for 60 programs; leave it running for the interview",
         setup="SW14 UP. UART cable. Spike on the host. The view needs a terminal of at least 100x30.",
         look="Programs, match/mismatch/hang counts, programs per hour, the configuration mix, coverage events per 1000 instructions, "
-             "the last failure (none expected on the fixed core).",
+             "the last failure (none expected on the fixed core). Display code So while the loader waits.",
         expect="60 programs, 0 mismatch, 0 hang.",
         sim=[cmd([PY, "board/soak/soak_view.py", "--run", "--plain", "--", "--sim", "--count", "2", "--log", "build/demo/soak_sim.jsonl",
                   "--fail-dir", "build/demo/soak_sim_fail"], expect=[r"SOAK SUMMARY programs 2 match 2 mismatch 0 hang 0"], timeout=3600)],
@@ -254,7 +254,7 @@ DEMOS = [
         reqs=["REQ-EXT-1", "REQ-SEC-2"], bits="stft", default="board", duration="3 min",
         setup="VGA to the monitor or capture chain. SW14 and SW15 down; SW0 plain/Xbrvdsp, SW1 tone, SW2 chirp, SW9 CQT, SW13 colour bars "
               "(video-path check). Use SW1 up (tone) in a quiet room so the waterfall is not black. USB: the FT2232's second channel.",
-        look="The waterfall and the readouts (cycles per frame, CPU load, dropped frames). SW0 up: the Xbrvdsp build, fewer cycles per frame.",
+        look="The waterfall and the readouts (cycles per frame, CPU load, dropped frames). SW0 up: the Xbrvdsp build, fewer cycles per frame. Display code St.",
         expect="The viewer opens and draws frames (the frame checker reports a clean stream). Judged by eye; the plain build drops frames by design.",
         sim=[cmd(["fpga/audio/fw/run_stft.sh"], timeout=3600)],
         board=[load("stft"), pause("SW1 up for the tone (SW5:3 picks the frequency); then press Enter to open the viewer (close its window to finish)"),

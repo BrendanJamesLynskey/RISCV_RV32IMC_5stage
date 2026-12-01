@@ -17,6 +17,8 @@
 #define GPIO_OUT  (*(volatile uint32_t *)0x20000000u)
 #define GPIO_IN   (*(volatile uint32_t *)0x20000004u)
 #define GPIO_DIR  (*(volatile uint32_t *)0x20000008u)
+/* the running-demo code on the 7-segment display: two ASCII characters, see doc/board_bringup.md */
+#define DEMO_CODE(a, b) (*(volatile uint32_t *)0x20000410u = ((uint32_t)(a) << 8) | (uint32_t)(b))
 #define DASH(i)   (*(volatile uint32_t *)(0x20000400u + 4u * (i)))
 
 static inline uint32_t rd_cycle(void) { uint32_t v; __asm__ volatile ("csrr %0, mcycle" : "=r"(v)); return v; }
@@ -120,6 +122,7 @@ static int32_t k_poly(void) {
 }
 
 int main(void) {
+  DEMO_CODE('d', '1');
   GPIO_DIR = 0xFFFFFFFFu;
   for (int i = 0; i < 160; i++) fx[i] = (int16_t)((i * 37) & 0x3FF) - 512;
   for (int i = 0; i < 32; i++) fh[i] = (int16_t)(i * 11 - 160);

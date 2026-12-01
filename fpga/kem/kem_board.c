@@ -31,6 +31,8 @@
 #define UART_BASE   0x20000100u
 #define GPIO_OUT    (*(volatile uint32_t *)(GPIO_BASE + 0x00))
 #define GPIO_DIR    (*(volatile uint32_t *)(GPIO_BASE + 0x08))
+/* the running-demo code on the 7-segment display: two ASCII characters, see doc/board_bringup.md */
+#define DEMO_CODE(a, b) (*(volatile uint32_t *)0x20000410u = ((uint32_t)(a) << 8) | (uint32_t)(b))
 #define UART_TX     (*(volatile uint32_t *)(UART_BASE + 0x00))
 #define UART_RX     (*(volatile uint32_t *)(UART_BASE + 0x04))
 #define UART_STATUS (*(volatile uint32_t *)(UART_BASE + 0x08))   /* bit 0 tx busy, bit 1 rx valid, bit 2 rx overrun */
@@ -122,6 +124,7 @@ int main(void)
   /* crt.S does not clear .bss and the SRAM image holds only text and data: set the state explicitly */
   have_key = 0;
   cyc[0] = cyc[1] = cyc[2] = 0xFFFFFFFFu;
+  DEMO_CODE('d', '3');
   GPIO_DIR = 0xFFFFFFFFu;
   GPIO_OUT = 0xCE00u << 16 | 0x0001u;                     /* display "ce00": the KEM program is up */
   uint8_t hello[2] = { BUILD_ID, 1 };

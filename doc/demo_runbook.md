@@ -59,7 +59,7 @@ fail, the failure found on silicon, the fix, the directed test and the replay.
 - Bitstreams in one directory: `export BRV32P_DEMO_BITS=<dir>` and confirm with `board/demo/demo.py --list` and `--show <id>`
   (it says FOUND or NOT FOUND). The bitstream files, and how to rebuild each, are in the table below.
 - Switches (SW0 is rightmost): all down to start. **SW14 up** for the soak loader (BUG, SOAK); SW15 up for the ` 8AU32P `
-  banner on the 7-segment display (D6; SW15 down shows `600d` or `dead`); STFT: SW0 Xbrvdsp, SW1 tone, SW2 chirp, SW9 CQT, SW13
+  banner on the 7-segment display (D6; SW15 down shows `600d` or `dead`); every demo firmware also puts a two-character code on the display (`d0` bring-up, `d1` dashboard, `d3` ML-KEM, `d6` secure-boot application, `So` soak loader, `St` STFT; banner mode shows `8AU32P` plus the code, hex mode shows the code on the left two digits; `doc/board_bringup.md`); STFT: SW0 Xbrvdsp, SW1 tone, SW2 chirp, SW9 CQT, SW13
   colour bars, SW5:3 tone frequency. Button C holds the current dashboard benchmark. CPU_RESET reruns whatever is loaded.
 - Capture chain (for a recording or a screen share): Nexys VGA -> VGA-to-HDMI converter -> capture dongle (720p only) -> laptop.
   The converter takes its power from a USB host port. A direct VGA monitor needs none of it. The Nexys A7 has no HDMI output.

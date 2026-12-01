@@ -2,6 +2,7 @@
 #
 # Usage (from the repo root):
 #   vivado -mode batch -source scripts/vivado_board.tcl -tclargs <program.hex> [out_dir] [GENERIC=value ...]
+# The STFT demo build: board/sw/build.sh stft, then ... stft.hex build/stft STFT=1 (doc/stft_demo.md).
 # Extra arguments after out_dir are top-level generics passed to synth_design (-generic), for example the
 # secure-boot build: SECBOOT_GATE=1 "FUSE_HASH=256'h..." "RESET_PC=32'h80000000" (fpga/secboot/vivado_secboot.sh).
 # With none the build is the same as before.
@@ -20,7 +21,10 @@ set_param general.maxThreads 1
 file mkdir $out
 set root [pwd]
 
-read_verilog [glob $root/rtl/core/*.v $root/rtl/cache/*.v $root/rtl/bus/*.v $root/rtl/periph/*.v $root/rtl/board/*.v] $root/rtl/brv32p_soc.v
+# The audio blocks of the STFT demo (STFT=1; harmless otherwise: they are not instantiated)
+set aud {}
+foreach f {pdm_mic cic_decim audio_regs audio_pwm tone_src tone_rom} { lappend aud $root/fpga/audio/rtl/$f.v }
+read_verilog [glob $root/rtl/core/*.v $root/rtl/cache/*.v $root/rtl/bus/*.v $root/rtl/periph/*.v $root/rtl/board/*.v] $root/rtl/brv32p_soc.v $aud
 set_property include_dirs [list $root/rtl/pkg $root/rtl/core] [current_fileset]
 read_xdc $root/board/nexys_a7/nexys_a7.xdc
 

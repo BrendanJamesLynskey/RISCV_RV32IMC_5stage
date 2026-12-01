@@ -22,6 +22,11 @@ module nexys_a7_top #(
   parameter INIT_FILE = "firmware.hex",
   parameter [15:0] UART_CLK_DIV = 16'd433,     // 50 MHz / 115200 = 434.03 -> bit period 434 cycles
   parameter DASH_LOG2 = 22,                    // the dashboard's interval: 2^22 core cycles = 84 ms
+  // STFT demo (doc/stft_demo.md): 1 builds the PDM microphone, the sample ring, the spectrogram picture (720p) and the
+  // USB stream in place of the performance dashboard. 0 (default): the board is as before, the audio pins idle.
+  parameter STFT = 0,
+  parameter [15:0] STREAM_DIV = 16'd49,        // the stream's UART: 50 MHz / 50 = 1 Mbaud
+  parameter STFT_WAKE = 1100000,               // the mic's wake-up time in core clocks (22 ms at 50 MHz)
   // Secure boot (doc/secure_boot.md), off by default: the board builds that do not set these are unchanged.
   parameter         SECBOOT_GATE = 1'b0,       // 1: fetches outside the ROM wait for the fuse block's BOOTED
   parameter [255:0] FUSE_HASH    = 256'd0,     // the application's SHA-256 (fpga/secboot/build_board.sh writes it)
@@ -43,7 +48,12 @@ module nexys_a7_top #(
   input  wire        UART_TXD_IN,
   output wire        UART_RXD_OUT,
   output wire [3:0]  VGA_R, VGA_G, VGA_B,
-  output wire        VGA_HS, VGA_VS
+  output wire        VGA_HS, VGA_VS,
+  // PDM microphone and audio jack (used when STFT = 1; idle otherwise)
+  output wire        M_CLK, M_LRSEL,
+  input  wire        M_DATA,
+  output wire        AUD_PWM,                  // open drain: pulled low or released, never driven high
+  output wire        AUD_SD
 );
 
   // ── Clock and reset ─────────────────────────────────────────────────
@@ -97,6 +107,11 @@ module nexys_a7_top #(
   wire [7:0]  dash_addr;
   wire        dash_wr;
   wire [31:0] dash_wdata;
+  wire [2:0]  x_slot;
+  wire [7:0]  x_addr;
+  wire        x_rd, x_wr;
+  wire [31:0] x_wdata, x_rdata;
+  wire        soc_uart_tx;
   brv32p_soc #(
     .MEM_DEPTH    (MEM_DEPTH),
     .INIT_FILE    (INIT_FILE),
@@ -112,28 +127,29 @@ module nexys_a7_top #(
     .gpio_in  ({11'b0, btn_d, SW}),
     .gpio_out (gpio_out),
     .uart_rx  (UART_TXD_IN),
-    .uart_tx  (UART_RXD_OUT),
+    .uart_tx  (soc_uart_tx),
     // boot_status: 0 running, 1 booted, 2 refused. Always 0 when SECBOOT_GATE = 0 (the fuse STATUS is only
     // written by the secure-boot ROM). It drives the RGB LEDs and, when refused, the display.
     .boot_status(boot_status),
     .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
+    .x_slot(x_slot), .x_addr(x_addr), .x_rd(x_rd), .x_wr(x_wr), .x_wdata(x_wdata), .x_rdata(x_rdata),
     .perf_cnt (perf_cnt)
   );
 
-  // ── The dashboard: the program name (software), the numbers (the counters), the picture (hardware) ──
-  reg [31:0] nw [0:3];
-  always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin nw[0] <= "    "; nw[1] <= "    "; nw[2] <= "    "; nw[3] <= "    "; end
-    else if (dash_wr && dash_addr[7:4] == 4'd0) nw[dash_addr[3:2]] <= dash_wdata;
-  end
-  wire [127:0] name = {nw[0][7:0], nw[0][15:8], nw[0][23:16], nw[0][31:24],
-                       nw[1][7:0], nw[1][15:8], nw[1][23:16], nw[1][31:24],
-                       nw[2][7:0], nw[2][15:8], nw[2][23:16], nw[2][31:24],
-                       nw[3][7:0], nw[3][15:8], nw[3][23:16], nw[3][31:24]};
-  wire [131:0] seg_flat;
-  wire [9:0]   ipc_pm, mp_pm, ic_pm, dc_pm;
-  wire         upd;
-  generate if (DASH_EN) begin : g_dash
+  generate if (STFT == 0 && DASH_EN) begin : g_dash
+    // ── The dashboard: the program name (software), the numbers (the counters), the picture (hardware) ──
+    reg [31:0] nw [0:3];
+    always @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin nw[0] <= "    "; nw[1] <= "    "; nw[2] <= "    "; nw[3] <= "    "; end
+      else if (dash_wr && dash_addr[7:4] == 4'd0) nw[dash_addr[3:2]] <= dash_wdata;
+    end
+    wire [127:0] name = {nw[0][7:0], nw[0][15:8], nw[0][23:16], nw[0][31:24],
+                         nw[1][7:0], nw[1][15:8], nw[1][23:16], nw[1][31:24],
+                         nw[2][7:0], nw[2][15:8], nw[2][23:16], nw[2][31:24],
+                         nw[3][7:0], nw[3][15:8], nw[3][23:16], nw[3][31:24]};
+    wire [131:0] seg_flat;
+    wire [9:0]   ipc_pm, mp_pm, ic_pm, dc_pm;
+    wire         upd;
     dash_core #(.LOG2(DASH_LOG2)) u_dash (
       .clk(clk), .rst_n(rst_n), .perf_cnt(perf_cnt), .seg_flat(seg_flat),
       .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .upd(upd)
@@ -145,10 +161,26 @@ module nexys_a7_top #(
       .ipc_pm(ipc_pm), .mp_pm(mp_pm), .ic_pm(ic_pm), .dc_pm(dc_pm), .name(name),
       .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B)
     );
-  end else begin : g_nodash
-    assign seg_flat = 132'd0; assign ipc_pm = 10'd0; assign mp_pm = 10'd0; assign ic_pm = 10'd0; assign dc_pm = 10'd0;
-    assign upd = 1'b0;
+    assign x_rdata = 32'd0;
+    assign M_CLK = 1'b0;  assign M_LRSEL = 1'b0;  assign AUD_PWM = 1'bz;  assign AUD_SD = 1'b0;
+    assign UART_RXD_OUT = soc_uart_tx;
+  end else if (STFT == 0) begin : g_nodash
+    // DASH_EN = 0 (the soak's simulations: the picture is what makes them slow): no picture, no audio
     assign {VGA_HS, VGA_VS, VGA_R, VGA_G, VGA_B} = 14'd0;
+    assign x_rdata = 32'd0;
+    assign M_CLK = 1'b0;  assign M_LRSEL = 1'b0;  assign AUD_PWM = 1'bz;  assign AUD_SD = 1'b0;
+    assign UART_RXD_OUT = soc_uart_tx;
+  end else begin : g_stft
+    // The STFT demo: the audio front end and the display memory on the extension bus, the 720p picture from the
+    // second MMCM (as the dashboard), and the stream's UART line ANDed with the SoC's (both idle high).
+    wire pclk, prst_n, stream_tx, pwm_low;
+    pix_clk #(.USE_MMCM(USE_MMCM)) u_pclk (.clk_in(CLK100MHZ), .pclk(pclk), .rst_n(prst_n));
+    stft_hw #(.STREAM_DIV(STREAM_DIV), .WAKE(STFT_WAKE)) u_stft (
+      .clk(clk), .rst_n(rst_n), .x_slot(x_slot), .x_addr(x_addr), .x_rd(x_rd), .x_wr(x_wr), .x_wdata(x_wdata), .x_rdata(x_rdata),
+      .m_clk(M_CLK), .m_lrsel(M_LRSEL), .m_data(M_DATA), .aud_pwm_low(pwm_low), .aud_sd(AUD_SD), .stream_tx(stream_tx),
+      .pclk(pclk), .prst_n(prst_n), .hs(VGA_HS), .vs(VGA_VS), .r(VGA_R), .g(VGA_G), .b(VGA_B));
+    assign AUD_PWM = pwm_low ? 1'b0 : 1'bz;
+    assign UART_RXD_OUT = soc_uart_tx & stream_tx;
   end endgenerate
 
   assign LED = gpio_out[15:0];

@@ -2,6 +2,18 @@
 
 A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** for Brendan, **RV32** for the 32-bit RISC-V base ISA, **P** for pipelined. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
+
+### Results at a glance
+
+- **A core built from an original design, checked against an independent reference:** every retired instruction of the ISA tests is compared with Spike on every push, and the riscv-formal checks pass on the retire stream ([Verification status](#verification-status)).
+- **431,759 random programs run on the FPGA board, each checked against Spike, with no core mismatches.** The soak found a bug only a board run could expose; it is fixed, a directed test catches it, and the 49 former failures match ([doc/board_soak.md](doc/board_soak.md)).
+- **ML-KEM-512 on the board, with constant-time Decaps measured there:** KeyGen, Encaps and Decaps take the cycles the simulation predicts, and Decaps takes equal cycles for valid and tampered ciphertexts for six keys ([doc/kem_demo.md](doc/kem_demo.md), [doc/constant_time.md](doc/constant_time.md)).
+- **Secure boot on the board:** a genuine image boots, an image with one bit flipped is refused ([doc/secure_boot.md](doc/secure_boot.md)).
+- **A real-time spectrogram on the board:** with the Xbrvdsp DSP extension the core keeps real time with 0 frames dropped; plain RV32IMC does not ([doc/stft_demo.md](doc/stft_demo.md)).
+- **A specification with evidence for each requirement**, including a traceability table with a board column ([doc/specification.md](doc/specification.md)).
+
+Results are labelled as board measurements, simulation or tool results throughout, so the evidence behind each number is clear.
+
 ---
 
 ## Features
@@ -35,7 +47,7 @@ Assertions (SVA), which plain Verilog cannot express. No SystemVerilog is synthe
 | Coverage and trace analyser | Rust | `tools/covtrace/` |
 | FPGA build scripts | Tcl (Vivado) | `scripts/`, `board/` |
 
-A SystemVerilog UVM bench is planned as a later verification stage; like the SVA, it will be test code only.
+A SystemVerilog UVM bench ([doc/verification/04-uvm.md](doc/verification/04-uvm.md)) runs in xsim; like the SVA, it is test code only.
 
 ---
 

@@ -342,6 +342,10 @@ def spec_html():
             trace = {r[0]: r for r in rows}
     ids = [r[0] for r in reqs]
     assert len(set(ids)) == len(ids) and set(ids) == set(trace), "specification.md: every requirement needs exactly one traceability row"
+    rat = {}
+    for m in re.finditer(r"^### (REQ-[A-Z]+-\d+): (.+)\n\n(.+)$", text.split("\n## Rationale", 1)[-1], re.M):
+        rat[m.group(1)] = (m.group(2).strip(), m.group(3).strip())
+    assert set(rat) == set(ids), "specification.md: every requirement needs exactly one Rationale entry"
     counts = {}
     for r in reqs:
         assert r[3] in cls, r[3]
@@ -365,8 +369,12 @@ def spec_html():
         gid = "spec-" + re.sub(r"[^a-z0-9]+", "-", head.lower()).strip("-")
         h = [f'<details class="dr" id="{gid}"><summary>{html_escape(head)} <span class="dr-n">{len(rows)} requirements: {gsum}</span></summary><div class="tw" tabindex="0" role="region" aria-label="{html_escape(head)} requirements, scrolls sideways"><table class="req"><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance criterion</th><th>Status</th></tr></thead><tbody>']
         for r in rows:
-            h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]}</th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
-        h.append("</tbody></table></div></details>")
+            h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]} <a href=\"#req-{r[0]}\">why</a></th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
+        h.append("</tbody></table></div>")
+        for r in rows:
+            title, body = rat[r[0]]
+            h.append(f'<details class="dr" id="req-{r[0]}"><summary>{r[0]} <span class="dr-n">Why: {html_escape(title, quote=False)}</span></summary><p>{md(body)}</p></details>')
+        h.append("</details>")
         out.append("".join(h))
     tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th><th>Board</th></tr></thead><tbody>']
     ev = {"covered": 0, "pending": 0, "notcov": 0, "board": 0}

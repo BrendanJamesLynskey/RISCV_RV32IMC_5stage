@@ -13,6 +13,10 @@
 `ifndef SW
 `define SW 16'h4000
 `endif
+// HARNESS (-DHARNESS -DHICLK=<clocks>): the top level is built with HARNESS_EN = 1 and the idle gap HICLK (default 3000, shorter than the
+// board's 100000 so the simulation is quick). +ctl=<file>: "<SW hex> <buttons hex>" sets the physical switches and buttons while
+// the simulation runs. +idle=<file>: lines "<byte index> <microseconds>": before sending that byte of the host's stream, wait (the
+// quiet time that arms the harness' decoder).
 module tb_soak;
   reg clk100 = 0;
   always #5 clk100 = ~clk100;
@@ -23,11 +27,23 @@ module tb_soak;
   wire uart_tx;
   reg  uart_rx = 1'b1;
   reg  brk_hold = 1'b0;
+  reg [15:0] sw_r = `SW;
+  reg [4:0]  btn_r = 5'd0;
+`ifdef HARNESS
+`ifndef HICLK
+`define HICLK 3000
+`endif
+  localparam HEN = 1'b1;
+`else
+  localparam HEN = 1'b0;
+`define HICLK 100000
+`endif
 
   nexys_a7_top #(.USE_MMCM(0), .MEM_DEPTH(32768), .INIT_FILE(`HEX), .UART_CLK_DIV(`DIV),
-                 .RESET_PC(32'h8000_0000), .SOAK_BREAK_RESET(1'b1), .DASH_EN(1'b0)) dut (
-    .CLK100MHZ(clk100), .CPU_RESETN(rst_btn_n), .SW(`SW),
-    .BTNC(1'b0), .BTNU(1'b0), .BTNL(1'b0), .BTNR(1'b0), .BTND(1'b0),
+                 .RESET_PC(32'h8000_0000), .SOAK_BREAK_RESET(1'b1), .DASH_EN(1'b0),
+                 .HARNESS_EN(HEN), .HARNESS_IDLE_CLKS(`HICLK)) dut (
+    .CLK100MHZ(clk100), .CPU_RESETN(rst_btn_n), .SW(sw_r),
+    .BTNC(btn_r[0]), .BTNU(btn_r[1]), .BTNL(btn_r[2]), .BTNR(btn_r[3]), .BTND(btn_r[4]),
     .LED(led), .CA(ca), .CB(cb), .CC(cc), .CD(cd), .CE(ce), .CF(cf), .CG(cg), .DP(dp), .AN(an),
     .UART_TXD_IN(uart_rx & ~brk_hold), .UART_RXD_OUT(uart_tx));
 
@@ -36,13 +52,17 @@ module tb_soak;
   always @(dut.u_soc.u_uart.clk_div) if (^dut.u_soc.u_uart.clk_div !== 1'bx) bitns = (dut.u_soc.u_uart.clk_div + 1) * 20;
   integer ntx = 0, pos = 0, ftx, frx, c, k, kr, fbk;
   reg [7:0] b;
-  reg [1023:0] rxname, txname, brkname;
+  reg [1023:0] rxname, txname, brkname, ctlname, idlename;
+  integer fid, fct, lno, idle_done, ipos, ius, swv, btv;
 
   initial begin
     if (!$value$plusargs("rx=%s", rxname) || !$value$plusargs("tx=%s", txname)) begin
       $display("[tb] need +rx=<file> and +tx=<file>"); $finish;
     end
     if (!$value$plusargs("brk=%s", brkname)) brkname = "";
+    if (!$value$plusargs("ctl=%s", ctlname)) ctlname = "";
+    if (!$value$plusargs("idle=%s", idlename)) idlename = "";
+    idle_done = 0;
     ftx = $fopen(txname, "w");
     #1000 rst_btn_n = 0;
     #2000 rst_btn_n = 1;
@@ -62,6 +82,24 @@ module tb_soak;
   always begin
     #((bitns) * (got ? 2 : 24));
     got = 0;
+    if (ctlname != "") begin
+      fct = $fopen(ctlname, "r");
+      if (fct != 0) begin
+        if ($fscanf(fct, "%h %h", swv, btv) == 2) begin sw_r = swv[15:0]; btn_r = btv[4:0]; end
+        $fclose(fct);
+      end
+    end
+    if (idlename != "") begin
+      fid = $fopen(idlename, "r");
+      if (fid != 0) begin
+        lno = 0;
+        while ($fscanf(fid, "%d %d\n", ipos, ius) == 2) begin
+          lno = lno + 1;
+          if (lno > idle_done) begin idle_done = lno; if (ipos == pos) #(ius * 1000.0); end
+        end
+        $fclose(fid);
+      end
+    end
     if (brkname != "") begin
       fbk = $fopen(brkname, "rb");
       if (fbk != 0) begin c = $fgetc(fbk); $fclose(fbk); brk_hold = (c == "1"); end

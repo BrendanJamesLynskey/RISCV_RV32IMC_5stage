@@ -98,6 +98,36 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VS-5 | Agreement: the sensor's waveforms agree with the external measurements where their bands overlap; differences explained. | Overlaid step responses from the sensor and the external instrument at the same load edges (the STEP marker aligns them). Board phase. | Pending |
 | REQ-VS-6 | Usefulness: the sensor sees per-cycle core activity. | A fixed-versus-random TVLA on a known-leaky BRV32P operation using sensor traces alone, with the traces needed. Board phase. | Pending |
 
+## In-FPGA test harness
+
+Specified and approved before it was implemented (1 Dec 2026); the design, every register and the permitted differences between
+the simulation and the board are in [test_harness.md](test_harness.md). A hardware frame decoder on the UART RX pin overrides
+the switches and buttons, resets or holds the SoC, and snapshots its state, so a test written once runs in simulation and on the
+board. Board runs and the Vivado builds are **Pending** (not made at the time of writing); statuses below are for the evidence
+that exists.
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-TH-1 | A parameter `HARNESS_EN` (default 0) builds the harness. With 0 there is no harness logic and `gpio_in`, reset and the UART pins are exactly as before. | With 0, every existing test passes with no change (ISA lockstep, KEM, secure boot, soak and STFT simulations); Vivado utilisation of an existing build is unchanged. | Partly met |
+| REQ-TH-2 | Input override, per bit, for the 16 switches and the 5 buttons; one 32-bit write sets mask and value, so a multi-bit change is atomic. SW15 is never overridden. | Random mask, value and physical inputs give `(phys & ~mask)` ORed with `(val & mask)` on `SW_EFF` and at the core; no mixed value appears between two clock edges. | Partly met |
+| REQ-TH-3 | Default is the physical inputs: the mask resets to 0 on a board reset and is not cleared by a soft reset or a BREAK reset. | After a board reset every effective bit is the physical one; after a soft reset and a BREAK the override is still in force. | Partly met |
+| REQ-TH-4 | Physical inputs and the UART lines are synchronised (two flops) before use; a button override acts after the debounce, within 2 clocks. | The RTL has two flops on every asynchronous input; an override reaches `gpio_in` within 3 clocks. | Partly met |
+| REQ-TH-5 | The harness cannot read or write SRAM, ROM, the fuse block, the UART or GPIO registers, and cannot change `boot_status` or open the secure-boot gate. | Its outputs are the override, the SoC reset and hold, the RX mask, the reply line and the MMIO read data only; `boot_status` is an input; the existing proofs are untouched. No new formal proof. | Partly met |
+| REQ-TH-6 | Soft reset (16 clocks, self-clearing, not resetting the harness) and hold (a reset level). | After a soft reset the core restarts and the program prints its banner again; under hold `IN_RESET` is 1, the SoC TX is idle and the harness answers. | Partly met |
+| REQ-TH-7 | An atomic snapshot of the LEDs, the display value, the effective inputs, boot status and the 15 performance counters. | All counters read in separate frames long after the capture come from one instant; `SNAP_SEQ` increments per capture. | Partly met |
+| REQ-TH-8 | Frame format and errors: bad CRC dropped silently and counted; unknown op, bad address and a write to a read-only register answered with a NAK reason. | Good read and write, bad CRC, unknown op, bad address, read-only write, truncated frame and a stall each give the stated result and the decoder returns to hunting. | Partly met |
+| REQ-TH-9 | Works with the CPU hung or in reset. | With the CPU in an infinite loop with interrupts off, and with HOLD set, a read of `ID` and a write of `SW_OVR` succeed. | Partly met |
+| REQ-TH-10 | Coexistence with the KEM and loader frames: the CPU never sees more than the sync byte of a harness frame; the measured false-trigger count is reported. | The existing suites pass unchanged with the harness built in; the loader runs with harness frames between its transactions; a stalled 0x3C payload byte is detected, not silent. A 60-program board soak with polls is Pending. | Partly met |
+| REQ-TH-11 | Replies coexist with the TX traffic: listen before talk, a 50 ms give-up, a drop flag. | 1000 reads with the STFT-like stream running are all answered intact within 3 attempts; a forced busy line gives the drop flag and no byte on the line. | Partly met |
+| REQ-TH-12 | Baud independence: frames at 115200, 921600 and 1 Mbaud (within 3 % of the ruler) decode; the reply uses the same rate. | The three rates pass the frame set in simulation; 115200 and 921600 on the board are Pending. | Partly met |
+| REQ-TH-13 | CPU access to the same registers by MMIO at `0x2000_0800` (new bridge slot); a CPU write in the same clock as a host write is applied first. | The ISA lockstep is unchanged (no existing program uses `0x2000_08xx`); a program reads `ID` and writes `MODE` and the mailbox; the same-clock case is checked. | Partly met |
+| REQ-TH-14 | Cost: at most 1,500 LUTs and 1,800 FFs, no block RAM or DSP, and a worst slack no more than 0.05 ns below the same build without it. | Vivado reports for the soak and STFT builds with and without `HARNESS_EN`. | Pending |
+| REQ-TH-15 | One test, two targets: the switch-override test, the soak smoke test and one STFT check run from one source on both targets. | `tests/harness/test_shared.py --target sim` and `--target board` pass. | Partly met |
+| REQ-TH-16 | Permitted differences between targets are exactly those in the table in test_harness.md; any other difference is a defect. | Each row has the check that bounds it; a check fails when code is marked target-specific without a row. | Met |
+| REQ-TH-17 | Website: a "Test harness" section. | Present, labelled IN PROGRESS until the board results exist. | Met |
+| REQ-TH-18 | Documentation for the next engineer. | `doc/test_harness.md` states every register, every error, what a user can and cannot do and the permitted differences; each REQ-TH id has evidence here. The false-trigger rate measured on the board is Pending. | Met |
+| REQ-TH-19 | Local/remote selector: SW15 up = LOCAL (override off, banner shown), down = REMOTE (override applies, LD15 lit); SW15 is never overridden; the reply and snapshot carry a LOCAL bit. | With SW15 up a write leaves `gpio_in` equal to the physical inputs and the reply has LOCAL=1; SW15 down applies it; toggling SW15 switches `gpio_in` within 3 clocks; `demo.py` reports local control with SW15 up (board: Pending). | Partly met |
+
 ## Verification requirements
 
 | ID | Requirement | Acceptance criterion | Status |
@@ -167,6 +197,25 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` | — |
 | REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` | — |
 | REQ-VER-8 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` | — |
+| REQ-TH-1 | The existing suites with `HARNESS_EN` = 0 (the default): ISA lockstep, KEM, secure boot, soak and STFT simulations; Vivado utilisation | With the default build: ISA lockstep 141 of 147 pass, 3 not applicable, and the 6 `directed/dsp_*`, `gf`, `mq`, `mul_use` tests ran without lockstep because the Spike model of the DSP extension is not built on the machine used (their cycle and retire counts equal the unmodified main's, and CI builds the model and runs them in lockstep). Secure-boot simulation: good image BOOT (hash 411899a0, 0xc32b cycles), tampered REFUSED (94849c7a), as before. Soak simulation, harness off: 3 of 3 programs match Spike. KEM end to end in simulation (reference build): the shared secrets match. The full STFT end to end with the harness off (`run_stft_e2e.sh`) was started and had not finished its first scenario when this was written; the harness-on STFT check passes (below). Vivado utilisation and timing of the three harness builds: Pending | `tests/isa/run_isa.sh` | — |
+| REQ-TH-2 | Directed random test of the mux in the module and at the top level (the core reads the override through a program) | Unit test: 100 random mask, value and physical inputs equal the model; 12 more through frames; a multi-bit change shows only the old or the new value; SW15 stays physical (76 of 76 checks). Top level: the core's `GPIO_IN` reads the override (program echoes it to the mailbox). Formal mux equality was not written | `tests/harness/tb_test_harness.v` | — (Pending) |
+| REQ-TH-3 | Unit test (board reset, soft reset), top-level test (soft reset, BREAK with the loader ROM) | Unit: a board reset clears the mask, a soft reset does not. Top level: the override survives a soft reset (program) and a serial BREAK reset (loader ROM); a board reset clears it and `MODE` (29 of 29 and 13 of 13 checks). | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-4 | Review of the RTL (two flops on RX, TX line, switches); unit test of the 3-clock response | Two-flop synchronisers on every asynchronous input; SW15 toggle reaches `gpio_in` in 3 clocks (unit test). The synthesis report of the path ends is Pending | `rtl/board/test_harness.v` | — (Pending) |
+| REQ-TH-5 | Structural check; the existing secure-boot proofs untouched | `check_safety.py` passes: the harness has six outputs, `boot_status` and `gpio_out` are inputs, its bridge slot write is exclusive. No new formal proof | `tests/harness/check_safety.py` | — |
+| REQ-TH-6 | Unit test (16 clocks, MODE, MBOX), top-level test (the program prints its banner again, hold, IN_RESET) | Unit: 16 clocks, self-clearing, MODE kept, MBOX cleared, HOLD level. Top level: the program restarts and prints its banner again, `MODE` counts 2 and 3, `IN_RESET` = 1 and the SoC TX idle under HOLD, ID readable at 921600 while held; SW14 forced high plus a soft reset makes the loader ROM answer a PING with sw14 = 1 (no switch, no button). | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-7 | Unit test with free-running counters (word i = base + i); top-level snapshot of a running core | 15 counters read in 15 frames after the capture are one instant and equal `SNAP_CYCLE`; `SNAP_SEQ` increments; reads return the shadow set; the top-level snapshot carries the display value 0x00AB, the effective inputs and a minstret above 100. | `tests/harness/tb_test_harness.v` | — (Pending) |
+| REQ-TH-8 | Unit test: the whole frame set | All of the frame set pass: good read and write, bad CRC (no reply, counted), unknown op, bad address (three cases), read-only write, truncated frame, a stall, the line held low, no idle gap (not decoded), `UART_EN` = 0 (76 of 76 checks, idle gap 3000 and 100000 clocks). | `tests/harness/tb_test_harness.v` | — (Pending) |
+| REQ-TH-9 | Top-level test with a hung CPU and with HOLD | 4 of 4: ID read and `SW_OVR` write with the CPU in a loop with interrupts off; HOLD set at 921600; released, at 1 Mbaud. | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-10 | Loader ROM next to harness frames, with and without a stall before a 0x3C payload byte | 13 of 13: harness frames between loader frames; a LOAD with 0x3C bytes in the payload is ACKed and does not trigger; with a 2 ms stall before a 0x3C byte the harness triggers, drops the frame silently (`ERR_CNT` +1, nothing on TX) and the loader answers NAK (bad CRC), the retry is ACKed; `soak.py --harness-poll` over 2 programs: 11 triggers, 9 frames, 0 false triggers. The KEM end to end and the secure-boot simulation are run with the default build (harness off). The measured false-trigger rate on the board is Pending | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-11 | Unit test with an STFT-like stream (1000 reads), forced busy line | 1000 of 1000 reads answered intact with the STFT-like stream running (worst: 1 attempt, 1000 attempts in all); a line busy past the give-up: no byte driven, `REPLY_DROPPED` set and cleared on read. | `tests/harness/tb_test_harness.v` | — (Pending) |
+| REQ-TH-12 | Unit and top-level tests at 115200, 921600 and 1 Mbaud, and with the bytes 3 % off the sync byte's rate | Each of the three rates passes read ID, write, read back and RULER within a clock; bytes 3 % off the sync rate decode (unit test); top level at 115200, 921600 and 1 Mbaud with the CPU running. | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-13 | ISA lockstep with the new slot; a program that uses the MMIO; same-clock write order | 29 of 29 top-level checks: the program reads ID by MMIO and writes `MODE` and the mailbox, the host reads them; the same-clock write order (CPU first, host one clock later) is checked in the unit test; `check_safety.py` finds no existing user of `0x2000_08xx`. | `tests/harness/tb_harness_top.v` | — (Pending) |
+| REQ-TH-14 | Vivado soak and STFT builds with and without `HARNESS_EN` | Not run (the builds are listed in `doc/test_harness.md`) | `doc/test_harness.md` | — (Pending) |
+| REQ-TH-15 | `tests/harness/test_shared.py --target sim` and `--target board` | `--target sim`: override passes; soak smoke 2 of 2 programs match Spike through the harness (`--switches SW14=1 --soft-reset`); STFT check passes: the harness sets SW0, SW1 and SW5:3 = 4, 14 of 14 stream frames are bit-exact against the model and the peak is 3002 Hz for the commanded 3000 Hz. The board target is Pending | `tests/harness/test_shared.py` | — (Pending) |
+| REQ-TH-16 | `check_safety.py`: every target-specific marker in the shared tests has a row | Passes; the table has 8 rows | `tests/harness/check_safety.py` | — |
+| REQ-TH-17 | Review | The "Test harness" section of the site, labelled IN PROGRESS | `site/src/index.html` | — |
+| REQ-TH-18 | Review | The document states every register, frame, error and difference | `doc/test_harness.md` | — |
+| REQ-TH-19 | Unit test (toggle within 3 clocks, LOCAL in replies and snapshot), top-level test (the core's `GPIO_IN`, LD15) | Unit: REMOTE applies, LOCAL leaves `gpio_in` physical with LOCAL=1 in the reply, `STATUS` and the snapshot; toggling SW15 switches `gpio_in` in 3 clocks both ways. Top level: with SW15 up the core reads the physical switches and LD15 is dark; down, the stored override applies and LD15 is lit. | `tests/harness/tb_harness_top.v` | — (Pending) |
 
 ## Rationale: why each requirement is what it is
 
@@ -379,3 +428,79 @@ A figure on a web page that drifts from its source is a credibility failure for 
 ### REQ-VER-8: interrupts at random times, with the memory timing varied
 
 Interrupts are where precise-state bugs hide, and they only show when an interrupt lands on the unlucky instruction while the memory is slow. The UVM environment drives interrupts at constrained-random times with random memory wait states, and its scoreboard compares the retire stream with Spike, each entry's `mepc` with Spike's next pc, the cause, the return, and that no request is lost. The regression is 56 runs (8 programs, 7 tests): 72,086 instructions match Spike and 1,164 interrupts are checked, 59 of them nested. It runs in xsim locally because CI has no Vivado, and the logs are committed.
+
+### REQ-TH-1: the harness is a build option
+
+A test feature must never change the design it tests. With `HARNESS_EN` = 0 the harness is not elaborated at all, so every measured number on this page (cycles, hashes, timing) still describes the design that produced it, and the existing suites passing unchanged is the proof. Building it in only where it is used (the soak, STFT and dashboard demo builds) keeps the ML-KEM and secure-boot bitstreams exactly as measured.
+
+### REQ-TH-2: per-bit override of the switches and buttons
+
+A demo is a set of switch positions, so remote control means setting several switches at once without passing through unintended states. One 32-bit write carries both the mask and the value, so a change of four switches is one atomic event rather than four. Overriding per bit means a test can drive only the inputs it cares about and leave the rest to the person at the board. SW15 is excluded because it is the local/remote selector itself (REQ-TH-19).
+
+### REQ-TH-3: the physical switches are the default
+
+The board must behave like a normal board after power-up, so the override starts empty. It survives a soft reset and a BREAK because those are what a test uses to restart a program under the same conditions; clearing it there would make a test set its stimulus twice.
+
+### REQ-TH-4: synchronised inputs
+
+Switches, buttons and the UART lines are asynchronous to the core clock; an unsynchronised input can be metastable and give different values to different logic in one cycle. Two flip-flops is the standard remedy at these toggle rates. The 3-clock bound on an override keeps the remote path as responsive as a person at the board.
+
+### REQ-TH-5: the harness cannot reach memory or security state
+
+A test port that can write memory or open the secure-boot gate would be the easiest attack on the secure-boot demo. The harness drives only inputs, reset and its own reply line; it has no bus master and cannot touch `boot_status`. Memory peek and poke were left out on purpose (the program loader already loads programs through the CPU), so the secure-boot argument is unchanged.
+
+### REQ-TH-6: soft reset and hold
+
+A test needs to restart a program without reloading the bitstream (a reload takes seconds and resets the harness's own state), and sometimes to stop the CPU completely while inspecting the board. Soft reset is a short self-clearing pulse; hold is a level for as long as the test wants. Neither resets the harness, so the link survives.
+
+### REQ-TH-7: an atomic snapshot
+
+Fifteen performance counters read one at a time over a serial link would come from fifteen different instants, and their ratios (IPC, miss rates) would be wrong. A capture copies all of them in one clock, and `SNAP_SEQ` lets the host see that every word it read belongs to the same capture.
+
+### REQ-TH-8: framing and errors
+
+Over a serial line a bad frame must never be acted on. A CRC protects every frame; a bad one is dropped silently (a reply to noise would itself be noise on a shared line) and counted, so the error rate is measurable. Well-formed but wrong requests get a NAK with a reason, so the host can tell a typo from a broken link.
+
+### REQ-TH-9: works when the CPU does not
+
+The time a test harness is most needed is when the program has hung. The decoder is hardware on the UART pins, so it answers whatever the CPU is doing, including nothing (hold).
+
+### REQ-TH-10: coexistence with the existing protocols
+
+The ML-KEM demo and the soak loader already use the same UART with their own frames. The harness sync byte is the complement of theirs, a frame is accepted only after an idle gap, and the CPU's receiver sees at most the sync byte, so their behaviour is unchanged. A false trigger inside their payload is possible in principle; the harness counts triggers so the rate is measured on the board, not assumed.
+
+### REQ-TH-11: replies share the transmit line
+
+The STFT build streams spectrum frames continuously on the same line. A reply waits for a gap (listen before talk), gives up after 50 ms and sets a flag instead of colliding, so a harness reply never corrupts a stream frame, and a dropped reply is visible to the host.
+
+### REQ-TH-12: baud independence
+
+Different builds run the UART at different rates (115200, 921,600 for the soak, 1 Mbaud for the STFT stream). The decoder measures the bit time from the sync byte, so one harness works in every build without being told the rate.
+
+### REQ-TH-13: the CPU can use the harness too
+
+A program that can read the harness registers can check its own inputs and report its own state, which turns the harness into part of a self-test. A dedicated bridge slot keeps it out of every existing address, and a defined order for a CPU and a host write in the same clock removes a race.
+
+### REQ-TH-14: a small, cheap test feature
+
+A test feature that costs timing or a large share of the device changes the design it is testing. The bounds (1,500 LUTs, 1,800 FFs, no block RAM or DSP, at most 0.05 ns of slack) are small against the device's 63,400 LUTs and the design's measured slack, and are checked against the same build without the harness.
+
+### REQ-TH-15: one test, two targets
+
+A test written once and run on both the simulation and the board shows that the two agree, and makes a board failure reproducible in simulation (as the board soak's bug 4 was). It is the same idea as running one test on simulation, emulation and silicon.
+
+### REQ-TH-16: the permitted differences are listed
+
+Simulation and the board must differ in a few known ways (speed, modelled microphone and VGA, state carried between programs). Listing them, with a check that fails when a test is marked target-specific without a listed reason, stops a real discrepancy from being explained away as "the simulation is different".
+
+### REQ-TH-17: shown on the site
+
+A feature that is not shown is not seen. The section sets the simulation testbench and the in-FPGA harness side by side, so a reader sees the verification method continue onto the board.
+
+### REQ-TH-18: documentation for the next engineer
+
+A harness that only its author can drive is not a harness. `doc/test_harness.md` gives every register, frame, error and limit, and what a user can and cannot do with it.
+
+### REQ-TH-19: local or remote, chosen at the board
+
+A person giving a demo must be able to take the board back without software: SW15 up gives the physical switches full control and shows the banner; SW15 down lets the laptop drive. LD15 shows which, and every reply carries the state, so the host never wonders why an override has no effect.

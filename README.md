@@ -167,8 +167,10 @@ RISCV_RV32IMC_5stage/
 ├── board/sw/stft.c, stft_kernel.h, cqt.h   # STFT demo firmware (plain and Xbrvdsp kernels, CQT)
 ├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
 ├── board/soak/                       # Board soak: UART loader ROM, random-program generator, soak.py (Spike comparison, JSONL log), replay.sh, KEM stress program (see doc/board_soak.md)
+├── board/harness/harness.py          # In-FPGA test harness client: override switches and buttons, soft reset, hold, snapshot, over the UART or the simulation (see doc/test_harness.md)
 ├── board/demo/demo.py                # Demo menu: load a bitstream into the board's SRAM, run the host command, PASS/FAIL (D0 D1 D3 D6 D7, seeded bug, soak, STFT; --list, --dry-run, --sim; see doc/demo_runbook.md)
 ├── board/soak/soak_view.py, demo_bug4.sh   # Live terminal view of a soak JSONL log (or of soak.py as a child); the seeded-bug demo (bug-4 core fails seed 78, fixed core passes)
+├── tests/harness/                    # Test harness: unit and board-top benches, run_unit.sh, run_top.sh, test_shared.py (one test, two targets), check_safety.py (see doc/test_harness.md)
 ├── tests/demo/                       # Self-check of the demo kit: files, scripts and requirement ids exist, every entry dry-runs, the soak view counts a log
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
@@ -193,6 +195,7 @@ RISCV_RV32IMC_5stage/
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
 │   ├── board_soak.md                 # Long randomised runs on the board: the UART loader, programs checked against Spike, interrupts the architecture cannot see, what it cannot catch
 │   ├── board_evidence/               # Logs and captures from the board runs (bring-up, ML-KEM, secure boot, constant time, soak extract), with the build that made each
+│   ├── test_harness.md               # The in-FPGA test harness: the UART scheme, every register and frame and error, SW15 local/remote, what a user can and cannot do, the permitted differences between simulation and board, builds
 │   ├── demo_runbook.md               # Demo runbook: a ten-minute walkthrough on the board (what to say, run and point at, the requirement ids, setup checklist, bitstream builds, failure modes and recovery)
 │   ├── kem_demo.md                   # ML-KEM-512 key exchange between the board and a laptop over the UART: the protocol, why it is framed, the cycles (simulation), the run on the board
 │   ├── vsensor.md                    # On-die supply sensor and load-step bench (phase 1: built and simulated, no board): design, timing exceptions, power per load level, what is not measured

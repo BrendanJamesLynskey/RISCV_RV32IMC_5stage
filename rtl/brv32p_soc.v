@@ -37,7 +37,12 @@ module brv32p_soc #(
   output wire [7:0]  x_addr,
   output wire        x_rd, x_wr,
   output wire [31:0] x_wdata,
-  input  wire [31:0] x_rdata
+  input  wire [31:0] x_rdata,
+  // Test harness (bridge slot 8, 0x2000_0800; doc/test_harness.md). h_rdata is tied low in the builds without it.
+  output wire [7:0]  h_addr,
+  output wire        h_rd, h_wr,
+  output wire [31:0] h_wdata,
+  input  wire [31:0] h_rdata
 );
 
   // ── Core <-> Cache signals ─────────────────────────────────────────────
@@ -226,6 +231,7 @@ module brv32p_soc #(
     .timer_wdata(timer_wdata_b), .timer_rdata(timer_rdata_b),
     .dash_addr(dash_addr), .dash_wr(dash_wr), .dash_wdata(dash_wdata),
     .x_slot(x_slot), .x_addr(x_addr), .x_rd(x_rd), .x_wr(x_wr), .x_wdata(x_wdata), .x_rdata(x_rdata),
+    .h_addr(h_addr), .h_rd(h_rd), .h_wr(h_wr), .h_wdata(h_wdata), .h_rdata(h_rdata),
     .sec_addr(sec_addr), .sec_rd(sec_rd), .sec_wr(sec_wr),
     .sec_wdata(sec_wdata_b), .sec_rdata(sec_rdata_b)
   );

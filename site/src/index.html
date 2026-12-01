@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#built">How built</a><a href="#next">Next</a>
+    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -266,6 +266,45 @@
   </details>
   <details class="dr" id="security-what-it-does-not-cover"><summary>Scope, and the next step</summary>
   <p>Next: mask Keccak and the re-encryption. Until then the recovered message is recombined before the hashes, the one first-order exposure in the masked path. Whether the masked code has a first-order leak on this pipeline is answered in a model: it did as first written and passes after the share separation; glitches are not in the model and the board measurement is a later step. Higher orders, EM probing and fault injection are out of scope. The Xbrvdsp build of the masked Decaps is checked in CI; reporting it here is next. Requirement <a href="#REQ-SEC-6">REQ-SEC-6</a> states the acceptance criteria.</p>
+  </details>
+</div></section>
+
+<section id="harness"><div class="wrap">
+  <h2>Test harness: the testbench, on the board <span class="badge">IN PROGRESS</span></h2>
+  <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. It is written and simulated; the board runs and the Vivado builds are still to be made.</p>
+  <details class="dr" id="harness-side-by-side" open><summary>Simulation testbench against in-FPGA harness</summary>
+    <div class="tw" tabindex="0" role="region" aria-label="Testbench and harness compared, scrolls sideways"><table>
+      <thead><tr><th scope="col">Role</th><th scope="col">Simulation testbench (PC)</th><th scope="col">In-FPGA harness (board)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Stimulus</th><td>the testbench drives the board top's pins; switches and buttons</td><td>an override register for the 16 switches and 5 buttons; the on-chip tone and chirp picked by the switches; the soak loader for programs</td></tr>
+        <tr><th scope="row">Control</th><td>the testbench holds reset and starts the run</td><td>soft reset, hold, a mode register</td></tr>
+        <tr><th scope="row">Observation</th><td>waveforms, UART text</td><td>an atomic snapshot of the LEDs, the display value, the inputs, boot status and the 15 performance counters; a result mailbox</td></tr>
+        <tr><th scope="row">Reference</th><td>Spike, on the host</td><td>Spike, on the host (unchanged)</td></tr>
+        <tr><th scope="row">Runner</th><td>Icarus scripts</td><td><code>demo.py</code>, <code>soak.py</code> and the shared tests, through one client library</td></tr>
+      </tbody>
+    </table></div>
+    <p>It is not a debugger (no breakpoints, no register or memory inspection), it is not JTAG, it writes no flash, and it cannot read or write memory: its only effects are the input override, the SoC reset and hold, and values the CPU may read. Details: <a href="{{repo}}/blob/main/doc/test_harness.md">doc/test_harness.md</a>.</p>
+  </details>
+  <details class="dr" id="harness-uart"><summary>How the host talks to it, in plain words</summary>
+    <p>A small decoder watches the board's UART receive pin, the same wire the ML-KEM demo and the soak loader use, and works with the CPU hung or held in reset. It starts listening only after the line has been quiet for 2 ms. A frame starts with the byte <code>0x3C</code>, which the other programs already ignore; the width of that byte's first pulse tells the decoder the bit rate, so 115200, 921600 and 1 Mbaud all work. The frame is nine bytes with a CRC-16; a frame with a bad CRC is dropped without a reply and counted. After the first byte the decoder holds the CPU's receive line high, so the CPU never sees the rest. The reply waits for a quiet transmit line before it speaks, and is dropped, with a flag, if the line stays busy for 50 ms.</p>
+    <p><b>Local or remote.</b> Switch 15 up means local: the override is off and the physical switches count. Switch 15 down means remote: the override applies, and LD15 is lit. One switch disables the override, so the others can be used by hand for a demo.</p>
+  </details>
+  <details class="dr" id="harness-one-test"><summary>One test, two targets, and where they may differ</summary>
+    <p>A test is written once against a host library and runs unchanged in CI (the board top level in Icarus) and on the board. Three run that way: the switch override (set a mask, read the effective inputs and the snapshot, clear, confirm the physical inputs are back), the soak smoke test (override SW14, soft reset, load and run programs, none differing from Spike), and one STFT check (set the on-chip tone through the harness; the stream's peak is the commanded tone within one bin, 76.3 Hz). Any difference between the targets must be a row of this table; anything else is a defect.</p>
+    <div class="tw" tabindex="0" role="region" aria-label="Permitted differences, scrolls sideways"><table>
+      <thead><tr><th scope="col">Aspect</th><th scope="col">Simulation</th><th scope="col">Board</th><th scope="col">Why allowed, and the bound</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Speed and program size</th><td>slow, fewer programs</td><td>real time, hours</td><td>pass or fail and signatures are compared, never time</td></tr>
+        <tr><th scope="row">Physical inputs</th><td>no microphone or monitor; the simulation sets the switches</td><td>real ones, and hands</td><td>such tests say they are board-only</td></tr>
+        <tr><th scope="row">State across programs</th><td>starts empty</td><td>keeps predictor and cache state</td><td>never a way to skip a failure: the soak sim also runs programs back to back</td></tr>
+        <tr><th scope="row">Observability</th><td>waveforms</td><td>frame grabs, LEDs, the snapshot</td><td>named in each test</td></tr>
+        <tr><th scope="row">Clock and reset</th><td>ideal; testbench reset</td><td>50 MHz; button, BREAK or soft reset</td><td>soft reset must be identical on both</td></tr>
+        <tr><th scope="row">Idle gap and bit rate of harness frames</th><td>60 µs gap, fast UART</td><td>2 ms gap, 115200 or 921600</td><td>the production gap and the three rates are tested on their own</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+  <details class="dr" id="harness-status"><summary>What exists, and what is still to be done</summary>
+    <p>Written and simulated: the decoder and registers, the override with local and remote, soft reset and hold, the snapshot, the listen-before-talk reply, the CPU-side access, the client library and the three shared tests. Still to do: the three Vivado builds (soak, STFT, dashboard) with their LUT, flip-flop and timing figures, the board runs of the shared tests, and the false-trigger count over a 60-program board soak. This section will then report the register count, the cost, the false-trigger count and the three tests on both targets, and the badge will change. Requirement ids REQ-TH-1 to REQ-TH-19 are in the <a href="#spec">specification</a>.</p>
   </details>
 </div></section>
 

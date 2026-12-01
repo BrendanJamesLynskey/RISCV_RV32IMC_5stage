@@ -36,6 +36,7 @@ The STFT frame grab of 30 Nov (plain build) is `site/img/stft_capture_2026-11-30
 | `harness_dash_override.log`, `harness_dash_demo_check.log`, `harness_dash_counters.log`, `harness_dash_reset_hold.log` | The harness on the dashboard build: override passes; after a fresh load `SW_OVR` and `BTN_OVR` read 0 and `SW_EFF` is the physical 0x00007 (REQ-TH-3); under HOLD `IN_RESET` = 1, `ID` reads 0x54480001, an override of SW0, SW1 low and SW14 high gives `SW_EFF` 0x04004, release restores `IN_RESET` = 0 (REQ-TH-9). The `MODE` reads in the log are 0 before and after a soft reset; this build's firmware does not write `MODE` and the log does not establish what a soft reset does to it. | `dash_harness.bit` (`HARNESS_EN=1`, main + banner PR #78, 0ff53e9), loaded afresh. |
 | `2026-12-01/harness_hung_cpu_board_2026-12-01.log` | The harness with the CPU genuinely hung on the board (soak build, a program spinning with interrupts off): `ID` read, override, HOLD and a soft-reset recovery all work (REQ-TH-9). |
 | `2026-12-01/harness_local_sw15_board_2026-12-01.log` | SW15 up (LOCAL) on the board: the override is stored but has no effect, and the harness reports LOCAL (REQ-TH-19). |
+| `2026-12-01/board_banner_8au32p_1600.jpg` | The board after a genuine secure boot (secboot_good built from 6907323, hash 411899a0, ROM 0x0000c32b cycles, UART logged), SW15 up: the 8AU32P banner. Rotated 180 degrees, all metadata (EXIF, GPS) removed. The site hero image. |
 
 ## What these files do not show
 

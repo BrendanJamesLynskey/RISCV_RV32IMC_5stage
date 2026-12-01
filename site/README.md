@@ -30,7 +30,7 @@ Hosting is Vercel, from `origin/main`, by the owner's deploy script; the repo do
 ## Tile text (for the portfolio's sites page)
 
 BRV32P: an RV32IMC RISC-V core with a two-stage fetch, measured. Real pipeline traces you can step through cycle by
-cycle, four real bugs (three shown before and after their fixes), the board soak of 332,250 random programs checked against Spike, a live STFT spectrogram, CPI by cause, five branch predictors, cache sweeps, the
+cycle, four real bugs (three shown before and after their fixes), the board soak of 386,425 random programs checked against Spike, a live STFT spectrogram, CPI by cause, five branch predictors, cache sweeps, the
 Fmax history on an Artix-7 (including a change that was tried and rejected), and the formal and random checks, with
 every number linked to the document it comes from. Open results (the board run, the next clock step) are marked in
 progress.

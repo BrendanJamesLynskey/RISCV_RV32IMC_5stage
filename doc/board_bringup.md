@@ -167,7 +167,7 @@ Bitstreams: `build/secboot_good/nexys_a7.bit`, `build/secboot_tampered/nexys_a7.
 
 ### Banner mode (for the photo)
 
-SW15 up: all eight 7-segment digits show the static banner ` brU32P ` (V is drawn as U), each digit refreshed at
+SW15 up: all eight 7-segment digits show the static banner ` 8AU32P ` (BRV32P in capitals as far as seven segments allow: B as 8, R as A, V as U), each digit refreshed at
 190 Hz (50 MHz / 2^18 for the eight-digit scan; the hex display keeps its four-digit scan). SW15 down: the display
 is as before (four hex digits from GPIO bits [31:16], AN[7:4] off). SW15 passes through its own two-flop
 synchroniser; the GPIO input path (SW15 is still GPIO bit 15) and every cycle count are untouched; the change is

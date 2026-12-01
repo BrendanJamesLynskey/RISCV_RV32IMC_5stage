@@ -58,7 +58,7 @@ fail, the failure found on silicon, the fix, the directed test and the replay.
   Spike (`~/.local/opt/spike/bin/spike`) for the soak entries, `riscv64-unknown-elf-gcc` for the simulation routes.
 - Bitstreams in one directory: `export BRV32P_DEMO_BITS=<dir>` and confirm with `board/demo/demo.py --list` and `--show <id>`
   (it says FOUND or NOT FOUND). The bitstream files, and how to rebuild each, are in the table below.
-- Switches (SW0 is rightmost): all down to start. **SW14 up** for the soak loader (BUG, SOAK); SW15 up for the ` brU32P `
+- Switches (SW0 is rightmost): all down to start. **SW14 up** for the soak loader (BUG, SOAK); SW15 up for the ` 8AU32P `
   banner on the 7-segment display (D6; SW15 down shows `600d` or `dead`); STFT: SW0 Xbrvdsp, SW1 tone, SW2 chirp, SW9 CQT, SW13
   colour bars, SW5:3 tone frequency. Button C holds the current dashboard benchmark. CPU_RESET reruns whatever is loaded.
 - Capture chain (for a recording or a screen share): Nexys VGA -> VGA-to-HDMI converter -> capture dongle (720p only) -> laptop.

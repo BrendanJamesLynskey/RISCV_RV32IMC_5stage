@@ -200,7 +200,7 @@ DEMOS = [
     dict(
         id="D6", title="Secure boot: the good image boots, one flipped bit is refused",
         reqs=["REQ-SEC-1", "REQ-EXT-2"], bits="secboot_good", default="board", duration="3 min (two loads)",
-        setup="SW15 up for the ` brU32P ` banner (SW15 down shows 600d / dead). Green LD16/LD17 = booted, red = refused. "
+        setup="SW15 up for the ` 8AU32P ` banner (SW15 down shows 600d / dead). Green LD16/LD17 = booted, red = refused. "
               "The UART is read from just before each load (the ROM prints at configuration); CPU_RESET reruns the ROM.",
         look="LEDs and display, and the UART: hash, the cycle count (0xc32b in both), BOOT or REFUSED.",
         expect="Good: 'secboot: hash 411899a0 cycles 0000c32b BOOT', 'secboot app: running', DONE. Tampered: 'hash 94849c7a ... REFUSED'.",

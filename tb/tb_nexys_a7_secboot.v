@@ -58,7 +58,7 @@ module tb_nexys_a7_secboot;
   always @(posedge dut.clk) for (q = 0; q < 8; q = q + 1) if (an[q] == 1'b0) raw[q] <= ~{cg, cf, ce, cd, cc, cb, ca};
   reg [6:0] exp [0:7]; integer bad;
   initial begin
-    exp[7] = 7'b0000000; exp[6] = 7'b1111100; exp[5] = 7'b1010000; exp[4] = 7'b0111110;
+    exp[7] = 7'b0000000; exp[6] = 7'b1111111; exp[5] = 7'b1110111; exp[4] = 7'b0111110;
     exp[3] = 7'b1001111; exp[2] = 7'b1011011; exp[1] = 7'b1110011; exp[0] = 7'b0000000;
   end
   reg [15:0] shown;
@@ -87,7 +87,7 @@ module tb_nexys_a7_secboot;
       bad = 0;
       for (q = 0; q < 8; q = q + 1) if (raw[q] !== exp[q]) bad = bad + 1;
       $display("[tb] banner SW15=1: AN/segments per digit 7..0 = %b %b %b %b %b %b %b %b  -> %s",
-               raw[7], raw[6], raw[5], raw[4], raw[3], raw[2], raw[1], raw[0], bad == 0 ? "MATCH \" brU32P \"" : "MISMATCH");
+               raw[7], raw[6], raw[5], raw[4], raw[3], raw[2], raw[1], raw[0], bad == 0 ? "MATCH \" 8AU32P \"" : "MISMATCH");
       $display("[tb] AN now %b", an);
     end
     $finish;

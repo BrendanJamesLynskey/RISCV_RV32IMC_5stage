@@ -74,7 +74,7 @@ low, the status is always 0).
 
 Outputs: `boot_status == 1` lights green and `== 2` lights red on **both** RGB LEDs, LD16 (pins N15/M16/R12) and
 LD17 (N16/R11/G14); blue is never driven. With the gate on and the image refused, the display shows `dEAd`
-(forced by the top level, since the application never ran); after a good boot the application writes `600d`. With SW15 up the display instead shows the static banner ` brU32P ` on all eight digits (`doc/board_bringup.md`, "Banner mode"), in both bitstreams.
+(forced by the top level, since the application never ran); after a good boot the application writes `600d`. With SW15 up the display instead shows the static banner ` 8AU32P ` on all eight digits (`doc/board_bringup.md`, "Banner mode"), in both bitstreams.
 
 **Simulated** (`board/sim_secboot.sh`, UART divisor 15, the dashboard in the design; the run takes about a minute):
 

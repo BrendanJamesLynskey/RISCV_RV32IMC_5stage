@@ -5,7 +5,7 @@
 //   CPU_RESETN button / MMCM not locked -> reset, released on a clock edge
 //   UART  : USB-UART bridge, 115200 8N1 (UART_TXD_IN is the FPGA's RX: the
 //           names are from the host's side)
-//   Banner: SW15 up shows " brU32P " on all 8 digits (static, fixed segment patterns); SW15 down = the hex digits
+//   Banner: SW15 up shows " 8AU32P " on all 8 digits (static, fixed segment patterns); SW15 down = the hex digits
 //           below. SW15 is also still a GPIO input bit, unchanged.
 //   GPIO  : bits [15:0]  in = switches,   out = LEDs
 //           bits [20:16] in = buttons (debounced; C, U, L, R, D)
@@ -197,7 +197,7 @@ module nexys_a7_top #(
 
   // ── 7-segment display ──
   // SW15 down: four hex digits on AN[3:0] from disp_hex, time-multiplexed (50 MHz / 2^16 / 4 = 190 Hz per digit).
-  // SW15 up: the banner " brU32P " on all eight digits (50 MHz / 2^18 = 190 Hz per digit). The anodes and
+  // SW15 up: the banner " 8AU32P " on all eight digits (50 MHz / 2^18 = 190 Hz per digit). The anodes and
   // segments are active low. SW15 goes through its own 2-flop synchroniser; the GPIO path is untouched.
   reg [1:0] bsw;
   reg [17:0] mcnt;
@@ -223,13 +223,13 @@ module nexys_a7_top #(
       4'hC: seg = 7'b0111001; 4'hD: seg = 7'b1011110; 4'hE: seg = 7'b1111001; default: seg = 7'b1110001;
     endcase
   end
-  // banner, digit 7 (leftmost) to digit 0: ' ' b r U 3 2 P ' '
+  // banner, digit 7 (leftmost) to digit 0: ' ' 8 A U 3 2 P ' ' (BRV32P in capitals as far as 7 segments allow)
   reg [6:0] bseg;
   always @(*) begin
     case (mcnt[17:15])
       3'd7: bseg = 7'b0000000;   // ' '
-      3'd6: bseg = 7'b1111100;   // b
-      3'd5: bseg = 7'b1010000;   // r
+      3'd6: bseg = 7'b1111111;   // 8 (B on 7 segments)
+      3'd5: bseg = 7'b1110111;   // A (R on 7 segments)
       3'd4: bseg = 7'b0111110;   // U (V on 7 segments)
       3'd3: bseg = 7'b1001111;   // 3
       3'd2: bseg = 7'b1011011;   // 2

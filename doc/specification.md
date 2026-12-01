@@ -23,7 +23,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-ISA-3 | Traps follow the privileged architecture for a Machine-mode-only core; misaligned accesses trap. | Misaligned loads and stores raise cause 4 and 6 with the right `mepc` and `mtval`; ECALL and illegal instructions trap and return with `mret`; every reserved RV32C encoding raises illegal instruction (HINTs do not); `mstatus.MPP` reads `0b11` (the only mode). | Met |
 | REQ-ISA-4 | The retire stream obeys the RISC-V specification for every instruction sequence. | riscv-formal checks on the retire stream pass for all inputs up to a stated depth. | Partly met |
 | REQ-ISA-5 | No virtual memory or lower privilege levels in this release. | Stated as a limit; any program that needs an MMU is out of scope until REQ-SW-4. | Met (as scoped) |
-| REQ-ISA-6 | The A extension for one hart: LR.W, SC.W and the nine AMO*.W, aq/rl accepted; one word reservation, set by LR and cleared by SC, traps and MRET; misaligned LR raises cause 4, misaligned SC/AMO cause 6. Derived from what the Linux boot needs and written before the A extension was built ([a_extension.md](a_extension.md)). | `rv32ua-p-*` plain and with C in Spike lockstep; the `amo_*` directed tests; riscv-formal specs of LR and the nine AMOs; an AMO block in the random streams; non-A cycle counts unchanged. | Met |
+| REQ-ISA-6 | The A extension for one hart: LR.W, SC.W and the nine AMO*.W, aq/rl accepted; one word reservation, set by LR and cleared by SC, traps and MRET; misaligned LR raises cause 4, misaligned SC/AMO cause 6. Derived from what the Linux boot needs and written before the A extension was built (`doc/a_extension.md`). | `rv32ua-p-*` plain and with C in Spike lockstep; the `amo_*` directed tests; riscv-formal specs of LR and the nine AMOs; an AMO block in the random streams; non-A cycle counts unchanged. | Met |
 
 ## Micro-architecture and performance
 
@@ -167,3 +167,215 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-VER-6 | The site build | Fails on a figure not in its cited document | `site/build.py` | — |
 | REQ-VER-7 | Mutation check: 108 seeded faults in seven blocks | 104 of 108 killed (96%); the 4 survivors change nothing visible at the block's pins | `doc/verification/03-cocotb-pyuvm.md` | — |
 | REQ-VER-8 | UVM environment in xsim (`tests/uvm/run_uvm.sh`) | 56 of 56 runs pass; 72,086 instructions match Spike and 1,164 interrupts are checked; mutants killed as in the V4 write-up; local only, not a CI job | `doc/verification/04-uvm.md` | — |
+
+## Rationale: why each requirement is what it is
+
+One entry per requirement: the trade-off behind it, the numbers, the alternative not taken and why its acceptance criterion is a good test. Each entry is shown on the site as a drawer under its requirement.
+
+### REQ-ISA-1: RV32IMAC, compared with a reference model
+
+RV32IMAC is the profile a standard embedded or Linux toolchain targets: a kernel built for `rv32ima` needs the atomics (`doc/a_extension.md`), and C code gets its density from the compressed set. The upstream `riscv-tests` show that each instruction does its job, but a test that checks only its own result cannot see a wrong write to a register it never reads. Comparing every retired register write and memory access with the reference model closes that gap, which is why the criterion asks for both. Three upstream tests do not apply to this core, and each is listed with its reason.
+
+### REQ-ISA-2: compressed and 32-bit code mixed
+
+A 16-bit instruction set mixed with 32-bit instructions means a 32-bit instruction can start on a halfword and straddle two fetch words, and fetch logic breaks there before anywhere else. The criterion names that case, and it is exercised with the same sources assembled with and without C so the only difference between the two runs is the encoding. The early-straddle change is in the Fmax history, so the case is also a timing path the design pays for.
+
+### REQ-ISA-3: Machine-mode traps, misaligned accesses trap
+
+A Machine-mode-only core has the smallest privileged surface that still runs bare metal and an RTOS, and the reference model runs with `--priv=m` so lockstep stays valid. Misaligned loads and stores trap (cause 4 and 6) instead of being handled in hardware: it keeps the load/store path simple, and the trap is a defined architectural behaviour a handler can emulate. The criterion lists reserved RV32C encodings and `mstatus.MPP` because the unit benches found both as real bugs: reserved compressed encodings did not trap, and `MPP` did not read `0b11`. The reserved-encoding check is exhaustive over all 49,152 compressed encodings, and HINTs are the one class that must not trap.
+
+### REQ-ISA-4: proof over every instruction sequence
+
+Tests sample the space of instruction sequences; a formal check on the retire stream covers all of it up to a stated depth, with arbitrary memory behaviour. That is the only way to rule out a corner nobody thought to write a test for. The depth is stated because a bounded proof says nothing about the cycle after its horizon (12 to 28 cycles in CI), and the multiplier and divider are replaced by cheap stand-ins in the formal build because their arithmetic would swamp the solver. The two limits are why the status is Partly met, not Met.
+
+### REQ-ISA-5: a stated limit, no MMU
+
+Linux needs virtual memory and a lower privilege level; this core has neither, and saying so as a requirement stops anyone reading the other rows as a claim that it can host a kernel with an MMU. The row links to REQ-SW-4, which holds the plan (MMU, Supervisor mode, firmware to start the kernel). It is Met as scoped because the limit is true and stated, not because a feature was built.
+
+### REQ-ISA-6: atomics for one hart, one reservation
+
+The A extension is there because a Linux kernel built for `rv32ima` needs it. One hart keeps it small: the reservation is one valid bit and one word address (a word granule is the smallest the specification allows), and it is cleared by a trap and by MRET because a reservation must not outlive the code that set it across a context switch. An AMO is atomic by construction: it reads and writes in MEM with the pipeline held, an interrupt acts on the instruction in EX, and no other master is on the data port. The AXI bus has no exclusive access, so there was no other way to make it atomic. The criterion adds that non-A cycle counts do not change, so every earlier measurement stays valid, and the seeded-fault check found all 11 of 11 mutants.
+
+### REQ-UA-1: five stages with forwarding, three stall kinds
+
+Full forwarding leaves only the hazards forwarding cannot fix: a load result is not ready until MEM (one bubble), a multiply result was moved to MEM to shorten the critical path (Fmax rose from 61.6 to 64.3 MHz), and a CSR result is taken from WB because forwarding it from MEM put a peripheral's interrupt line on a 16.0 ns path. Each stall is a deliberate trade of a bubble against clock period, and the interlocks make it cheap because code rarely uses a CSR value in the very next instruction (the DSP benchmarks did not change by a cycle). The criterion rebuilds the pipeline from the trace and compares it with the RTL's own stage registers on every cycle, so the diagrams, the CPI breakdown and the coverage tables all stand on a record that is itself checked.
+
+### REQ-UA-2: every lost cycle has one cause
+
+A single CPI figure does not say what to change. Charging each lost cycle to exactly one cause turns CPI into 1 plus a sum of stall terms, so a change can be judged by the term it moves. The criterion is that the causes sum to the cycles lost; the tool exits with an error if they do not, and an independent attribution that traces each bubble back to its origin agrees on every lost cycle of the micro-test (1,460) and the whole DSP program (472,995).
+
+### REQ-UA-3: selectable branch predictors, measured
+
+The branch predictor is a measured design choice, so five kinds are selectable: static not-taken, 1-bit, 2-bit (the default), gshare and tournament. Over 246,940 branches the mispredict rate is 70.9% for static not-taken, 14.5% for the 2-bit default, 4.5% for gshare and 3.8% for tournament, and a mispredict costs three bubbles. A functional model reproduces the totals, so the table is checked by a second implementation rather than trusted from the RTL alone. The default stays 2-bit: gshare and tournament cut mispredicts further, but total CPI moves only from 1.6701 to 1.6687 and 1.6670, under 0.2%, so the measurement is there for anyone who wants the trade.
+
+### REQ-UA-4: 2 KB two-way caches, write-through, peripherals uncached
+
+The sweeps put the 2 KB data cache at the knee: on the DSP program CPI is 1.218 at 2 KB and 1.200 at 4 KB, and the misses beyond 2 KB are mostly compulsory. The instruction cache is a harder case, because ML-KEM's hot code is between 2 KB and 4 KB, so 2 KB misses on part of it and 4 KB would take 14% off its cycles; that figure is in the sweep, not hidden. The D-cache is write-through so there is no dirty bit and memory always holds the current data, which keeps eviction, atomics and FENCE.I simple. The peripheral window bypasses the cache because caching it was a real bug: reading the timer twice returned the same value, and a line fill read the neighbouring UART register and cleared `rx_valid`. The status is Partly met because the I-cache has no proof and the D-cache is proved for one word to a bounded depth.
+
+### REQ-UA-5: stores seen by later fetches after FENCE.I
+
+The data cache is write-through, so a store reaches memory, and the instruction cache only needs its lines dropped and the next instruction refetched; that is all FENCE.I does here. The case that fails in practice is stale code in a warm cache, so the criterion runs both cold and warm. Programs that write code rely on this: the board's soak loader runs FENCE.I before every program it has just written, and the secure-boot ROM does the same before jumping to the image.
+
+### REQ-EXT-1: a 40-bit accumulator with 8 guard bits
+
+The operands are Q15 halfwords, so one product is a signed 16 by 16 result of 32 bits, with a magnitude of at most 2^30 (-32768 times -32768). A sum of N products needs ceil(log2 N) bits more than one product: the 16-tap benchmark FIR needs 4, and the 256-sample energy kernel needs 8 (its generator asserts that the sum does not fit in 32 bits). Eight guard bits take the 32-bit product word to 40 and absorb at least 256 full-scale products with no overflow check in the loop; because a Q15 product is at most 2^30, the real margin is about twice that, 511 products or 255 `dmac` instructions of two products each. A 32-bit accumulator would overflow on the sum of two full-scale products, so every loop would have to pre-shift its operands and lose precision or saturate at every tap; the 40-bit form saturates once, at readout, where `acc.rdh rd, 15` adds the rounding constant 2^14, shifts by 15 and clamps to 16 bits in one instruction. Eight guard bits is the arrangement classic 16-bit fixed-point DSPs use, and 40 bits splits cleanly into the 32-bit register word plus one byte: `acc.rdl` reads bits 31:0, `acc.rdx` reads 39:32 and `acc.seth` writes the top byte, so a context switch saves the accumulator with two reads and restores it with `acc.set` and `acc.seth`. Arithmetic wraps at 40 bits rather than saturating, which keeps it exact modulo 2^40 and testable, and the directed test covers a wrap. More width would buy nothing the kernels need and would only lengthen the adder and the rounding and saturation logic at readout. The cost is small: the DSP unit is 390 LUTs and 3 DSP48s in this RTL, and 40 bits is inside the 48-bit P register of a DSP48E1, so a version that moved the accumulate into the DSP slice would not need a wider one. The criterion tests the rounding, both saturations, the wrap and exact 40-bit readback against the Spike model, and a MAC interrupted in EX leaves the accumulator untouched, because accumulator state that an interrupt could half-update would make interrupts imprecise.
+
+### REQ-EXT-2: standard scalar-crypto encodings
+
+These extensions are ratified, so GCC already emits them, Spike already implements them (the lockstep check needs no custom model) and the results are comparable with other cores. The unit is fixed wiring and XORs, about 730 LUTs for Zbkb and Zknh with one rotator shared by `ror`, `rori` and `rol` (two separate rotators cost about 1,140), and it did not change the worst path. The criterion asks for the measured gain, not just correctness, so the area has to be justified: AES 4.7 times, SHA-256 1.83 times and CRC 4.2 times over software. The SHA-256 gain is bounded because only the sigma and sum functions get shorter; the additions, Ch, Maj and the message schedule are unchanged.
+
+### REQ-EXT-3: data-independent time for the crypto instructions
+
+Table-lookup AES leaks the key through cache timing, so what matters is not that the instructions are fast but that they take the same time for every operand. Each Zk instruction takes one cycle in EX from forwarded operands, and the core's multiplier and 32-step divider do not take operand-dependent cycles either. The criterion measures it: AES through the same call with two different keys and plaintexts takes the same cycles, and the table-lookup C version does not, which shows the test can fail.
+
+### REQ-EXT-4: finite-field instructions with a programmable polynomial
+
+The polynomial is a register, reset to 0x1D (x^8 + x^4 + x^3 + x^2 + 1, the Reed-Solomon field) and set to 0x1B for AES, because a fixed polynomial would serve one application and not the other. Four byte lanes per `gfmul4` suit the work: a Reed-Solomon RS(255,223) decoder computes 32 syndromes over 255 bytes with Horner's rule, and every step is a field multiply. Software does these with exp/log tables, which branch on zero and index by data. The criterion therefore checks both a software model and that the syndrome kernel takes the same cycles for different data, and a flushed `gf.cfg` must not change the polynomial.
+
+### REQ-EXT-5: packed arithmetic mod q for ML-KEM
+
+ML-KEM works modulo q = 3329 on 16-bit coefficients, so a 32-bit word holds two, and each NTT layer pairs word j with word j + len/2 and does two butterflies at once. The unit uses Montgomery form because the reference implementation keeps its twiddle factors that way, so every result can be compared with the reference directly. q sits in a register, not in wiring, so the same unit also serves Falcon's 12289. The first version put the whole reduction in MEM and fell to 47.5 MHz; precomputing the quotient for the twiddle factor, so that EX and MEM each hold one multiplier, brought the clock back to 63.9 MHz. A polynomial product drops from 93,757 to 15,427 cycles (6.1 times), and the whole scheme gains 1.19 times because Keccak is 76% of what remains. The criterion compares whole ML-KEM-512 runs byte for byte with a model that is itself checked against NIST's ACVP vectors.
+
+### REQ-MEM-1: AXI4-Lite fabric with a priority arbiter
+
+The fabric has two masters (the instruction cache, read-only, and the data cache) and two slaves (the SRAM and the peripheral bridge). It is AXI4-Lite, single beat with no bursts, which is all a write-through cache with word accesses needs, and the arbiter is fixed priority so latency is predictable. The handshake rules are the property that hangs a system when wrong, so they are proved, not sampled: VALID and READY rules and routing hold for all inputs, unbounded by `abc pdr` and by bounded model checking to depth 30.
+
+### REQ-MEM-2: a small, partially decoded memory map
+
+The map is a 32 KB SRAM from address 0 and three 256-byte peripheral blocks (GPIO, UART, timer) at `0x2000_0000`. Decoding is partial on purpose: any address with bits 31:28 equal to `0x2` goes to the peripheral bridge, which decodes bits 11:8, and everything else aliases the SRAM, so the decoder is a few gates. The cost is that unmapped addresses alias; that is documented, not hidden. The criterion reaches each peripheral at its address in the SoC test and in cocotb.
+
+### REQ-MEM-3: correct data under load, including eviction
+
+A cache bug shows up as a wrong value only when a line is evicted while a store, a fill and a stalled core overlap, and a short directed test rarely reaches that. The environment drives random and eviction-storm traffic against slow memory with the core holding MEM, checks every load against a flat-memory scoreboard, and runs at 4 sets (so evictions are frequent) and at the shipped 64. The run reports 56 of 56 coverage bins and 483 evictions in the eviction-under-load run, every load checked.
+
+### REQ-INT-1: precise timer and UART-receive interrupts
+
+An interrupt is taken at the instruction in EX and the instruction in MEM completes first, so the saved `mepc` is a retirement boundary and an AMO or an accumulator update cannot be half done. The timer interrupt gives the RTOS its tick, and the UART-receive interrupt shares the external line with GPIO. The criterion uses the timer test and the FreeRTOS tick because the tick is where a lost or doubled interrupt shows up as a wrong task schedule; Spike has no timer, so the timer tests are self-checking.
+
+### REQ-INT-2: the Machine-mode CSR subset
+
+The CSR file is small, and the bug that matters sits at a pipeline interaction: a CSR write immediately before `mret` was lost, so a handler that did `csrw mepc, x; mret` returned to the old `mepc`, trapped again and looped. The criterion therefore asks that the case that exposed it passes after the fix, and the CSR unit bench checks the file against a Python model.
+
+### REQ-INT-3: 64-bit cycle and instruction counters, ten cause counters
+
+Counters are how a benchmark times itself and how the dashboard works. At 100 MHz the low 32 bits of `mcycle` wrap every 43 seconds, so the count is 64 bits wide, with the high half read, then the low, then the high again to avoid a torn value. The ten cause counters are the same causes as the CPI breakdown, so the hardware count can be compared with a software replay of the pipeline trace. The criterion is equality cycle for cycle at every marker.
+
+### REQ-INT-4: the GPIO interrupt and nesting
+
+The GPIO interrupt shares the machine external line with the UART, which is why it is separate from REQ-INT-1. Nesting needs no new hardware beyond the standard MIE and MPIE stacking, so it is a software matter and the requirement is a directed test that drives the line and a handler that re-enables interrupts. It is Pending because that test has not been written, and the traceability row says so instead of counting it.
+
+### REQ-FPGA-1: the whole SoC fits the xc7a100t
+
+The Nexys A7-100T carries an xc7a100t with 63,400 LUTs, and the core, caches, extensions and SoC use 11,889 of them (18.8%). That is out of context, without the board's pins, so it measures the design and not the wiring. The result matters because an early run that built every memory from flip-flops needed about 43,000 LUTs and did not fit a smaller Artix-7; moving the SRAM to block RAM and the cache arrays to LUT RAM is what made it fit.
+
+### REQ-FPGA-2: 100 MHz
+
+100 MHz is the clock the board's oscillator supplies and a round figure to aim at, which makes it a requirement that can be unambiguously met or not: worst negative slack of zero or better at 10 ns. It is not met. The out-of-context build reaches 63.9 MHz and the one-off 10 ns run of the soak build about 57 MHz. At about 0.82 ns per logic level the budget is about 11 levels for 100 MHz, and the worst paths are 24 levels (the redirect and counter loop) and a fetch-align-predict loop. The plan is in `doc/fmax_study.md`; the two-stage fetch that was tried gained nothing outside run-to-run noise (about 1.5 MHz).
+
+### REQ-FPGA-3: board power at most 2.0 W
+
+2.0 W with a junction temperature of 85 C is the limit the board is rated for at 40 C ambient, in still air with no heat sink, which is exactly how the tool's power report is set. The board build reports 0.287 W (0.169 W dynamic, 0.118 W static), far inside it. It is a tool estimate, not a measurement, and the criterion says so; that is why the status is Partly met.
+
+### REQ-FPGA-4: the board's cycle counts equal simulation
+
+The core's behaviour is deterministic, so equal cycle counts on the board and in simulation show that the real hardware, the memory and the bus behave the way the model does, which is stronger than matching program output. The board runs at 50 MHz, a clean MMCM output with margin below the 64 MHz Fmax, and the check is on the counts: crc32 32,902 cycles, fir 17,169 and div 4,838 on the board equal the simulation of the same build.
+
+### REQ-SW-1: standard toolchain, bare metal
+
+The code is built with the standard `riscv64-unknown-elf-gcc`, and the custom instructions are reached through `.insn` in inline assembly, so the extension needs no compiler change. Anyone with the toolchain can rebuild and rerun every benchmark, and the criterion fixes the build and the simulation as the pass condition.
+
+### REQ-SW-2: FreeRTOS on the core
+
+An RTOS exercises what bare-metal tests do not: a periodic interrupt, task switches and a context that must include every piece of architectural state. The extension state is part of that context: with the accumulator not saved, every one of the 48 FIR outputs is wrong when a task is preempted mid-filter, which the port's test demonstrates. The tick is 10 kHz so that tens of ticks run in under a million simulated cycles. The criterion is one ELF with the same result on the RTL and on the model.
+
+### REQ-SW-3: one ELF on a second implementation
+
+If the RTL and the model agree on a program's result, a misreading of the specification would have to be made twice, in the same way, to survive. The QEMU model of the SoC is written separately, so agreement is evidence about the RTL. Cycle counts are not compared because the model is not cycle-accurate; only the result is.
+
+### REQ-SW-4: Linux on the RTL
+
+Linux needs an MMU and Supervisor mode, which the core does not have, so this is Pending and the dependencies are named: MMU, Supervisor mode and firmware to start the kernel. The A extension was built first because a kernel built for `rv32ima` needs it. A boot log from the RTL is the criterion because a kernel exercises memory, interrupts and atomics together in a way no unit test does; today it boots only on the QEMU model.
+
+### REQ-SEC-1: secure boot with a hardware comparison
+
+The ROM hashes the image with the core's own SHA-256 instructions and passes the digest to a write-once fuse block that compares it in hardware, so a bug in the ROM cannot turn a mismatch into a match. With the gate on, the instruction cache drops any fetch outside the ROM until the status is BOOTED, so a core that jumps early halts. The criterion tests the cases that matter: a matching image, a flipped bit and a rogue ROM. On the board the genuine and the flipped image took the same ROM cycle count (0xc32b), because the ROM measures the whole image before it decides. It is measured boot with a digest, not a signature: there is no rollback counter and the fuse is a parameter, not one-time-programmable, and the page says so.
+
+### REQ-SEC-2: a microphone-to-audio demonstration
+
+The demonstration is a showcase for the DSP extension on a real signal chain: a 2.5 MHz PDM microphone, a 4th-order CIC decimator by 64 (39.0625 kHz, 25-bit registers that may wrap because the combs undo it), a FIFO and a 32-tap FIR. The FIR takes 287.2 cycles per sample plain and 89.7 with Xbrvdsp (3.20 times). Both fit the 2,560-clock sample period, so the honest benefit is headroom (about 6% busy against 18%), and the page says so. The status is Partly met because the FIR audio path is in simulation and not on the board.
+
+### REQ-SEC-3: a counter dashboard from the performance counters
+
+The dashboard reads the hardware counters, so it is the visible proof that they are correct. It reads them every 2^22 cycles (84 ms), a power of two so cycles to pixels is a shift, and the values cross to the pixel clock while held still. The criterion includes timing because the first full build failed it: a clock crossing that was not constrained showed up at WNS -8.15 ns, and the fix was to name the generated clocks.
+
+### REQ-SEC-4: Decaps takes the same cycles for valid and tampered input
+
+Decaps takes a ciphertext an attacker chooses, and if its time depended on whether the ciphertext was valid, the attacker would learn about the secret key. It must reject without telling, so both keys are always computed and a mask selects one with no branch. The test has to be able to fail: a deliberately leaky compare spreads by 7,359 cycles, and the measurement found a real leak, a branch on secret noise in the reference sampler (a 169-cycle spread) that the compiler had made from a ternary. The criterion uses ciphertexts that change the recovered message, because a low-bit flip stays inside the decryption noise and proves little. The board clause checks the same on real hardware with the core's own counter, cold each run.
+
+### REQ-SEC-5: a Zkr entropy source with hardware health tests
+
+Zkr promises an interface, not entropy, so the requirement is what hardware can honestly guarantee: the states BIST, WAIT, ES16 and DEAD, health tests on the raw samples, and a failed source that says DEAD until reset. The tests follow NIST SP 800-90B: a repetition count of 41 and an adaptive proportion of 793 in a window of 1,024, both for a false-alarm rate of 2^-20 at an assumed 0.5 bit of min-entropy per sample, an assumption the page marks as a guess to replace by measurement. `seed` is read only with a write because a read consumes the value, and a read-only CSR form is treated as free of side effects; the read-only forms trap as illegal instruction. DEAD being sticky is proved, not only tested.
+
+### REQ-SEC-6: first-order masked ML-KEM Decaps
+
+First-order masking makes every intermediate depend on one share only, so an attacker needs two points of a trace together, which is a second-order attack. The secret is held as two arithmetic shares mod q refreshed on every operation, and the polynomial products are linear in the secret, so each share goes through the ordinary back end alone. The message decode needs an arithmetic-to-boolean conversion, and the re-encryption compare runs on boolean shares. The first version failed the assessment because the two shares passed through the same pipeline registers one after the other; the fix keeps them apart, at a cost of +29.4% cycles for the reference C and +34.7% for the Xbrvdsp build. Masked Keccak is a later step, and the masks come from a small generator (xoshiro128**) seeded from `seed`, which is not a cryptographic generator, and the page says so.
+
+### REQ-SEC-7: a leakage assessment of the masked Decaps
+
+A masking scheme is only as good as the test that can fail it. The fixed-versus-random Welch t-test with a threshold of 4.5 is the standard first-order method, and a point counts only when it exceeds 4.5 with the same sign in both of two independent halves of the traces. The assessment runs on an unmasked build, the masked build before and after the share-separation fix, and a deliberately broken-mask build, and the broken ones must fail: before the fix the decode and compare reached |t| of 18.8 and 199.3, and after it 3.9 and 3.5 at sigma 5. Everything is simulated from a Hamming-distance and weight model, with glitches not modelled, so it shows that a leak the model can see is gone, not that the board is safe; the board capture is the later step.
+
+### REQ-VS-1: sensor sensitivity in counts per mV
+
+The sensor is a 128-tap carry-chain delay line: a transition ripples along the chain and the number of taps it has passed at the sampling instant is a voltage and temperature reading. A count means nothing until it is converted to millivolts, so sensitivity comes first and everything else is divided by it. The fit is against the on-chip XADC's VCCINT at several steady load levels, with the slope's uncertainty and temperature separated, because the chain's delay also moves with temperature. The tool's slow-corner estimate is 28.5 ps per tap and it is not a measurement.
+
+### REQ-VS-2: noise floor in mV
+
+The noise floor is the standard deviation of the count over a window with the design idle (2^17 samples, 1.3 ms) divided by the sensitivity of REQ-VS-1. It sets the smallest voltage change the sensor can see and the number of traces any later analysis needs.
+
+### REQ-VS-3: bandwidth, step response and load sweep
+
+Sampling is at 100 MS/s, so the sensor cannot resolve above 50 MHz whatever the chain does, and the XADC reference is far slower (a reading about every 0.65 ms). The corner therefore has to come from a step response and a load-toggle sweep recorded by the sensor and an external probe, not from the on-chip reference.
+
+### REQ-VS-4: linearity and drift
+
+A delay line is only approximately linear in voltage, and its delay shifts with die temperature, so the useful range has to be shown. The XADC temperature is logged with every window, and the criterion is the residuals of the REQ-VS-1 fit across the load range and the count against temperature at constant load.
+
+### REQ-VS-5: agreement with an external instrument
+
+A sensor that has only been compared with itself has not been checked. The requirement overlays step responses from the sensor and the external instrument at the same load edges, aligned by the STEP marker, and asks that differences are explained, not only that they are small.
+
+### REQ-VS-6: usefulness: per-cycle core activity
+
+The reason to build the sensor is to see what the core is doing from the supply alone. The test is the one that matters for the security work: a fixed-versus-random t-test on a known-leaky BRV32P operation using sensor traces only, with the number of traces it takes. A sensor with a good noise floor that cannot expose a leak the core is known to have would not be useful.
+
+### REQ-VER-1: every instruction compared with a reference model
+
+A hand-written check encodes the author's understanding; Spike is an independent implementation of the specification. Comparing at every retirement and not only at the end catches an error the moment it happens, with the instruction that caused it, and it runs in CI on every push so a regression cannot reach main.
+
+### REQ-VER-2: proofs for the retire stream and the bus
+
+Tests show a property holds for the cases tried; a proof shows it for all inputs up to a depth. The retire stream is checked with riscv-formal and the bus and the D-cache with SVA proofs through the open-source `sby` flow, in CI, with the depths stated. The status is Partly met because some proofs are bounded, the I-cache has none, and the multiplier and divider are stand-ins.
+
+### REQ-VER-3: random programs and functional coverage, with the gaps listed
+
+A random generator reaches instruction mixes nobody would write by hand: forty seeds (about 24 thousand instructions) cover more value and trap cells than all the directed and ISA tests together. Coverage is useful only if it says what was not covered, so every empty cell is listed. Seed 1 found a hang in the first program, and the soak continuing the method on the board found a bug that no simulation had reached.
+
+### REQ-VER-4: directed tests detect seeded faults
+
+A test that passes proves little unless it would fail on a broken design, so faults are seeded into the RTL and each must be caught by a directed test. The status is Partly met: the repository does not hold the full mutant list, script and log, and no CI job runs it, so the claim cannot be reproduced from the repository today. The per-extension results (11 of 11 for the A extension, and the DSP, finite-field and pipeline-trace pages) are in the repository.
+
+### REQ-VER-5: unit and SoC benches
+
+A bug in the ALU or the CSR file is easier to find with the block alone, against a Python model with every declared coverage bin required to be hit, than through the whole core. The SoC and cocotb benches pass 30 of 30 and 14 of 14, and the unit benches and cache environment add 244 coverage bins. The benches' limit is stated: a model written from the same understanding as the RTL can share its mistake, which is why the Spike comparison exists as well.
+
+### REQ-VER-7: the benches can fail
+
+A bench that never fails verifies nothing, so the benches are tested by seeded faults: 108 faults in seven blocks, with a threshold of 90% killed and every survivor explained. 104 of 108 are killed (96%), and the four survivors change nothing visible at the block's pins, so the kill rate over visible faults is 104 of 104.
+
+### REQ-VER-6: every published number comes from a document
+
+A figure on a web page that drifts from its source is a credibility failure for a verification project. The site build reads each quoted figure from the document it cites and fails if the document does not hold it, and it fails if any evidence path in the traceability table does not exist.
+
+### REQ-VER-8: interrupts at random times, with the memory timing varied
+
+Interrupts are where precise-state bugs hide, and they only show when an interrupt lands on the unlucky instruction while the memory is slow. The UVM environment drives interrupts at constrained-random times with random memory wait states, and its scoreboard compares the retire stream with Spike, each entry's `mepc` with Spike's next pc, the cause, the return, and that no request is lost. The regression is 56 runs (8 programs, 7 tests): 72,086 instructions match Spike and 1,164 interrupts are checked, 59 of them nested. It runs in xsim locally because CI has no Vivado, and the logs are committed.

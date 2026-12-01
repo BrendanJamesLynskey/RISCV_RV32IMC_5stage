@@ -48,10 +48,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (label !== "Pause" && label !== "Play") bad(tag + " play button state " + label);
       if (label === "Pause") await play.click();
       const before = await g.$eval("input[type=range]", (e) => e.value);
-      await fwd.click(); const after = await g.$eval("input[type=range]", (e) => e.value);
+      await fwd.click(); await wait(150); const after = await g.$eval("input[type=range]", (e) => e.value);   // let the player update first
       const mx = await g.$eval("input[type=range]", (e) => +e.max);
       if (+before !== mx && after === before) bad(tag + " step did not advance");
-      await rst.click(); if ((await g.$eval("input[type=range]", (e) => e.value)) !== "0") bad(tag + " reset");
+      await rst.click(); await wait(150); if ((await g.$eval("input[type=range]", (e) => e.value)) !== "0") bad(tag + " reset");
     }
     for (const id of ["#hero-pipe", "#viewer", "#cpi-fig", "#fmax-fig", "#bp-fig", "#race-fig", "#cacheanim", "#cache-fig"]) {
       const el = await page.$(id); if (!el) { bad(tag + " missing " + id); continue; }

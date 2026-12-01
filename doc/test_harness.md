@@ -238,7 +238,7 @@ A write whose reply is lost has still happened (the retry repeats the same value
 | dashboard build: fresh load, then HOLD | `SW_OVR` and `BTN_OVR` read 0 (no override after a board reset); under HOLD `IN_RESET` = 1, `ID` reads 0x54480001 and an override write gives `SW_EFF` 0x4004 |
 
 The physical switches during these runs: SW0, SW1 and SW2 up, SW15 down (REMOTE). Not run: SW15 up (LOCAL) on the board (no hand on the board), a hung CPU on the
-board, the three Vivado builds with and without the harness (REQ-TH-14, Pending: utilisation and timing).
+board, the STFT pair of Vivado builds with and without the harness (REQ-TH-14; the soak pair is done: see Cost).
 
 Two defects were found and fixed in the tests and the client, none in the RTL: (1) the STFT test set only SW0, SW1 and SW5:3 and left the physical SW2 up, so
 the board played the chirp, not the 3000 Hz tone (in simulation the physical inputs are 0, which hid it); the shared tests now take every input (see the
@@ -254,3 +254,20 @@ permitted-differences table) and `check_safety.py` enforces it. (2) The client's
 * 1 Dec 2026: REQ-TH-5's "formal on the fuse and gate" is met by the structural argument above (`check_safety.py`: the harness has
   no write path to the fuse block, the gate or `boot_status`, which are not connected to it) and by the existing proofs being
   untouched; no new SymbiYosys proof was written for it. REQ-TH-2's "formal (mux equality)" is likewise a directed random test only.
+
+
+## Cost (REQ-TH-14), measured 1 Dec 2026
+
+Soak build, the same RTL (commit 8818fd9) with and without `HARNESS_EN`; Vivado 2025.2, xc7a100t-1, 50 MHz core clock.
+
+| | Without the harness | With the harness | Difference | Limit |
+|---|---|---|---|---|
+| Slice LUTs | 15,355 | 16,817 | +1,462 | at most 1,500 |
+| Slice registers | 12,626 | 13,978 | +1,352 | at most 1,800 |
+| Block RAM tiles | 34 | 34 | 0 | none |
+| DSP48 | 16 | 16 | 0 | none |
+| Worst setup slack | +0.503 ns | +0.570 ns | not worse | at most 0.05 ns worse |
+
+The first build with the harness used one DSP48: the bit-time divide by 9 is a constant multiply, which Vivado maps to a DSP
+by default. `use_dsp = "no"` on the `test_harness` module moved it to fabric (about 120 LUTs); the same attribute on the wire
+alone was ignored. The STFT pair is being built for the second half of the criterion.

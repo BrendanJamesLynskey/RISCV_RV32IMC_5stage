@@ -135,6 +135,12 @@ jobs:
           make
           ! grep -q '<failure' results.xml
 
+      # REQ-SEC-2: the audio blocks (PWM open-drain rule, FIFO, wake, tone end to end); about two minutes
+      - name: Audio blocks (cocotb)
+        run: |
+          make -C fpga/audio/test
+          ! grep -q '<failure' fpga/audio/test/results.xml
+
   lint:
     name: Verilator lint
     runs-on: ubuntu-24.04

@@ -106,6 +106,12 @@ FACTS = {
     "tvlash": ("199.3", "doc/leakage_assessment.md", "| 1803 | 199.3 (FAIL) |"),
     "tvlama": ("3.9", "doc/leakage_assessment.md", "| 3799 | 3.9 (pass) |"),
     "tvlasa": ("3.5", "doc/leakage_assessment.md", "| 3527 | 3.5 (pass) |"),
+    "soakprog": ("431,650 programs", "doc/board_soak.md", "431,650 programs"),
+    "soakinstr": ("21.7 billion instructions", "doc/board_soak.md", "21.7 billion instructions"),
+    "soakcyc": ("84.0 billion cycles", "doc/board_soak.md", "84.0 billion cycles"),
+    "soakirq": ("19.54 million interrupts", "doc/board_soak.md", "19.54 million interrupts"),
+    "ctboard1": ("1,397,493", "doc/constant_time.md", "| 1 (two runs each way) | 1,397,493 | 1,397,493 |"),
+    "ctboard6": ("1,481,245", "doc/constant_time.md", "| 6 | 1,481,245 | 1,481,245 |"),
     "soak17": ("17 of the first 120 seeds", "doc/board_soak.md", "seeds 1-120, 17 mismatches"),
     "stftboard": ("168,306 on the first board run", "doc/stft_demo.md", "168,306 cycles measured with the plain"),
     "stftplain": ("102.4%", "doc/stft_demo.md", "**102.4 %**"),
@@ -332,7 +338,7 @@ def spec_html():
     for head, hdr, rows in ts:
         if hdr == ["ID", "Requirement", "Acceptance criterion", "Status"]:
             groups.append((head, rows)); reqs += rows
-        elif hdr == ["ID", "Verified by", "Result", "Evidence"]:
+        elif hdr == ["ID", "Verified by", "Result", "Evidence", "Board"]:
             trace = {r[0]: r for r in rows}
     ids = [r[0] for r in reqs]
     assert len(set(ids)) == len(ids) and set(ids) == set(trace), "specification.md: every requirement needs exactly one traceability row"
@@ -340,6 +346,15 @@ def spec_html():
     for r in reqs:
         assert r[3] in cls, r[3]
         counts[r[3]] = counts.get(r[3], 0) + 1
+    def board(c):
+        """The Board cell: a dash, or text whose backticked repository paths become links (each must exist)."""
+        def link(m):
+            t = m.group(1)
+            if "/" in t and " " not in t and "." in t.split("/")[-1]:
+                assert os.path.exists(os.path.join(ROOT, t)), f"specification.md: board evidence {t} does not exist"
+                return f'<a href="{REPO_URL}/blob/main/{t}"><code>{t}</code></a>'
+            return f"<code>{t}</code>"
+        return re.sub(r"`([^`]+)`", link, html_escape(c, quote=False))
     out = []
     for head, rows in groups:
         gc = {}
@@ -353,8 +368,8 @@ def spec_html():
             h.append(f"<tr id=\"{r[0]}\"><th scope=row>{r[0]}</th><td>{md(r[1])}</td><td>{md(r[2])}</td><td>{badge(r[3])}</td></tr>")
         h.append("</tbody></table></div></details>")
         out.append("".join(h))
-    tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th></tr></thead><tbody>']
-    ev = {"covered": 0, "pending": 0, "notcov": 0}
+    tr = ['<div class="tw" tabindex="0" role="region" aria-label="Traceability table, scrolls sideways"><table class="req"><caption class="sr">Requirement to verification to result to evidence</caption><thead><tr><th>Requirement</th><th>Status</th><th>Verified by</th><th>Result</th><th>Evidence</th><th>Board</th></tr></thead><tbody>']
+    ev = {"covered": 0, "pending": 0, "notcov": 0, "board": 0}
     for r in reqs:
         t = trace[r[0]]
         path = t[3].strip("`")
@@ -365,11 +380,13 @@ def spec_html():
             ev["pending"] += 1
         else:
             ev["covered"] += 1
-        tr.append(f'<tr><th scope=row><a href="#{r[0]}">{r[0]}</a></th><td>{badge(r[3])}</td><td>{md(t[1])}</td><td>{md(t[2])}</td><td><a href="{REPO_URL}/blob/main/{path}"><code>{html_escape(path)}</code></a></td></tr>')
+        if not t[4].startswith("—"):
+            ev["board"] += 1
+        tr.append(f'<tr><th scope=row><a href="#{r[0]}">{r[0]}</a></th><td>{badge(r[3])}</td><td>{md(t[1])}</td><td>{md(t[2])}</td><td><a href="{REPO_URL}/blob/main/{path}"><code>{html_escape(path)}</code></a></td><td>{board(t[4])}</td></tr>')
     tr.append("</tbody></table></div>")
     summ = ", ".join(f"{counts[k]} {k.lower()}" for k in ("Met", "Met (as scoped)", "Partly met", "Not met", "Pending") if k in counts)
     return {"{{specgroups}}": "".join(out), "{{tracetable}}": "".join(tr), "{{specsummary}}": f"{len(reqs)} requirements: {summ}",
-            "{{tracesummary}}": f"{ev['covered']} of {len(reqs)} have a check with a result in this repository, {ev['pending']} are pending (specified, not yet built or run), {ev['notcov']} are not covered by any check and say so"}
+            "{{tracesummary}}": f"{ev['covered']} of {len(reqs)} have a check with a result in this repository, {ev['pending']} are pending (specified, not yet built or run), {ev['notcov']} are not covered by any check and say so. The Board column names what ran on the real board: {ev['board']} of {len(reqs)} have board evidence, the rest a dash, meaning nothing for that requirement ran on the board"}
 
 
 def commit():

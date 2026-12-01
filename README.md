@@ -176,6 +176,7 @@ RISCV_RV32IMC_5stage/
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
 │   ├── board_soak.md                 # Long randomised runs on the board: the UART loader, programs checked against Spike, interrupts the architecture cannot see, what it cannot catch
+│   ├── board_evidence/               # Logs and captures from the board runs (bring-up, ML-KEM, secure boot, constant time, soak extract), with the build that made each
 │   ├── kem_demo.md                   # ML-KEM-512 key exchange between the board and a laptop over the UART: the protocol, why it is framed, the cycles (simulation), the run on the board
 │   ├── vsensor.md                    # On-die supply sensor and load-step bench (phase 1: built and simulated, no board): design, timing exceptions, power per load level, what is not measured
 │   ├── audio_demo.md                 # DSP audio: PDM mic, CIC decimator, FIFO, capped open-drain PWM; plain vs Xbrvdsp FIR cycles per sample (simulation)
@@ -187,7 +188,8 @@ RISCV_RV32IMC_5stage/
 │   ├── constant_time.md              # Is ML-KEM Decaps constant-time on the core? Measured cycles, the branch it found, a leaky teaching variant
 │   ├── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
 │   ├── masked_mlkem.md               # First-order masked ML-KEM Decaps: shares, arithmetic-to-boolean decode, masks from `seed`, why pipelines break masking and the share-separation fix, cost, what is not masked, a deliberately broken mask
-│   └── leakage_assessment.md         # Leakage assessment (TVLA) on a simulated power model of the RTL: unmasked, masked (before and after share separation) and broken-mask builds, the transition leak found and fixed, second order, model limits (simulated only)
+│   ├── leakage_assessment.md         # Leakage assessment (TVLA) on a simulated power model of the RTL: unmasked, masked (before and after share separation) and broken-mask builds, the transition leak found and fixed, second order, model limits (simulated only)
+│   └── fmax_study.md                 # A 10 ns Fmax measurement on the board's soak build (about 57 MHz) and a plan to raise the clock (a plan, not done)
 └── README.md
 ```
 
@@ -462,7 +464,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 That is 109 applicable ISA tests. Three upstream tests are listed as not applicable, with reasons in
 `run_isa.sh`: `ma_data` twice (needs hardware misaligned access; this core traps, as the spec allows) and
 `fence_i` assembled with C (it overwrites compressed code). Spike behaves identically on all three. The directed
-tests were checked against mutants of the RTL with the behaviour removed, and each mutant fails.
+tests were checked against mutants of the RTL with the behaviour removed, and each mutant fails (a statement from the build session: the mutant list and its log are not in this repository, so REQ-VER-4 is marked Partly met).
 
 **Formal** (V1 of the verification track, [`doc/verification/01-formal.md`](doc/verification/01-formal.md)): riscv-formal
 on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of the AXI fabric and the D-cache with sby.

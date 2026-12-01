@@ -1,0 +1,5 @@
+BRV32P up
+crc32 cycles=32902 instret=31245 result=0f498b0e
+fir cycles=17169 instret=14860 result=ffffe718
+div cycles=4838 instret=587 result=60b4fadb
+DONE

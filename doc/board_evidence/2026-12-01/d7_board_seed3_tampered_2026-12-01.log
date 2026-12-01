@@ -1,0 +1,8 @@
+board: ext build, protocol v1
+board KeyGen: send seed d||z ...
+  ek received (800 bytes), equals the model's KeyGen(d, z): True
+host Encaps: ct 768 bytes, SHA3-256(K) 857e1e1bd3d01bcf7282cb9376c3b8fff1895198ab293e0e7da0d1fd32e5455c
+  (ciphertext tampered after Encaps, CRC computed over the tampered bytes)
+board Decaps: SHA3-256(K) 9f5944c88692017256e47e977f04154b427e4f511f08820fabc315d4dfa10bdf
+  implicit rejection: hashes differ, and the board's equals J(z || ct') from the model: PASS
+board timing (ext, core cycles): KeyGen 1290095, Encaps None, Decaps 1397767

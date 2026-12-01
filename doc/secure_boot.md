@@ -6,6 +6,7 @@ reference. This document covers what was built, what was measured and proved, an
 it does **not** protect against. The simulation and formal side is in the first sections; the board build (stage D6,
 "On the Nexys A7 board" below) wires the status to the RGB LEDs and builds a good and a tampered bitstream.
 **Run on the board (Nexys A7-100T, 30 Nov 2026), from SRAM loaded over JTAG (no flash):** the tampered image printed `secboot: hash 94849c7a cycles 0000c32b REFUSED` and nothing more; the genuine image printed `secboot: hash 411899a0 cycles 0000c32b BOOT`, `secboot app: running` and `DONE`. Both match the board-top simulation exactly, including the ROM's cycle count.
+Logs and photographs: [board_evidence/2026-11-30/](board_evidence/2026-11-30/README.md). The tampered bitstream has one bit of the application flipped (bit 3 of byte 500); the two runs are two bitstreams, not a switch at run time.
 
 | Where | What |
 |---|---|

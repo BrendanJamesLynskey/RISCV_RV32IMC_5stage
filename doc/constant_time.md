@@ -2,9 +2,9 @@
 
 ML-KEM's Decaps takes a ciphertext, which an attacker chooses, and a secret key. If the time it takes depended on
 whether the ciphertext was valid, or on where it was wrong, an attacker could learn about the secret key by timing
-it. This part measures, in simulation, the cycles of one ML-KEM-512 Decaps on BRV32P for a valid ciphertext and for
-tampered ones (which Decaps must reject without telling), for the reference C and for the build with the Xbrvdsp
-kernels. It also finds one place where the reference C was *not* constant-time, fixes it, and keeps a deliberately
+it. This part measures the cycles of one ML-KEM-512 Decaps on BRV32P for a valid ciphertext and for
+tampered ones (which Decaps must reject without telling): in simulation for the reference C and for the build with the Xbrvdsp
+kernels, and **on the board** (1 Dec 2026) for the Xbrvdsp build only. It also finds one place where the reference C was *not* constant-time, fixes it, and keeps a deliberately
 leaky compare, a teaching aid and never the default, to show what a leak looks like in these measurements.
 
 | Step | What | Status |
@@ -14,7 +14,7 @@ leaky compare, a teaching aid and never the default, to show what a leak looks l
 | 3 | A branch on secret noise found in `sample_cbd` and removed | **done** |
 | 4 | The leaky compare (`-DKEM_LEAKY_COMPARE`): cycles depend on the mismatch position | **done** |
 | 5 | Warm-start pair, a Spike lockstep check, a plot, a CI job | **done** (one lockstep case) |
-| 6 | The same bracket on the board, reading `mcycle` | left (hook in `ct_main.c`) |
+| 6 | The same comparison on the board, reading `mcycle` (the KEM board program's own timing, not the `ct_main.c` hook) | **done** for the Xbrvdsp build, 6 keys, one tampered byte each; not done for the reference C ([below](#on-the-board-1-dec-2026)) |
 
 ## What makes Decaps constant-time
 
@@ -112,9 +112,55 @@ against Spike with the Xbrvdsp model (`LOCKSTEP=1`): **MATCH, 802,472 instructio
 ([data/ct_ext_lockstep.log](data/ct_ext_lockstep.log)). The other cases run the same code on different data, and the
 ML-KEM runs of `run_kem.sh` check the same code in lockstep. Only the one case was run, for time.
 
+## On the board (1 Dec 2026)
+
+**Setup.** The `kem_ext` (Xbrvdsp) board build at main d9138f3, 50 MHz, the full Vivado bitstream (sha256 prefix 8556b4fcde87cc5d),
+loaded over JTAG into the FPGA's SRAM **afresh before every run**, so each run starts with a cold branch predictor and
+cold caches. The laptop ran `fpga/kem/host.py --direction board-keygen --seed N`, once without and once with `--tamper`.
+The board does KeyGen and Decaps; the laptop does Encaps. `--tamper` flips **one** byte of the ciphertext after Encaps
+(byte 100, XOR 0x5A, `host.py` `board_keygen`), with a valid frame checksum, so the board's own Decaps is what rejects it. The cycles are the board
+program's `mcycle` difference around the operation, read back with the TIMING request ([doc/kem_demo.md](kem_demo.md)), with the UART
+idle. Every valid run printed `shared secrets MATCH`; every tampered run printed `implicit rejection: ... PASS`
+(the board's secret differs from the honest one and equals the model's J(z || ct')). Logs:
+[board_evidence/2026-12-01/](board_evidence/2026-12-01/).
+
+| Key (`--seed`) | Decaps, valid | Decaps, tampered | KeyGen | Decaps against seed 1 | KeyGen against seed 1 |
+|---|---:|---:|---:|---:|---:|
+| 1 (two runs each way) | 1,397,493 | 1,397,493 | 1,289,817 | | |
+| 2 | 1,397,620 | 1,397,620 | 1,289,945 | +127 | +128 |
+| 3 | 1,397,767 | 1,397,767 | 1,290,095 | +274 | +278 |
+| 4 | 1,397,861 | 1,397,861 | 1,290,167 | +368 | +350 |
+| 5 | 1,397,909 | 1,397,909 | 1,290,235 | +416 | +418 |
+| 6 | 1,481,245 | 1,481,245 | 1,373,579 | +83,752 | +83,762 |
+
+**Result.** For every one of the 6 keys the Decaps cycle count of the valid and the tampered ciphertext is equal to the
+cycle (spread 0), and the two seed-1 runs of each kind repeat exactly. The count does change **from key to key**, by up to 84,000
+cycles (6 %), and never with the ciphertext's validity. This is the property REQ-SEC-4 states (valid against
+tampered), now on the board for the Xbrvdsp build; the leaky compare was not run on the board.
+
+**Where the key-to-key variation comes from (checked in the code, and by a count).** It is the rejection sampling of the
+public matrix A, not the secret. `gen_matrix` calls `sample_ntt` for each of the four polynomials of A
+(`tests/bench/mlkem_kem.c`, lines 231 to 249 and 278 to 289): it squeezes SHAKE128 blocks of 168 bytes and keeps a 12-bit
+candidate only if it is below q (`if (d1 < Q)`, `if (d2 < Q && n < N)`, lines 243 and 245), so the number of blocks squeezed (a
+Keccak permutation each) and the branch outcomes depend on rho. rho is the public seed in the encapsulation key. KeyGen calls
+`gen_matrix` once (`pke_keygen`, line 307) and Decaps calls it once more in the re-encryption (`pke_encrypt`, line 343, from `ek` stored with the secret key), on the
+same rho, which is why the two operations move together. A model of `sample_ntt` over the rho of the six seeds
+(SHA3-512 of d and the parameter byte, then SHAKE128 of rho, j, i) needs 12 squeeze blocks over the four polynomials for seeds 1 to 5 and
+**14 for seed 6** (4, 3, 3 and 4 blocks): two more Keccak permutations in each of KeyGen and Decaps, which is the size of the
++83,752 and +83,762 cycles (about 42,000 per permutation, the same order as one Keccak-f on this core, which was not measured separately). The
+few-hundred-cycle steps between seeds 1 and 5 (same block count) fit the branch on `d < Q` being taken or not in different places (a mispredict is a
+few cycles); that was not isolated by a measurement. The Decaps and KeyGen steps differ by up to 18 cycles for the same seed (368 against 350 for seed 4): not
+separately explained, and small against the effect that was asked about. FIPS 203 treats rho and the matrix as public, so a timing that
+depends on them tells nothing about s or the message; the measurement shows no dependence on the ciphertext, the only
+attacker-chosen input.
+
+**What this does not show.** One tampered byte per run, in the first part of the ciphertext (byte 100), not every position;
+6 keys; the Xbrvdsp build only (the reference-C build has not been run on the board); a cold core each run, so a warm start was not
+tried on the board (simulation: step 5); equal cycles are not equal power or EM (next section).
+
 ## What this does not show
 
-Equal cycle counts mean **the time does not depend on the secret on this core in this simulation**. They do not mean
+Equal cycle counts mean **the time does not depend on the ciphertext's validity, in the simulation and on the board runs above**. They do not mean
 the implementation is safe:
 
 - **Power and electromagnetic leakage.** The cycle count is only the coarsest side channel. Two runs with the same
@@ -144,7 +190,8 @@ the implementation is safe:
 `ct_report.py` exits non-zero if the constant-time builds' cycle counts are not all equal, or (with `CT_EXPECT=leaky`)
 if the leaky build's are. The CI job `const-time` runs the three builds in parallel, a few cases each, in a few minutes.
 
-On the board the same bracket reads `mcycle` (or the Zihpm counters) instead of the testbench's marks:
-`ct_cycles_begin()` and `ct_cycles_end()` in `ct_main.c` are the hook (`CT_BOARD_COUNTERS`).
+The board's run (`fpga/kem/host.py`, the KEM board program) reads `mcycle` itself and is described under "On the board"
+above. `ct_cycles_begin()` and `ct_cycles_end()` in `ct_main.c` (`CT_BOARD_COUNTERS`) remain an unused hook for the
+single-Decaps program on the board.
 
 ![Decaps cycles over the trials](img/const_time.png)

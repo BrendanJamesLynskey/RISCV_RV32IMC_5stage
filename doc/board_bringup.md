@@ -5,7 +5,7 @@ checked. **On the board (30 Nov 2026):** once the board was powered, the FPGA ap
 (xc7a100t), the bring-up bitstream loaded into SRAM over JTAG (no flash), and the UART printed `BRV32P up`
 and `crc32 cycles=32902 instret=31245`, `fir cycles=17169 instret=14860`, `div cycles=4838 instret=587`:
 exactly the simulation's counts (rung 7). Rungs 3 to 5 (reset button, LEDs, display) were left to the owner's
-eye.
+eye. The UART output is committed: [board_evidence/2026-11-30/d0_board_uart_2026-11-30.log](board_evidence/2026-11-30/d0_board_uart_2026-11-30.log).
 
 ## The pieces (`rtl/board/`, `board/`)
 
@@ -115,7 +115,13 @@ the picture keeps updating whatever the program does.
 - **Menu program.** `board/sw/menu.c` runs FIR, FFT, AES and polynomial multiplication in turn, 2.4 s each (button C
   holds one), so the stack visibly changes shape.
 
-**Simulated, not yet on a monitor.** `board/sim_dash_unit.sh` runs the dashboard on its own, fed counters that
+**On the board (30 Nov 2026):** a frame grab of the board's VGA output through the capture chain shows the dashboard drawing
+the counters (the cycle-cause bar, IPC 0.868, mispredict rate 3.1 %, I- and D-cache stalls 000 per 1000 instructions, the IPC history):
+[board_evidence/2026-11-30/d1_dashboard_capture_2026-11-30.png](board_evidence/2026-11-30/d1_dashboard_capture_2026-11-30.png).
+The PROGRAM line is blank in that frame, and it was not recorded which menu program was running; the numbers in the frame
+were not compared with a model (the simulation below is that comparison).
+
+**Simulated.** `board/sim_dash_unit.sh` runs the dashboard on its own, fed counters that
 behave like four benchmarks, and saves a frame as PNG; it checks the sync timing (40-pixel hsync, 1650-pixel
 line, 5-line vsync). The whole system with the menu program is too slow in Icarus to reach a frame (about 1,000
 core cycles a second with the dashboard in the design), so the frame comes from the standalone bench; the

@@ -15,6 +15,15 @@ the `6337605a...`/`f979bf40...` below). A run that follows other exchanges diffe
 cycles, because the predictor and caches start warm. The table below is an older simulation (before later core
 changes); the reference-C build has not been run on the board.
 
+**Constant time on the board (1 Dec 2026).** The same Xbrvdsp image, loaded afresh over JTAG before every run (cold
+predictor and caches), `--direction board-keygen --seed N` with and without `--tamper` (one ciphertext byte, offset 100, XOR 0x5A),
+for 6 keys: the board's Decaps took the same core cycles for the valid and the tampered ciphertext for every key (seed 1:
+1,397,493, twice each way; seeds 2 to 6: 1,397,620, 1,397,767, 1,397,861, 1,397,909, 1,481,245), every valid run matched
+and every tampered run was rejected with the model's J(z || ct'). The count changes with the key (the rejection sampling of the public matrix
+A from its public seed; the check is in [constant_time.md](constant_time.md#on-the-board-1-dec-2026)), not with the
+ciphertext. Reference-C build: not run on the board. Logs: [board_evidence/2026-12-01/](board_evidence/2026-12-01/); the 30 Nov cycle counts are in
+[board_evidence/2026-11-30/d3_board_kem_seed1_cold_2026-11-30.json](board_evidence/2026-11-30/d3_board_kem_seed1_cold_2026-11-30.json).
+
 | Where | What |
 |---|---|
 | `fpga/kem/kem_board.c` | the board program: UART frame handling and the three operations, timed with `mcycle` |
@@ -124,7 +133,7 @@ These agree with `doc/cpi_breakdown.md` (reference KeyGen 1,440,092 cycles measu
 is 0.1 % lower) and are the whole operation including SHA-3, not only the polynomial arithmetic, which is why the
 extension gains 11 to 23 % and not the kernel-level factors in `doc/dsp_extension.md`. The counts depend slightly on the
 seed (rejection sampling in SampleNTT) and on the memory layout of the program (the data cache's conflicts), so a
-different seed or a rebuilt image moves them by about 1 to 2 %.
+different seed or a rebuilt image moves them by about 1 to 2 % in simulation (on the board, six seeds moved Decaps by 0.01 % to 6 %: the largest step is the extra Keccak work of one seed, `constant_time.md`).
 
 Two more simulation runs (ext build, board KeyGen and Decaps): `--inject-error` flipped one bit of the KEYGEN request,
 the board answered NAK (bad CRC), the host resent and the exchange went on; `--tamper` flipped a ciphertext byte

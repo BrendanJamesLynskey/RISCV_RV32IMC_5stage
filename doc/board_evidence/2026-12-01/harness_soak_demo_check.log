@@ -1,0 +1,12 @@
+== shared harness tests, target board ==
+  PASS override: set/read/snapshot/clear matched the model (physical 0x00007)
+    | harness: switches 0x4000 applied
+    | harness: SoC soft-reset
+    | board: {'id': 'S', 'version': 1, 'rom_ok': True, 'sw14': True, 'sram_kb': 128}
+    | UART at 921600 baud
+    | harness counters: {'bad_crc': 0, 'aborted': 0, 'frames_ok': 131, 'triggers': 133, 'false_triggers': 0, 'ruler_clocks': 54}  (triggers on the loader's frames and bad-CRC drops are the measured false-trigger count)
+    | [soak 18:18:26] programs 20  match 20  mismatch 0  ref_sc_quantum 0  hang 0  error 0  | instructions 341,618  cycles 1,540,168  interrupts 358  | 25863 programs/h
+    |   coverage: load_use 15,326 (44.9/1000 instr); mul_use 12,795 (37.5/1000 instr); csr_use 5,252 (15.4/1000 instr); muldiv_busy 767,576 (2246.9/1000 instr); mispredict_flush 44,478 (130.2/1000 instr); trap_mret_fencei 16,726 (49.0/1000 instr); icache_miss_cyc 207,595 (607.7/1000 instr); dcache_miss_cyc 125,308 (366.8/1000 instr); straddle 8,690 (25.4/1000 instr); other 0 (0.0/1000 instr); icache_stalls 17,721 (51.9/1000 instr); dcache_stalls 35,418 (103.7/1000 instr); retired conditional branches 15,451 (45.2/1000 instr), mispredicted redirects (branches and jumps) 14,880 (43.6/1000 instr)
+    |   configs (programs, failures): alu 2/0, amo 3/0, branch 3/0, csr 3/0, div 3/0, mem 2/0, mixed 2/0, rvc 2/0
+  PASS soak: 20 of 20 programs match Spike, 0 mismatch/hang/error; harness counters {'bad_crc': 0, 'aborted': 0, 'frames_ok': 127, 'triggers': 129, 'false_triggers': 0, 'ruler_clocks': 54}
+== 2 passed, 0 failed or skipped: none ==

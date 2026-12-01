@@ -173,6 +173,7 @@ RISCV_RV32IMC_5stage/
 ├── tests/harness/                    # Test harness: unit and board-top benches, run_unit.sh, run_top.sh, test_shared.py (one test, two targets), check_safety.py (see doc/test_harness.md)
 ├── tests/demo/                       # Self-check of the demo kit: files, scripts and requirement ids exist, every entry dry-runs, the soak view counts a log
 ├── fpga/secboot/                     # Secure-boot ROM (C, Zknh SHA-256), demo image, run_secboot.sh, board images build_board.sh + vivado_secboot.sh, board/sim_secboot.sh (see doc/secure_boot.md)
+├── board/sim_code.sh, tb/tb_nexys_a7_code.v   # directed test of the running-demo code on the 7-segment display (see doc/board_bringup.md)
 ├── third_party/FreeRTOS-Kernel/      # FreeRTOS-Kernel V11.3.3, verbatim, MIT licence (third_party/FREERTOS_VERSION)
 ├── tools/spike_xbrvdsp/              # Spike model of the DSP extension, for lockstep
 ├── tools/spike_patches/              # Patch to Spike (a single hart keeps its LR reservation across the 5000-instruction quantum), build.sh, README

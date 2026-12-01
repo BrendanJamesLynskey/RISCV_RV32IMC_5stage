@@ -5,6 +5,7 @@ REQ-TH-5  the harness cannot read or write SRAM, ROM, the fuse block, the UART o
           (a) test_harness.v has no output port other than the allowed ones, boot_status and gpio_out are inputs, and it instantiates
               nothing; (b) in nexys_a7_top.v the only SoC ports the harness drives are the bridge's slot 8 read data, gpio_in, the
               SoC reset, and the CPU's RX (masked); (c) the bridge's slot 8 does not reach any other peripheral's write strobe.
+Ownership a shared test (other than the override test) takes every overridable input, so the board's physical inputs cannot change it.
 REQ-TH-13 no existing test, program or firmware addresses 0x2000_08xx (so an ISA lockstep run is unchanged by the new slot).
 Exit status 0 when every check holds."""
 import os
@@ -70,7 +71,19 @@ for sub in ("tests/harness/test_shared.py", "board/harness/harness.py"):
         if m and f"| {m.group(1)} " not in doc:
             bad.append(f"{sub}:{i}: target-specific code without a row '{m.group(1)}' in the permitted-differences table")
 
+# ownership rule (doc/test_harness.md, permitted differences, "Physical inputs"): the physical inputs are arbitrary on the board, so a shared
+# test that needs inputs takes all of them: outside test_override every stimulus goes through Harness.set_all or a hex word (a full mask)
+ts = open(os.path.join(ROOT, "tests/harness/test_shared.py")).read()
+rest = re.sub(r"def test_override\(.*?\n(?=def )", "", ts, flags=re.S)
+for call in re.findall(r"\.(set_from_text|set_switches|press)\(", rest):
+    bad.append(f"test_shared.py: {call}() outside test_override sets a partial mask; use set_all (every switch and button)")
+if "h.set_all(" not in rest:
+    bad.append("test_shared.py: the stft test does not take every input (set_all)")
+for sw in re.findall(r'"--switches",\s*"([^"]*)"', ts):
+    if not re.fullmatch(r"0x[0-9a-fA-F]+", sw):
+        bad.append(f"test_shared.py: soak --switches {sw!r} is a partial mask; pass a hex word (all of SW0..SW14 and the buttons)")
+
 for b in bad:
     print("FAIL", b)
-print("check_safety:", "FAIL" if bad else "PASS (REQ-TH-5 structure, REQ-TH-13 no existing user of 0x2000_08xx, REQ-TH-16 every target-specific marker has a row)")
+print("check_safety:", "FAIL" if bad else "PASS (REQ-TH-5 structure, REQ-TH-13 no existing user of 0x2000_08xx, REQ-TH-16 every target-specific marker has a row, shared tests take every input)")
 sys.exit(1 if bad else 0)

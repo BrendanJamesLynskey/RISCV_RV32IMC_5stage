@@ -5,8 +5,11 @@
 //   CPU_RESETN button / MMCM not locked -> reset, released on a clock edge
 //   UART  : USB-UART bridge, 115200 8N1 (UART_TXD_IN is the FPGA's RX: the
 //           names are from the host's side)
-//   Banner: SW15 up shows " brU32P " on all 8 digits (static, fixed segment patterns); SW15 down = the hex digits
+//   Banner: SW15 up shows " 8AU32P " on all 8 digits (static, fixed segment patterns); SW15 down = the hex digits
 //           below. SW15 is also still a GPIO input bit, unchanged.
+//           Running-demo code: a demo firmware writes two ASCII characters to the dashboard channel at 0x2000_0410
+//           (dash_addr 0x10, bits [15:8] left, [7:0] right; 0 = no code). Banner: "8AU32P" on digits 7..2 and the
+//           code on digits 1..0; hex mode: the code on digits 7..6 (5..4 blank), the hex digits stay on 3..0.
 //   GPIO  : bits [15:0]  in = switches,   out = LEDs
 //           bits [20:16] in = buttons (debounced; C, U, L, R, D)
 //           bits [31:16] out = the four right-hand 7-segment digits, as hex
@@ -231,7 +234,7 @@ module nexys_a7_top #(
 
   // ── 7-segment display ──
   // SW15 down: four hex digits on AN[3:0] from disp_hex, time-multiplexed (50 MHz / 2^16 / 4 = 190 Hz per digit).
-  // SW15 up: the banner " brU32P " on all eight digits (50 MHz / 2^18 = 190 Hz per digit). The anodes and
+  // SW15 up: the banner " 8AU32P " on all eight digits (50 MHz / 2^18 = 190 Hz per digit). The anodes and
   // segments are active low. SW15 goes through its own 2-flop synchroniser; the GPIO path is untouched.
   reg [1:0] bsw;
   reg [17:0] mcnt;
@@ -248,32 +251,70 @@ module nexys_a7_top #(
       default: begin nib = disp_hex[15:12]; an_sel = 4'b0111; end
     endcase
   end
-  reg [6:0] seg;   // {g,f,e,d,c,b,a}, 1 = lit
-  always @(*) begin
-    case (nib)
-      4'h0: seg = 7'b0111111; 4'h1: seg = 7'b0000110; 4'h2: seg = 7'b1011011; 4'h3: seg = 7'b1001111;
-      4'h4: seg = 7'b1100110; 4'h5: seg = 7'b1101101; 4'h6: seg = 7'b1111101; 4'h7: seg = 7'b0000111;
-      4'h8: seg = 7'b1111111; 4'h9: seg = 7'b1101111; 4'hA: seg = 7'b1110111; 4'hB: seg = 7'b1111100;
-      4'hC: seg = 7'b0111001; 4'hD: seg = 7'b1011110; 4'hE: seg = 7'b1111001; default: seg = 7'b1110001;
+  // {g,f,e,d,c,b,a}, 1 = lit
+  function [6:0] hex7(input [3:0] n);
+    case (n)
+      4'h0: hex7 = 7'b0111111; 4'h1: hex7 = 7'b0000110; 4'h2: hex7 = 7'b1011011; 4'h3: hex7 = 7'b1001111;
+      4'h4: hex7 = 7'b1100110; 4'h5: hex7 = 7'b1101101; 4'h6: hex7 = 7'b1111101; 4'h7: hex7 = 7'b0000111;
+      4'h8: hex7 = 7'b1111111; 4'h9: hex7 = 7'b1101111; 4'hA: hex7 = 7'b1110111; 4'hB: hex7 = 7'b1111100;
+      4'hC: hex7 = 7'b0111001; 4'hD: hex7 = 7'b1011110; 4'hE: hex7 = 7'b1111001; default: hex7 = 7'b1110001;
     endcase
+  endfunction
+  wire [6:0] seg = hex7(nib);
+
+  // The running demo's code (see the header): two ASCII characters, written by the demo firmware.
+  reg [15:0] demo_code;
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) demo_code <= 16'd0;
+    else if (dash_wr && dash_addr == 8'h10) demo_code <= dash_wdata[15:0];
   end
-  // banner, digit 7 (leftmost) to digit 0: ' ' b r U 3 2 P ' '
+  wire has_code = |demo_code;
+  // Glyphs for the code characters: 0-9, d, S, o, t, b, u, blank (space or 0x00) and '-' for anything else.
+  function [6:0] glyph(input [7:0] c);
+    case (c)
+      "0": glyph = hex7(4'h0); "1": glyph = hex7(4'h1); "2": glyph = hex7(4'h2); "3": glyph = hex7(4'h3);
+      "4": glyph = hex7(4'h4); "5": glyph = hex7(4'h5); "6": glyph = hex7(4'h6); "7": glyph = hex7(4'h7);
+      "8": glyph = hex7(4'h8); "9": glyph = hex7(4'h9);
+      "d": glyph = 7'b1011110;   // d
+      "S": glyph = 7'b1101101;   // S (as 5)
+      "o": glyph = 7'b1011100;   // o
+      "t": glyph = 7'b1111000;   // t
+      "b": glyph = 7'b1111100;   // b
+      "u": glyph = 7'b0011100;   // u
+      " ", 8'h00: glyph = 7'b0000000;
+      default: glyph = 7'b1000000;   // '-'
+    endcase
+  endfunction
+  wire [2:0] ds = mcnt[17:15];   // the digit being driven when all eight are scanned
+  // banner, digit 7 (leftmost) to digit 0: ' ' 8 A U 3 2 P ' ' (BRV32P in capitals as far as 7 segments allow);
+  // with a code: 8 A U 3 2 P c1 c0
   reg [6:0] bseg;
   always @(*) begin
-    case (mcnt[17:15])
-      3'd7: bseg = 7'b0000000;   // ' '
-      3'd6: bseg = 7'b1111100;   // b
-      3'd5: bseg = 7'b1010000;   // r
-      3'd4: bseg = 7'b0111110;   // U (V on 7 segments)
-      3'd3: bseg = 7'b1001111;   // 3
-      3'd2: bseg = 7'b1011011;   // 2
-      3'd1: bseg = 7'b1110011;   // P
-      default: bseg = 7'b0000000;
+    case (ds)
+      3'd7: bseg = has_code ? 7'b1111111 : 7'b0000000;   // 8 (B on 7 segments) / ' '
+      3'd6: bseg = has_code ? 7'b1110111 : 7'b1111111;   // A (R on 7 segments) / 8
+      3'd5: bseg = has_code ? 7'b0111110 : 7'b1110111;   // U (V on 7 segments) / A
+      3'd4: bseg = has_code ? 7'b1001111 : 7'b0111110;   // 3 / U
+      3'd3: bseg = has_code ? 7'b1011011 : 7'b1001111;   // 2 / 3
+      3'd2: bseg = has_code ? 7'b1110011 : 7'b1011011;   // P / 2
+      3'd1: bseg = has_code ? glyph(demo_code[15:8]) : 7'b1110011;   // code, left / P
+      default: bseg = has_code ? glyph(demo_code[7:0]) : 7'b0000000; // code, right / ' '
     endcase
   end
-  wire [7:0] an_banner = ~(8'd1 << mcnt[17:15]);
-  assign AN = banner ? an_banner : {4'b1111, an_sel};
-  wire [6:0] seg_sel = banner ? bseg : seg;
+  // hex mode with a code: eight digits scanned; 3..0 the hex digits, 5..4 blank, 7..6 the code
+  reg [6:0] hseg;
+  always @(*) begin
+    case (ds)
+      3'd0: hseg = hex7(disp_hex[3:0]);   3'd1: hseg = hex7(disp_hex[7:4]);
+      3'd2: hseg = hex7(disp_hex[11:8]);  3'd3: hseg = hex7(disp_hex[15:12]);
+      3'd6: hseg = glyph(demo_code[7:0]); 3'd7: hseg = glyph(demo_code[15:8]);
+      default: hseg = 7'b0000000;
+    endcase
+  end
+  wire scan8 = banner | has_code;
+  wire [7:0] an_scan8 = ~(8'd1 << ds);
+  assign AN = scan8 ? an_scan8 : {4'b1111, an_sel};
+  wire [6:0] seg_sel = banner ? bseg : (has_code ? hseg : seg);
   assign {CG, CF, CE, CD, CC, CB, CA} = ~seg_sel;
   assign DP = 1'b1;
 

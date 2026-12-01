@@ -1,0 +1,4 @@
+== shared harness tests, target board ==
+  PASS override: set/read/snapshot/clear matched the model (physical 0x00007)
+  PASS stft: commanded 3000 Hz (SW5:3=4); 28 frames, peaks [2999, 3000, 3002] Hz, flags dsp+tone set
+== 2 passed, 0 failed or skipped: none ==

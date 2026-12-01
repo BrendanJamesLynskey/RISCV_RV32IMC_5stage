@@ -1,0 +1,4 @@
+# Transcribed by hand from the board/demo/demo.py run of 1 Dec 2026 (not a raw capture). Genuine image.
+# The UART was read from just before the JTAG load, because the ROM prints at configuration.
+secboot: hash 411899a0 cycles 0000c32b BOOT
+secboot app: running

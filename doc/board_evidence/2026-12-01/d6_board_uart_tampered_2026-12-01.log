@@ -1,0 +1,3 @@
+# Transcribed by hand from the board/demo/demo.py run of 1 Dec 2026 (not a raw capture). Tampered image.
+# The UART was read from just before the JTAG load, because the ROM prints at configuration.
+secboot: hash 94849c7a cycles 0000c32b REFUSED

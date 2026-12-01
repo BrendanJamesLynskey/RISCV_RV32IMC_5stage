@@ -119,7 +119,7 @@ the picture keeps updating whatever the program does.
 the counters (the cycle-cause bar, IPC 0.868, mispredict rate 3.1 %, I- and D-cache stalls 000 per 1000 instructions, the IPC history):
 [board_evidence/2026-11-30/d1_dashboard_capture_2026-11-30.png](board_evidence/2026-11-30/d1_dashboard_capture_2026-11-30.png).
 The PROGRAM line is blank in that frame, and it was not recorded which menu program was running; the numbers in the frame
-were not compared with a model (the simulation below is that comparison).
+were not compared with a model (the simulation below is that comparison). In the 1 Dec grab of the build from main 3fb66db the PROGRAM line shows `FIR 32 TAP` (IPC 0.868, mispredict rate 3.1 % again): [board_evidence/2026-12-01/d1_dashboard_capture_2026-12-01.png](board_evidence/2026-12-01/d1_dashboard_capture_2026-12-01.png). The cause of the earlier blank was not established.
 
 **Simulated.** `board/sim_dash_unit.sh` runs the dashboard on its own, fed counters that
 behave like four benchmarks, and saves a frame as PNG; it checks the sync timing (40-pixel hsync, 1650-pixel

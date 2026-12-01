@@ -19,7 +19,7 @@ from the repo.
 | `coverage.py`, `data/coverage.json` | forwarding source x operand x other stall cause, counted over every ISA-suite `+pipe=` trace |
 | `bugs.py`, `bugs/`, `data/bug_*.json` | "Bugs the verification found": the same program on the core before and after each fix (the pre-fix RTL is taken from git history into a scratch tree), and the AXI write seen by a plain slave. Run by hand; the JSON is committed |
 | `data/linux_boot_excerpt.txt` | nine lines of the QEMU model's Linux boot log (the build host name is removed) |
-| `img/stft_capture_2026-11-30.png` | a frame grab of the STFT demo's VGA output on the board, shown in the Extensions section |
+| `img/stft_xbrvdsp_chirp_2026-12-01.png`, `img/stft_capture_2026-11-30.png` | frame grabs of the STFT demo's VGA output on the board (Xbrvdsp chirp, 1 Dec: the headline picture; plain, 30 Nov: in a drawer), shown in the Extensions section |
 | `og.png`, `tools/` | social card, and `tools/og.js` which renders `tools/og_card.html` to it; `favicon.svg` is the icon |
 
 Rebuild: `python3 site/build.py` (and `--traces` after `tests/isa/run_isa.sh`). Check:

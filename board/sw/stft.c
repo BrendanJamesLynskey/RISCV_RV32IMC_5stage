@@ -82,7 +82,7 @@ static void draw_axes(int view)
     for (int i = 0; i < 6; i++) put_str(lab[i].y / 32, 0, lab[i].s);
     put_str(19, 6, "-6.7 S");  put_str(19, 36, "TIME");  put_str(19, 68, "NOW");
   }
-  put_str(3, 73, "LOUD");   put_str(18, 73, "QUIET");
+  put_str(3, 75, "LOUD");   put_str(18, 75, "QUIET");   /* right of the colour bar (x 1176..1199): column 75 starts at x 1200 */
 }
 
 /* ---- the sample buffer: 1024 samples, the window slides by 128 each frame; moved back every fourth frame ---- */

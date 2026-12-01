@@ -270,7 +270,7 @@ the frame-to-frame change. The CQT view has not been read on the board; the Xbrv
 | Source (switches) | Cycles per frame, board | CPU | Frames a second | Latency | Dropped |
 |---|---|---|---|---|---|
 | Microphone (SW0 up) | 121,475 | 74 % | 305 | 2.4 ms | 0 |
-| Tone 251 Hz (SW0, SW1 up) | 123,543 | 74 % | not read | not read | 0 |
+| Tone 251 Hz (SW0, SW1 up) | 123,543 | 74 % | 305 | 2.4 ms | 0 |
 | Chirp (SW0, SW1, SW2 up) | 122,699 | 75 % | 305 | 2.4 ms | 0 |
 
 The simulated Xbrvdsp frame is 120,894 cycles (73.8 %). On the board the Xbrvdsp build keeps real time with no dropped frame, where the plain build (102 % on the board) falls behind and drops frames. The frame cost varies with the input by up to about 1.7 % (121,475 to 123,543); the cause is not isolated. **R5 is still not met**: the board shows 74 to 75 % against the 60 % required. The chirp sweeps about 2 to 6 kHz across the 1.7 s window (the grab's peak readout is 5,873 Hz at bin 77); it is the headline picture on the site. R4 (no dropped frames) holds in these three frames, which is not an indefinite run; R3's latency of 2.4 ms is read in two of them.

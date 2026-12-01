@@ -59,7 +59,7 @@
 <section id="spec" class="keysec"><div class="wrap">
   <h2>Specification: what the core must do, and the evidence for each requirement</h2>
   <p class="lead">{{specsummary}}. Each has an acceptance criterion that can be measured, and a row in the <a href="#traceability">traceability table</a> that says how it is checked and where the evidence is.</p>
-  <p>Open targets and their plans: the 100 MHz clock (Next: the <a href="{{repo}}/blob/main/doc/fmax_study.md">Fmax plan</a>), Linux on the RTL (Next: MMU, Supervisor mode, OpenSBI), and requirement REQ-VER-4 (Next: commit the RTL mutant list). The full text is <a href="{{repo}}/blob/main/doc/specification.md">doc/specification.md</a>, which this section is built from.</p>
+  <p>Under each table, a <em>Why</em> drawer per requirement gives the trade-off, the numbers and why the acceptance criterion is a good test. Open targets and their plans: the 100 MHz clock (Next: the <a href="{{repo}}/blob/main/doc/fmax_study.md">Fmax plan</a>), Linux on the RTL (Next: MMU, Supervisor mode, OpenSBI), and requirement REQ-VER-4 (Next: commit the RTL mutant list). The full text is <a href="{{repo}}/blob/main/doc/specification.md">doc/specification.md</a>, which this section is built from.</p>
   <p class="legend"><span class="st met">Met</span> backed by a measurement or proof in the repository <span class="st part">Partly met</span> met in part, or only to a bound <span class="st not">Not met</span> the design does not meet it <span class="st pend">Pending</span> specified, not built or not run</p>
   {{specgroups}}
   <p class="src">The human work in this project is here and in the verification section: deciding what the core must do, how a result will be judged, and which checks can be trusted. The implementation was done by agents under that direction (<a href="#built">How this was built</a>).</p>
@@ -401,7 +401,7 @@
 
 <section id="next"><div class="wrap">
   <h2>Next steps, and where to learn the topic</h2>
-  <p>Next: a target for <a href="https://fpgaforce.vercel.app">FPGA Force</a>, our spec-to-bitstream agent, to try to raise this core's Fmax. Any result will be published with its measurements.</p>
+  <p>Next: a target for <a href="https://fpgaforce.vercel.app">FPGA Force</a> (the spec-to-bitstream agent) to try to raise this core's Fmax. Any result will be published with its measurements.</p>
   <p>Also open: a Keccak instruction (estimated at about {{fact:keccak}} on that kernel), the board run, a measured comparison with a vendor soft core, and Linux in stages. Each is stated with its plan and gets a number when it is measured.</p>
   <details class="dr" id="next-learn-more"><summary>Learn more</summary>
     <p>Each topic here has public teaching material in the same account; this core is the worked example for it.</p>

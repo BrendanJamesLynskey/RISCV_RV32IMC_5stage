@@ -1,0 +1,7 @@
+board: ext build, protocol v1
+board KeyGen: send seed d||z ...
+  ek received (800 bytes), equals the model's KeyGen(d, z): True
+host Encaps: ct 768 bytes, SHA3-256(K) 6337605ae8234648980545585d0467abc9271f11dbe221d36578c5c67688ec8a
+board Decaps: SHA3-256(K) 6337605ae8234648980545585d0467abc9271f11dbe221d36578c5c67688ec8a
+shared secrets MATCH
+board timing (ext, core cycles): KeyGen 1289817, Encaps None, Decaps 1397493

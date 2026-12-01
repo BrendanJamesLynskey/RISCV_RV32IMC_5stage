@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -175,7 +175,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -190,6 +190,10 @@ jobs:
           ../configure --prefix="$HOME/spike" --with-boost=no
           make -j"$(nproc)"
           make install
+          # the source headers too, so every job saves the same cache (the DSP-extension plugin compiles against them)
+          mkdir -p "$HOME/spike/src/build"
+          cp -rL ../riscv ../fesvr ../softfloat ../fdt "$HOME/spike/src/"
+          cp config.h insn_list.h "$HOME/spike/src/build/"
 
       - name: Random streams, seeds 1 to 40
         run: SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60

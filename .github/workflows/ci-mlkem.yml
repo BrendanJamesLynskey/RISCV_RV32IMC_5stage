@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'
@@ -127,7 +127,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/spike
-          key: spike-${{ env.SPIKE_REV }}-sc1-ubuntu-24.04-with-headers
+          key: spike-${{ env.SPIKE_REV }}-sc2-ubuntu-24.04-with-headers
 
       - name: Build Spike
         if: steps.spike-cache.outputs.cache-hit != 'true'

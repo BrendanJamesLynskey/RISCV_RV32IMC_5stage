@@ -6,11 +6,13 @@
                            not in the doc it cites
   site/build.py --traces   also regenerate site/data/trace_*.json from
                            tests/isa/build/*.pipe (run tests/isa/run_isa.sh first)
-  site/build.py --check    build into memory and exit 1 if site/ differs (CI)
+  site/build.py --check    build into memory and exit 1 if site/ differs (CI), sub-pages included
 
 Reads: doc/cpi_breakdown.md, doc/branch_prediction.md, doc/cache_sweeps.md and
 README.md (the Fmax history), and doc/*.md for the extension figures. site/src/
-holds the page; {{fact:key}} in it becomes a link to the doc the number came from.
+holds the pages: _layout.html is the shared head, header, nav, theme script and footer; index.html and every other
+<name>.html there build to site/<name>.html. {{fact:key}} becomes a link to the doc the number came from; on a
+sub-page with a data file, {{cite:a,b}} becomes numbered links into its {{sources}} list.
 """
 import json, os, re, subprocess, sys
 from html import escape as html_escape
@@ -404,19 +406,129 @@ def commit():
         return "unknown"
 
 
+def front(src, name):
+    """A page in site/src/ starts with a <!--page ... --> block of 'key: value' lines (title, description,
+    og_title, og_description, brand, nav, scripts, and optionally data and traces); the rest is its body."""
+    m = re.match(r"<!--page\n(.*?)\n-->\n", src, re.S)
+    if not m:
+        sys.exit(f"build.py: site/src/{name}.html does not start with a <!--page ... --> block")
+    meta = {}
+    for ln in m.group(1).split("\n"):
+        k, _, v = ln.partition(": ")
+        meta[k.strip()] = v.strip()
+    for k in ("title", "description", "brand", "nav", "scripts"):
+        if not meta.get(k):
+            sys.exit(f"build.py: site/src/{name}.html: the page block has no {k}")
+    meta.setdefault("og_title", meta["title"]); meta.setdefault("og_description", meta["description"])
+    return meta, src[m.end():]
+
+
+def cite_html(keys, order):
+    """{{cite:a,b}} becomes bracketed links to the page's Sources list, numbered in list order."""
+    out = []
+    for k in keys.split(","):
+        k = k.strip()
+        if k not in order:
+            sys.exit(f"build.py: cite '{k}' is not in the page's sources")
+        out.append(f'<a href="#src-{k}">{order[k]}</a>')
+    return '<span class="cite">[' + ", ".join(out) + "]</span>"
+
+
+def sources_html(srcs):
+    items = []
+    for s in srcs:
+        note = f' <span class="src">{s["note"]}</span>' if s.get("note") else ""
+        items.append(f'<li id="src-{s["id"]}">{s["cite"]} <a href="{html_escape(s["url"])}">{html_escape(s["url"].split("://", 1)[-1])}</a>.{note}</li>')
+    return '<ol class="sources">' + "".join(items) + "</ol>"
+
+
+def timeline_list_html(d, order):
+    """The timeline as plain text (no script needed): one row per event, in date order."""
+    lanes = {l["id"]: l["name"] for l in d["lanes"]}
+    rows = []
+    for e in sorted(d["events"], key=lambda e: (e["year"], e.get("order", 0))):
+        cites = cite_html(",".join(e["src"]), order) if e.get("src") else ""
+        rows.append(f'<tr><th scope=row>{e.get("when", e["year"])}</th><td>{html_escape(lanes[e["lane"]])}</td><td><b>{e["title"]}</b> {e["detail"]} {cites}</td></tr>')
+    return ('<div class="tw" tabindex="0" role="region" aria-label="Timeline as a table, scrolls sideways"><table class="tl-table"><caption class="sr">Every timeline event, in date order</caption>'
+            '<thead><tr><th scope=col>When</th><th scope=col>Line</th><th scope=col>Event</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
+
+
+def page_data(meta, name):
+    """A sub-page's own data file: site/<name>-data.js, window.BRV = {page data, traces it names}."""
+    if not meta.get("data"):
+        return None, None
+    d = json.load(open(os.path.join(SITE, meta["data"]), encoding="utf-8"))
+    ids = [s["id"] for s in d.get("sources", [])]
+    assert len(set(ids)) == len(ids), f"{meta['data']}: duplicate source ids"
+    order = {k: i + 1 for i, k in enumerate(ids)}
+    for e in d.get("events", []) + d.get("nodes", []) + d.get("edges", []) + d.get("formats", []):
+        for k in e.get("src", []):
+            assert k in order, f"{meta['data']}: source '{k}' is not in the sources list"
+    out = {"page": d, "repo": REPO_URL}
+    if meta.get("traces"):
+        want = meta["traces"].split()
+        out["traces"] = [t for t in traces() if t["id"] in want]
+        assert len(out["traces"]) == len(want), f"{name}: unknown trace in {want}"
+    return out, order
+
+
+def render(name):
+    layout = read("site/src/_layout.html")
+    meta, body = front(read(f"site/src/{name}.html"), name)
+    pd, order = page_data(meta, name)
+    html = layout
+    for k in ("title", "description", "og_title", "og_description", "brand", "nav"):
+        html = html.replace("{{page:" + k + "}}", meta[k])
+    scripts = meta["scripts"].split()
+    html = html.replace("{{page:scripts}}", "\n".join(f'<script src="{s}"></script>' for s in scripts))
+    html = html.replace("{{page:body}}", body)
+    html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
+    lazy = {"{{nightly}}": nightly_html, "{{covtable}}": coverage_html,
+            "{{linuxlog}}": lambda: html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip())}
+    for k, fn in lazy.items():
+        if k in html:
+            html = html.replace(k, fn())
+    if "{{specgroups}}" in html or "{{specsummary}}" in html:
+        for k, v in spec_html().items():
+            html = html.replace(k, v)
+    if pd:
+        d = pd["page"]
+        html = re.sub(r"\{\{cite:([\w,]+)\}\}", lambda m: cite_html(m.group(1), order), html)
+        html = html.replace("{{sources}}", sources_html(d["sources"]))
+        if "{{timeline-list}}" in html:
+            html = html.replace("{{timeline-list}}", timeline_list_html(d, order))
+        cited = set(re.findall(r'href="#src-(\w+)"', html)) | {k for e in d.get("events", []) + d.get("nodes", []) + d.get("edges", []) + d.get("formats", []) for k in e.get("src", [])}
+        unused = [s["id"] for s in d["sources"] if s["id"] not in cited]
+        if unused:
+            sys.exit(f"build.py: {name}: sources never cited: {', '.join(unused)}")
+    html = html.replace("{{repo}}", REPO_URL)
+    left = re.findall(r"\{\{[^}]*\}\}", html)
+    if left:
+        sys.exit(f"build.py: {name}: unresolved placeholders {sorted(set(left))}")
+    files = {f"{name}.html": html}
+    if pd:
+        files[f"{name}-data.js"] = "window.BRV=" + json.dumps(pd, separators=(",", ":"), ensure_ascii=False) + ";\n"
+        assert f"{name}-data.js" in scripts, f"{name}: the page block must load {name}-data.js"
+    return files
+
+
+def pages():
+    """index.html, then every other site/src/<name>.html (files starting with _ are partials, not pages)."""
+    names = sorted(f[:-5] for f in os.listdir(os.path.join(SITE, "src")) if f.endswith(".html") and not f.startswith("_"))
+    return ["index"] + [n for n in names if n != "index"]
+
+
 def build():
     inprog = json.load(open(os.path.join(SITE, "in_progress.json")))
     data = {"cpi": cpi_data(), "bp": bp_data(), "cache": cache_data(), "fmax": fmax_data(),
             "inprogress": inprog, "traces": traces(), "race": bp_stream(), "cstream": json.load(open(os.path.join(SITE, "data", "cache_stream.json"))), "coverage": json.load(open(os.path.join(SITE, "data", "coverage.json"))), "bugs": bugs(), "mlkem": mlkem_data(), "leakage": json.load(open(os.path.join(SITE, "data", "leakage.json"))), "repo": REPO_URL}
-    js = "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"
-    html = read("site/src/index.html")
-    html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
-    html = html.replace("{{nightly}}", nightly_html())
-    html = html.replace("{{covtable}}", coverage_html()).replace("{{linuxlog}}", html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip()))
-    for k, v in spec_html().items():
-        html = html.replace(k, v)
-    html = html.replace("{{repo}}", REPO_URL)
-    return {"data.js": js, "index.html": html}
+    files = {"data.js": "window.BRV=" + json.dumps(data, separators=(",", ":")) + ";\n"}
+    for n in pages():
+        files.update(render(n))
+    for n in pages()[1:]:   # each sub-page is linked from the main page's nav, and links back to it
+        assert f'href="{n}.html"' in files["index.html"], f"index.html has no link to {n}.html"
+        assert 'href="index.html' in files[f"{n}.html"], f"{n}.html has no link back to index.html"
+    return files
 
 
 if __name__ == "__main__":

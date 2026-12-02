@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{page:title}}</title>
+<meta name="description" content="{{page:description}}">
+<meta property="og:title" content="{{page:og_title}}">
+<meta property="og:description" content="{{page:og_description}}">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  {{page:brand}}
+  <nav aria-label="Sections" id="nav">
+    {{page:nav}}
+  </nav>
+  <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
+  <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
+</div></header>
+
+{{page:body}}
+<footer><div class="wrap">
+  <p>Source: <a href="{{repo}}">RISCV_RV32IMC_5stage</a>. Page built by <code>site/build.py</code> from the repository's documents at commit <span id="build-commit">(the deploy script fills in the hash)</span>. Tools: Icarus Verilog and Verilator 5.020 (simulation), Spike (reference model), Vivado 2025.2 (Artix-7 xc7a100tcsg324-1), riscv64-unknown-elf-gcc -O2. H&amp;P is Hennessy and Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed. Colours are the Okabe-Ito palette.</p>
+</div></footer>
+{{page:scripts}}
+</body>
+</html>

@@ -1,6 +1,7 @@
 /* Browser checks for site/: axe (serious/critical), no horizontal scroll, no console errors,
    every animation plays/steps/resets, reduced motion does not autoplay, optional link check.
-   Usage: NODE_PATH=<dir with puppeteer> AXE=<axe.min.js> node site/check.js [--links]
+   Sub-pages (site/src/<name>.html other than index) get axe, sideways scroll, console, figure and keyboard checks.
+   Usage: NODE_PATH=<dir with puppeteer> AXE=<axe.min.js> node site/check.js [--links] [--sub-only]
    Screenshots go to $SHOTS (default /tmp/brv32p-shots), never into the repo. External requests are blocked. */
 const http = require("http"), fs = require("fs"), path = require("path");
 const puppeteer = require("puppeteer");
@@ -21,7 +22,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--font-render-hinting=none"] });
-  for (const scheme of ["light", "dark"]) for (const [w, hgt] of [[390, 844], [1280, 900]]) {
+  const SUBONLY = process.argv.includes("--sub-only");   // skip the main page (its checks take most of the time)
+  for (const scheme of SUBONLY ? [] : ["light", "dark"]) for (const [w, hgt] of [[390, 844], [1280, 900]]) {
     const tag = `${scheme}-${w}`;
     const page = await browser.newPage(); await page.setViewport({ width: w, height: hgt });
     await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
@@ -67,7 +69,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   /* drawers: closed screenshots, then every drawer open: each figure sized and filled, no sideways scroll,
      deep links open their drawers */
-  for (const [w, hgt] of [[390, 844], [1280, 900]]) {
+  for (const [w, hgt] of SUBONLY ? [] : [[390, 844], [1280, 900]]) {
     const tag = `drawers-${w}`;
     const page = await browser.newPage(); await page.setViewport({ width: w, height: hgt });
     await page.setRequestInterception(true);
@@ -114,7 +116,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     await page.close();
   }
-  {
+  if (!SUBONLY) {
     // deep links: a closed drawer opens, and the target is on screen
     const reqId = fs.readFileSync(path.join(SITE, "index.html"), "utf8").match(/<tr id="(REQ-[^"]+)"/)[1];
     for (const [w, hgt] of [[390, 844], [1280, 900]]) for (const hash of ["traceability", reqId, "bug-3", "checked-nightly-results"]) {
@@ -140,15 +142,66 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if ((await page.$$eval("details", (d) => d.filter((x) => x.open).length)) !== 0) bad("afterprint did not restore the closed drawers");
     await page.close();
   }
-  {
+  if (!SUBONLY) {
     const page = await browser.newPage(); await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await page.goto(base, { waitUntil: "load" }); await wait(600);
     const lab = await page.$eval("#hero-pipe .ctl button", (e) => e.getAttribute("aria-label"));
     if (lab !== "Play") bad("reduced motion: hero autoplays");
     await page.close();
   }
+  /* sub-pages (every site/src/<name>.html but index): axe, no sideways scroll, no console errors, the link home,
+     their figures drawn, the timeline and lineage work from the keyboard or by tapping */
+  const subs = fs.readdirSync(path.join(SITE, "src")).filter((f) => f.endsWith(".html") && !f.startsWith("_") && f !== "index.html").map((f) => f.slice(0, -5));
+  for (const name of subs) for (const scheme of ["light", "dark"]) for (const [w, hgt] of [[390, 844], [1280, 900]]) {
+    const tag = `${name}-${scheme}-${w}`;
+    const page = await browser.newPage(); await page.setViewport({ width: w, height: hgt });
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+    await page.setRequestInterception(true);
+    page.on("request", (rq) => rq.url().startsWith(base) || rq.url().startsWith("data:") ? rq.continue() : (bad(tag + " external request blocked: " + rq.url()), rq.abort()));
+    page.on("console", (m) => { if (m.type() === "error") bad(tag + " console: " + m.text()); });
+    page.on("pageerror", (e) => bad(tag + " page error: " + e.message));
+    await page.goto(base + name + ".html", { waitUntil: "load" });
+    if (!(await page.$('header a[href="index.html"]'))) bad(tag + " no link back to the main page in the header");
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo({ top: 0, behavior: "instant" }); });
+    await wait(500);
+    const sw = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    if (sw[0] > sw[1] + 1) bad(`${tag} horizontal scroll ${sw[0]} > ${sw[1]}`);
+    await page.addScriptTag({ content: fs.readFileSync(AXE, "utf8") });
+    const ax = await page.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(" ") })));
+    ax.forEach((v) => { console.log(`  axe ${tag}: ${v.id} (${v.impact}) x${v.n} e.g. ${v.first}`); if (v.impact === "serious" || v.impact === "critical") bad(`${tag} axe ${v.id}`); });
+    const wide = await page.$$eval(".fig svg", (a) => a.filter((s) => { const f = s.closest(".fig").getBoundingClientRect(), b = s.getBoundingClientRect(); return b.width > f.width + 2; }).length);
+    if (wide) bad(`${tag} ${wide} chart(s) wider than their frame`);
+    for (const id of await page.$$eval("[data-fig], #hist-pipe", (a) => a.map((e) => e.id))) {
+      const r = await page.$eval("#" + id, (e) => ({ h: e.getBoundingClientRect().height, inner: e.querySelectorAll("svg,ol,table").length }));
+      if (r.h < 100 || !r.inner) bad(`${tag} #${id} not drawn (${r.h}px, ${r.inner} svg/list)`);
+      const el = await page.$("#" + id); await el.evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(200);
+      await el.screenshot({ path: `${SHOTS}/${tag}-${id}.png` });
+    }
+    if (await page.$("#tl")) {
+      if (w >= 640) {
+        await page.$eval("#tl .tl-ev[tabindex='0']", (e) => e.focus());
+        const t0 = await page.$eval("#tl .tl-panel", (e) => e.textContent);
+        await page.keyboard.press("ArrowRight"); await wait(100);
+        const t1 = await page.$eval("#tl .tl-panel", (e) => e.textContent);
+        await page.keyboard.press("End"); await wait(100);
+        const t2 = await page.$eval("#tl .tl-panel", (e) => e.textContent);
+        if (t0 === t1 || t1 === t2) bad(tag + " timeline: arrow keys did not move the selection");
+      } else {
+        const b = await page.$("#tl .tl-btn"); await b.click(); await wait(100);
+        if ((await b.evaluate((e) => e.getAttribute("aria-expanded"))) !== "true") bad(tag + " timeline: tapping an event did not open it");
+      }
+    }
+    if (await page.$("#lineage")) {
+      await page.$eval("#lineage .ln-n[tabindex='0']", (e) => e.focus()); await page.keyboard.press("ArrowRight"); await page.keyboard.press("Enter"); await wait(100);
+      const r = await page.$eval("#lineage", (e) => ({ pressed: e.querySelectorAll(".ln-n[aria-pressed=true]").length, cap: e.querySelector(".ln-cap").textContent }));
+      if (r.pressed !== 1 || !/From|To|separate/.test(r.cap)) bad(tag + " lineage: Enter did not select a design");
+    }
+    await page.screenshot({ path: `${SHOTS}/${tag}-top.png` });
+    await page.close();
+  }
   if (process.argv.includes("--links")) {
-    const html = fs.readFileSync(path.join(SITE, "index.html"), "utf8");
+    const html = ["index"].concat(subs).map((n) => fs.readFileSync(path.join(SITE, n + ".html"), "utf8")).join("\n");
     const urls = [...new Set([...html.matchAll(/href="(https:[^"]+)"/g)].map((m) => m[1].replace(/#.*/, "")))];
     for (const u of urls) { try { const r = await fetch(u, { method: "HEAD", redirect: "follow" }); if (!r.ok) bad(`link ${u} -> ${r.status}`); } catch (e) { bad(`link ${u}: ${e.message}`); } }
     console.log("checked", urls.length, "links");

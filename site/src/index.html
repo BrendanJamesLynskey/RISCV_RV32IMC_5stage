@@ -1,29 +1,12 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BRV32P: an RV32IMC core, measured</title>
-<meta name="description" content="An RV32IMC RISC-V SoC built from an original design in Verilog, checked in lockstep against Spike and with riscv-formal, with 431,759 random programs run on an FPGA board, ML-KEM-512 and secure boot measured on the board, and the evidence behind each number.">
-<meta property="og:title" content="BRV32P: an RV32IMC core, measured">
-<meta property="og:description" content="A RISC-V core checked against Spike and riscv-formal, 431,759 random programs run on the board, ML-KEM-512 and secure boot measured on an Artix-7.">
-<meta property="og:image" content="og.png">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap">
-  <b>BRV32P</b>
-  <nav aria-label="Sections" id="nav">
-    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a>
-  </nav>
-  <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
-  <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
-</div></header>
-
+<!--page
+title: BRV32P: an RV32IMC core, measured
+description: An RV32IMC RISC-V SoC built from an original design in Verilog, checked in lockstep against Spike and with riscv-formal, with 431,759 random programs run on an FPGA board, ML-KEM-512 and secure boot measured on the board, and the evidence behind each number.
+og_title: BRV32P: an RV32IMC core, measured
+og_description: A RISC-V core checked against Spike and riscv-formal, 431,759 random programs run on the board, ML-KEM-512 and secure boot measured on an Artix-7.
+brand: <b>BRV32P</b>
+nav: <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a><a href="history.html">RISC history</a>
+scripts: data.js app.js
+-->
 <main id="main">
 <section class="hero"><div class="wrap">
   <h1>BRV32P: an RV32IMC core, <span class="hl">measured</span></h1>
@@ -490,11 +473,3 @@
   </details>
 </div></section>
 </main>
-
-<footer><div class="wrap">
-  <p>Source: <a href="{{repo}}">RISCV_RV32IMC_5stage</a>. Page built by <code>site/build.py</code> from the repository's documents at commit <span id="build-commit">(the deploy script fills in the hash)</span>. Tools: Icarus Verilog and Verilator 5.020 (simulation), Spike (reference model), Vivado 2025.2 (Artix-7 xc7a100tcsg324-1), riscv64-unknown-elf-gcc -O2. H&amp;P is Hennessy and Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed. Colours are the Okabe-Ito palette.</p>
-</div></footer>
-<script src="data.js"></script>
-<script src="app.js"></script>
-</body>
-</html>

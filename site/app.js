@@ -744,6 +744,7 @@
   var cv = $("#cov"); if (cv) onVisible(cv, function () { Coverage(cv); });
   var lad = $("#ladder"); if (lad) onVisible(lad, function () { lad.classList.add("go"); }, "0px");
   var ca = $("#cache-fig"); if (ca) onVisible(ca, function () { new CacheChart(ca); });
+  var hp = $("#hist-pipe"); if (hp && B && B.traces) onVisible(hp, function () { new PipeView(hp, B.traces, { id: "hist", select: true, label: "Five-stage pipeline, from a real trace" }); });
 
   /* ---------- drawers (details.dr): deep links, expand/collapse all, print ---------- */
   function openAncestors(el) {
@@ -793,6 +794,7 @@
     pendingVisible.forEach(function (r) { if (!r.done) r.run(); });
   });
   window.addEventListener("afterprint", function () { printed.forEach(function (d) { d.open = false; }); printed = []; });
+  window.BRVUI = { h: h, s: s, esc: esc, onVisible: onVisible, onResize: onResize, Player: Player, RM: RM };   // for sub-page scripts (history.js)
   goHash();
   window.BRV_READY = true;
 })();

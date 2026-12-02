@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#documents" class="key">Documents</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Timing</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a><a href="history.html">RISC history</a>
+    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#documents" class="key">Documents</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Timing</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a><a href="history.html">RISC history</a><a href="landscape.html">RISC-V today</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -225,6 +225,17 @@
   </details>
   <details class="dr" id="asic-method"><summary>How the activity was applied, and what the figures do not include</summary>
     <p>The program runs in xsim and writes its switching activity as SAIF. The flow flattens the core and ASAP7's flip-flops have only an inverted output, so the tool's own SAIF reader matched only the core's top-level nets; a short converter turns the activity into toggles per clock cycle and applies it to each register by name, the same way on both kits. On sky130 the two methods agree to within 1%. Not included: the caches' SRAM, the bus and the pins; corners other than one per kit; the analogue entropy source. Power is reported at the target clock; energy per cycle does not depend on it. Details: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/asic_estimate.md">doc/asic_estimate.md</a>. Requirements <a href="#REQ-ASIC-1">REQ-ASIC-1</a> to <a href="#REQ-ASIC-3">REQ-ASIC-3</a>.</p>
+  </details>
+  <details class="dr" id="asic-chip-view"><summary>Planned: a chip view of the same RTL, proven equivalent and prototyped on the board</summary>
+    <p>The estimates above put the FPGA-oriented RTL through a standard-cell flow as it stands. A chip would be built differently: memories as SRAM macros, idle units clock-gated (the clock tree and the registers' internal power are about 80% of the core's power here, with no gating), and no FPGA-specific memory or DSP inference. The plan is to support both targets from one source, without forking the design.</p>
+    <ul>
+      <li><b>One source, a primitives layer.</b> Memories, clock gates and flops are reached only through a small set of primitives with a fixed behaviour each. The FPGA view maps them to block RAM and clock enables; the chip view maps them to SRAM macros (OpenRAM on sky130) and the kit's clock-gating cells. The register file and predictor tables move to synchronous-read memories without reset values in both views, so the two stay cycle-identical.</li>
+      <li><b>Proven equivalent, on every push.</b> With the primitives treated as black boxes, the rest of the design is the same logic over the same registers, so an equivalence checker (YosysHQ eqy) can prove the chip view equal to the FPGA view. Each primitive's chip implementation is proven against its behaviour separately, and the flow's netlist equivalence checks confirm that synthesis and layout changed nothing.</li>
+      <li><b>Prototyped on the FPGA.</b> The chip view is built for the Nexys A7 the way chips are prototyped before tape-out: clock gates converted to clock enables, macros replaced by block-RAM models. It is expected to reach a lower clock on the FPGA than the FPGA view, since it is written for standard cells; it runs at whatever board clock it closes at, because the check is cycle counts, not time. It runs the same soak, CoreMark, ML-KEM and secure-boot tests on the board, and its cycle counts must equal the FPGA view's.</li>
+      <li><b>The synthesised netlist on the board, a part at a time.</b> The whole chip netlist is too large for this FPGA, so each run swaps a few modules' sky130 gate-level netlists (with the cells' simulation models) into the otherwise-RTL design, and a set of runs covers every module between them. This checks the synthesis flow and the cell models on real software, beside the formal equivalence proof that covers the whole netlist.</li>
+      <li><b>Measured again as a chip.</b> Area with real memory macros, and energy per ML-KEM product and per CoreMark iteration with clock gating, labelled as tool estimates as before.</li>
+    </ul>
+    <p class="src">A plan, not yet built. The whole synthesised netlist (about 76,000 standard cells, before memories move to macros) would not fit the FPGA's 63,400 LUTs with the usual headroom, which is why the gate-level runs are partial and planned to cover every module between them.</p>
   </details>
 </div></section>
 
@@ -507,6 +518,7 @@ mmu		: sv32</pre></li>
       <li><b>Memory protection and user mode</b> (PMP/ePMP, <code>mseccfg</code>), a standard timer (<code>mtime</code>) and a standard interrupt controller.</li>
       <li><b>A debugger and trace:</b> a RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace streamed over the board's Ethernet.</li>
       <li><b>Security evidence to standard methods:</b> the leakage test scaled to 100,000 traces, the NIST SP 800-90B assessment of the entropy source on board samples, and a simulated fault-injection campaign on the secure-boot and Decaps compares.</li>
+      <li><b>A chip view of the same RTL</b>: memories as SRAM macros and clock gating through a primitives layer, proven equivalent to the FPGA view, prototyped on the board and measured again as a chip (see <a href="#asic-chip-view">As a chip</a>).</li>
       <li><b>Linux in stages</b>, already booting on the QEMU model of the core, and a measured comparison with a vendor soft core.</li>
     </ul>
   </details>

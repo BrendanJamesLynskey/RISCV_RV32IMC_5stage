@@ -478,6 +478,37 @@ def timeline_list_html(d, order):
             '<thead><tr><th scope=col>When</th><th scope=col>Line</th><th scope=col>Event</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
 
 
+def spec_list_html(d, order):
+    """The RISC-V landscape page's ratifications as plain text (no script needed): one row each, in date order."""
+    groups = {g["id"]: g["name"] for g in d["groups"]}
+    mon = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    rows = []
+    for e in sorted(d["specs"], key=lambda e: e["date"]):
+        y, m = e["date"].split("-")
+        rows.append(f'<tr><th scope=row>{mon[int(m) - 1]} {y}</th><td>{html_escape(groups[e["group"]])}</td><td><b>{e["title"]}</b> {e["detail"]} {cite_html(",".join(e["src"]), order)}</td></tr>')
+    return ('<div class="tw" tabindex="0" role="region" aria-label="Ratifications as a table, scrolls sideways"><table class="tl-table"><caption class="sr">Every ratification on the timeline, in date order</caption>'
+            '<thead><tr><th scope=col>Ratified</th><th scope=col>Kind</th><th scope=col>Specification</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
+
+
+def src_keys(d):
+    """Every source id a page's data cites: any "src" or "src_*" list, at any depth, outside the sources list."""
+    out = []
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k == "sources":
+                    continue
+                if (k == "src" or k.startswith("src_")) and isinstance(v, list):
+                    out.extend(v)
+                else:
+                    walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(d)
+    return out
+
+
 def page_data(meta, name):
     """A sub-page's own data file: site/<name>-data.js, window.BRV = {page data, traces it names}."""
     if not meta.get("data"):
@@ -486,9 +517,8 @@ def page_data(meta, name):
     ids = [s["id"] for s in d.get("sources", [])]
     assert len(set(ids)) == len(ids), f"{meta['data']}: duplicate source ids"
     order = {k: i + 1 for i, k in enumerate(ids)}
-    for e in d.get("events", []) + d.get("nodes", []) + d.get("edges", []) + d.get("formats", []):
-        for k in e.get("src", []):
-            assert k in order, f"{meta['data']}: source '{k}' is not in the sources list"
+    for k in src_keys(d):
+        assert k in order, f"{meta['data']}: source '{k}' is not in the sources list"
     out = {"page": d, "repo": REPO_URL}
     if meta.get("traces"):
         want = meta["traces"].split()
@@ -522,7 +552,9 @@ def render(name):
         html = html.replace("{{sources}}", sources_html(d["sources"]))
         if "{{timeline-list}}" in html:
             html = html.replace("{{timeline-list}}", timeline_list_html(d, order))
-        cited = set(re.findall(r'href="#src-(\w+)"', html)) | {k for e in d.get("events", []) + d.get("nodes", []) + d.get("edges", []) + d.get("formats", []) for k in e.get("src", [])}
+        if "{{spec-list}}" in html:
+            html = html.replace("{{spec-list}}", spec_list_html(d, order))
+        cited = set(re.findall(r'href="#src-(\w+)"', html)) | set(src_keys(d))
         unused = [s["id"] for s in d["sources"] if s["id"] not in cited]
         if unused:
             sys.exit(f"build.py: {name}: sources never cited: {', '.join(unused)}")

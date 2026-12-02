@@ -260,3 +260,79 @@ ul.docs p{font-size:15px}
 ul.docs p.meta{font-size:13px;color:var(--mut);margin-top:auto}
 a.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--acc);border-radius:6px;font-weight:600;text-decoration:none;align-self:flex-start;margin:4px 0}
 a.dl:hover{background:var(--bg)}
+
+/* RISC-V landscape page: the map, the ratification timeline, the cores table, the CoreMark chart */
+.mp-legend{margin:0 0 8px}
+.mp-sw{width:12px;height:12px;display:inline-block;border-radius:3px;border:2px solid var(--fg);vertical-align:-1px}
+.mp-sw.k-open{background:var(--c-ok);border-color:var(--c-ok)}
+.mp-sw.k-ip{background:var(--bg);border-color:var(--c-c)}
+.mp-sw.k-chip{background:repeating-linear-gradient(135deg,var(--c-a) 0 2px,var(--bg) 2px 4px);border-color:var(--c-a)}
+table.mp-t{table-layout:fixed;min-width:720px}
+.mp-t th[scope=col]{font-size:13px;color:var(--fg);vertical-align:bottom}
+.mp-t th[scope=row]{width:118px;font-size:13px;color:var(--fg)}
+.mp-t th[scope=row] .mp-sw{margin-right:6px}
+.mp-t td{padding:6px 4px}
+.mp-sd{display:block;font-weight:400;color:var(--mut);font-size:12px;line-height:1.3}
+.mp-c{display:inline-flex;align-items:center;min-height:30px;min-width:0;padding:2px 8px;margin:0 4px 4px 0;font-size:13px;line-height:1.25;border-radius:6px;border:1px solid var(--line);border-left:5px solid var(--c-ok);background:var(--bg);text-align:left}
+.mp-c.k-ip{border-left-color:var(--c-c)}
+.mp-c.k-chip{border-left-color:var(--c-a);border-left-style:double}
+.mp-c[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:1px;font-weight:600}
+.mp-cap{min-height:4.8em;border-top:1px solid var(--line);padding-top:8px;max-width:none}
+.mp-k{color:var(--mut);font-size:14px}
+ol.mp-v{list-style:none;padding:0;margin:0}
+.mp-seg{border-bottom:1px solid var(--line);padding:8px 0}
+.mp-seg h3{margin:0 0 6px;font-size:16px}
+.mp-seg h3 .mp-sd{display:inline}
+.mp-row{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 4px}
+.mp-kl{flex:0 0 100%;font-size:12px;color:var(--mut);margin:2px 0 4px}
+.mp-kl .mp-sw{margin-right:6px}
+.mp-row .mp-c{min-height:44px}
+.lt-strip{grid-template-columns:repeat(4,1fr)}
+.lt-row{grid-template-columns:48px minmax(0,1fr)}
+#map{min-height:420px}
+#rat-tl{min-height:380px}
+#cores{min-height:600px}
+#cm{min-height:200px}
+@media (max-width:640px){#map{min-height:1400px}#rat-tl{min-height:1000px}}
+.co-f{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;margin:4px 0 8px}
+.co-l{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+.co-l select{min-width:12em}
+.co-n{font-size:14px;color:var(--mut);margin:4px 0}
+table.co-t{min-width:900px}
+.co-t th[scope=row]{color:var(--fg);font-size:14px;min-width:9em}
+.co-t th[scope=row] a{font-weight:600}
+.co-t tr.co-ip th[scope=row]{border-left:4px solid var(--c-c)}
+.co-t tr.co-open th[scope=row]{border-left:4px solid var(--c-ok)}
+.co-t tr:target{background:var(--bg2);outline:1px solid var(--acc)}
+.co-t tr{scroll-margin-top:70px}
+.co-k{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.co-na{color:var(--mut);font-size:13px}
+button.co-s{background:none;border:0;padding:0 2px;min-height:32px;min-width:0;font-weight:600;font-size:13px;color:var(--mut);text-align:left}
+th[aria-sort=ascending] .co-s::after{content:" \2191"}
+th[aria-sort=descending] .co-s::after{content:" \2193"}
+th[aria-sort=ascending] .co-s,th[aria-sort=descending] .co-s{color:var(--fg)}
+.cm-svg{display:block;max-width:100%;height:auto}
+.prof{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:18px 0;padding:0;list-style:none}
+.prof li{border:1px solid var(--line);border-left:6px solid var(--c-c);border-radius:8px;padding:10px 12px;background:var(--bg2);font-size:15px}
+.prof li b{display:block}
+.prof li.old{border-left-color:var(--mut);border-left-style:dashed}
+.prof li.dev{border-left-color:var(--c-a);border-left-style:dashed}
+.states{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:14px 0;list-style:none;counter-reset:st}
+.states li{counter-increment:st;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg2);font-size:14px}
+.states li::before{content:counter(st) ". ";color:var(--mut);font-family:var(--mono)}
+.states li.fin{border-color:var(--c-ok);border-width:2px}
+.mp-seg .mp-cap{min-height:0;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+/* cores table on phones: one card per core, each cell labelled */
+@media (max-width:640px){
+  table.co-t{min-width:0}
+  .co-t thead{position:absolute;left:-9999px}
+  .co-t,.co-t tbody,.co-t tr,.co-t th,.co-t td{display:block;width:auto}
+  .co-t tr{border:1px solid var(--line);border-left:4px solid var(--c-ok);border-radius:8px;margin:0 0 10px;padding:6px 10px;background:var(--bg)}
+  .co-t tr.co-ip{border-left-color:var(--c-c)}
+  .co-t tr th[scope=row],.co-t tr.co-ip th[scope=row],.co-t tr.co-open th[scope=row]{border:0;padding:4px 0 6px}
+  .co-t td{border:0;padding:2px 0;display:flex;flex-wrap:wrap;column-gap:8px;text-align:left}
+  .co-t td.r{text-align:left}
+  .co-t td::before{content:attr(data-l);flex:0 0 8.5em;color:var(--mut);font-size:13px;font-family:var(--sans)}
+  .co-t td .co-k{display:inline;margin-left:6px}
+}
+.uses{border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:8px;padding:12px 14px;background:var(--bg2);margin:18px 0}

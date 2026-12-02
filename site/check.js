@@ -197,6 +197,29 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const r = await page.$eval("#lineage", (e) => ({ pressed: e.querySelectorAll(".ln-n[aria-pressed=true]").length, cap: e.querySelector(".ln-cap").textContent }));
       if (r.pressed !== 1 || !/From|To|separate/.test(r.cap)) bad(tag + " lineage: Enter did not select a design");
     }
+    if (await page.$("#rat-tl")) {   // the landscape page: ratification timeline, map, cores filters and sorting
+      if (w >= 640) {
+        await page.$eval("#rat-tl .tl-ev[tabindex='0']", (e) => e.focus());
+        const t0 = await page.$eval("#rat-tl .tl-panel", (e) => e.textContent);
+        await page.keyboard.press("Home"); await wait(100);
+        const t1 = await page.$eval("#rat-tl .tl-panel", (e) => e.textContent);
+        if (t0 === t1) bad(tag + " ratification timeline: Home did not move the selection");
+      } else {
+        const b = await page.$("#rat-tl .tl-btn"); await b.click(); await wait(100);
+        if ((await b.evaluate((e) => e.getAttribute("aria-expanded"))) !== "true") bad(tag + " ratification timeline: tapping did not open it");
+      }
+      const c = await page.$("#map .mp-c"); await c.click(); await wait(100);
+      const cap = await page.$eval("#map .mp-cap", (e) => e.textContent);
+      if ((await c.evaluate((e) => e.getAttribute("aria-pressed"))) !== "true" || !/\[\d/.test(cap)) bad(tag + " map: selecting a name did not show its detail");
+      const n0 = await page.$$eval("#cores tbody tr", (r) => r.length);
+      await page.select("#co-kind", "open"); await wait(100);
+      const n1 = await page.$$eval("#cores tbody tr", (r) => r.length);
+      if (!(n1 > 0 && n1 < n0)) bad(`${tag} cores filter: ${n0} -> ${n1} rows`);
+      await page.select("#co-sort", "cm"); await wait(100);
+      const cms = await page.$$eval("#cores tbody td.r", (a) => a.map((x) => parseFloat(x.textContent)).filter((v) => !isNaN(v)));
+      if (cms.some((v, i) => i && v > cms[i - 1])) bad(tag + " cores: CoreMark sort is not descending");
+      await page.select("#co-kind", ""); await page.select("#co-sort", "cls");
+    }
     await page.screenshot({ path: `${SHOTS}/${tag}-top.png` });
     await page.close();
   }

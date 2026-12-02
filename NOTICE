@@ -1,0 +1,17 @@
+BRV32P
+Copyright 2026 Brendan Lynskey
+
+Licensed under the Apache License, Version 2.0 (see LICENSE). Code from other projects in this repository keeps
+its own licence:
+
+- third_party/riscv-formal/: YosysHQ riscv-formal (checks/ and insns/, unmodified), ISC licence
+  (third_party/riscv-formal/COPYING; commit in third_party/riscv-formal/VENDORED.txt).
+- third_party/FreeRTOS-Kernel/: FreeRTOS-Kernel V11.3.3, verbatim, MIT licence
+  (third_party/FreeRTOS-Kernel/LICENSE.md; tag and commit in third_party/FREERTOS_VERSION).
+- board/nexys_a7/: the Digilent Nexys A7 master constraint file, from Digilent
+  (MIT licence, board/nexys_a7/LICENSE-digilent-xdc.txt).
+- tests/bench/mlkem*.c and the Keccak code follow the algorithms of the pq-crystals ML-KEM (Kyber) reference
+  implementation, which is released into the public domain (CC0 1.0) or under Apache-2.0, at the user's choice.
+
+Benchmarks fetched at build time (not stored here) keep their own licences: EEMBC CoreMark (Apache-2.0) and
+Embench-IoT (GPL-3.0).

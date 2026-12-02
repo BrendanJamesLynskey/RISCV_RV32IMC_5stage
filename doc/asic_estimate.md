@@ -32,7 +32,7 @@ product of the same simulation that recorded the activity (`build/power/<program
 per cycle does not depend on the clock rate (dynamic power scales with frequency, and leakage is negligible here), so
 the per-product figures hold at the clock each kit reaches.
 
-For comparison, the FPGA (Artix-7, Vivado, simulated activity, the core's share only) gives 149 µJ and 15.6 µJ per
+For comparison, the FPGA (Artix-7, Vivado, simulated activity, the core's share only, dynamic power only, without static power) gives 149 µJ and 15.6 µJ per
 product, 9.5× less with the kernels (an earlier build). The extension's saving carries over to silicon at about 7×;
 it is smaller than on the FPGA because a larger share of the ASIC's power is the clock tree and the registers, which the kernels do not
 reduce (below).

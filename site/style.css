@@ -251,3 +251,12 @@ table.tl-table th[scope=row]{white-space:nowrap;font-family:var(--mono)}
 #hist-pipe{min-height:560px}
 @media (max-width:640px){#tl{min-height:1500px}#lineage{min-height:640px}#formats{min-height:900px}#hist-pipe{min-height:820px}}
 @media (prefers-reduced-motion:reduce){.ln-n,.tl-ev{transition:none}}
+
+/* Documents section: four PDF cards */
+ul.docs{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+ul.docs li{border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:14px 16px;display:flex;flex-direction:column}
+ul.docs h3{margin:0 0 6px}
+ul.docs p{font-size:15px}
+ul.docs p.meta{font-size:13px;color:var(--mut);margin-top:auto}
+a.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--acc);border-radius:6px;font-weight:600;text-decoration:none;align-self:flex-start;margin:4px 0}
+a.dl:hover{background:var(--bg)}

@@ -124,6 +124,8 @@ localparam [11:0] CSR_INSTRETH  = 12'hC82;
 localparam [11:0] CSR_MHARTID  = 12'hF14;
 
 // ── Memory Map ───────────────────────────────────────────────────────
+// Unused: nothing in the RTL references these constants. The peripheral bridge decodes the address
+// bits itself, and the module addresses are in doc/specification.md.
 localparam [31:0] IMEM_BASE    = 32'h0000_0000;
 localparam [31:0] DMEM_BASE    = 32'h1000_0000;
 localparam [31:0] PERIPH_BASE  = 32'h2000_0000;
@@ -132,6 +134,8 @@ localparam [31:0] UART_BASE    = 32'h2000_0100;
 localparam [31:0] TIMER_BASE   = 32'h2000_0200;
 
 // ── Cache parameters ─────────────────────────────────────────────────
+// Unused: the caches take their geometry from brv32p_cache.vh (IC_SETS_DEFAULT, DC_SETS_DEFAULT; 16-byte
+// lines, 2 ways), not from these constants.
 localparam ICACHE_SETS   = 64;
 localparam ICACHE_WAYS   = 2;
 localparam ICACHE_LINE_W = 128;
@@ -140,6 +144,7 @@ localparam DCACHE_WAYS   = 2;
 localparam DCACHE_LINE_W = 128;
 
 // ── AXI4-Lite parameters ─────────────────────────────────────────────
+// Unused: the AXI widths are written out in each module's ports.
 localparam AXI_ADDR_W = 32;
 localparam AXI_DATA_W = 32;
 localparam AXI_STRB_W = AXI_DATA_W / 8;

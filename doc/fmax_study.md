@@ -1,13 +1,14 @@
-# Raising the clock: a measurement at 10 ns, a plan, and its first step built
+# Timing study: the critical paths, a plan, and its first step built
 
 **Status.** The FPGA measurement below was made on 1 Dec 2026 and its build is **not committed** (a one-off
 constraint change on the soak build; only the numbers were kept, in a working note). The plan below it is a
 **proposal**, except step 1b, the multiplier paths, which is **built and measured** (2 Dec 2026,
 [below](#step-1b-built-the-multiplier-paths)). On the FPGA it leaves Fmax where it was, because the FPGA's worst
 paths are the redirect and counters (step 1a); as a chip, where the multipliers were the worst paths, it raises the
-clock by about 29% on both process kits. The Fmax requirement (REQ-FPGA-2, 100 MHz) stays **Not met** (58.7 MHz out
-of context on 2 Dec 2026, [README, FPGA results](../README.md#fpga-results); 50 MHz on the board), and so does the chip clock
-goal (REQ-ASIC-2).
+clock by about 29% on both process kits. Since 3 Dec 2026 the board clock is fixed at 50 MHz (REQ-FPGA-2, met) and performance is specified by
+benchmarks ([specification](specification.md)); this study now serves the timing margin at 50 MHz (REQ-FPGA-5) and
+the chip estimates, not a higher FPGA clock. Out of context the core reaches 58.7 MHz (2 Dec 2026,
+[README, FPGA results](../README.md#fpga-results)).
 
 ## Measured (xc7a100t-1, Vivado 2025.2, the soak build, default directives)
 
@@ -32,7 +33,7 @@ Two path families dominate:
    input, multiplier or output register), a 10-stage carry reduction, a MUXF7, then `mem_result_wb`.
 
 Fabric use in this build: the branch predictor is 4,224 flip-flops (BTB and counters in flops), the register file 992
-flip-flops (not distributed RAM), the caches no block RAM, the CSR file 2,287 LUTs.
+flip-flops (not distributed RAM), the D-cache in LUT RAM (the I-cache is in block RAM since the two-stage fetch), the CSR file 2,287 LUTs.
 
 ## Plan (a proposal: each step is checked by lockstep, the directed tests, the riscv-formal subset and the board soak, and the endpoint families re-measured)
 
@@ -123,7 +124,7 @@ the one that gains least, `fft_stages_packed`, about 1.13×.
 **Verification.**
 - The rewritten finish is proven equal to the series form for every input (`tests/formal/sva/mq_finish.sby`: all
   2⁴⁹ values of t, a and q of a lane, for each operation); a seeded fault in one of its conditions fails the proof.
-- The ISA suite and the directed tests in lockstep with Spike (147 of 147), with new cases: `dsp_mac.S` case 18 (reads
+- The ISA suite and the directed tests in lockstep with Spike (147 of 147 applicable tests of the whole runner, `tests/isa/run_isa.sh`, at the time of this change; counts differ between documents because each states its own scope and date), with new cases: `dsp_mac.S` case 18 (reads
   of acc straight behind and one behind an update, `acc.set` and `acc.seth` read straight back, MACs across a jump
   to a new I-cache line) and `mq.S` case 12 (`gsmul2`'s two MEM cycles with an independent `ctadd2`, a dependent
   `gsmul2`, an `mq.zeta` straight behind that must not reach it, a D-cache miss and a store).

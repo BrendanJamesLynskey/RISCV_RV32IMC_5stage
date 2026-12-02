@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1060" width="1000" height="1060" role="img" aria-label="BRV32P SoC block diagram">
+<rect width="1000" height="1060" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<rect x="15" y="15" width="765" height="975" rx="6" fill="#ffffff" stroke="#8c8c86" stroke-width="1.8" stroke-dasharray="8 5"/>
+<text x="30" y="44" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="bold" fill="#141414">brv32p_soc</text>
+<text x="170" y="44" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">one clock (clk); asynchronous active-low reset (rst_n)</text>
+<rect x="35" y="62" width="725" height="350" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="50" y="90" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">brv32p_core: in-order five-stage pipeline</text>
+<rect x="50" y="105" width="225" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="162.5" y="139.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">fetch (IF1, IF2),</text>
+<text x="162.5" y="163.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">RVC alignment</text>
+<rect x="285" y="105" width="225" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="397.5" y="139.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">decode, register</text>
+<text x="397.5" y="163.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">file, hazard unit</text>
+<rect x="520" y="105" width="225" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="632.5" y="139.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">branch predictor</text>
+<text x="632.5" y="163.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
+<rect x="50" y="197" width="342" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="221.0" y="231.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">execute (EX): ALU, divider,</text>
+<text x="221.0" y="255.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">Zk, GF, AGU, loop, branch</text>
+<rect x="403" y="197" width="342" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="574.0" y="231.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">memory (MEM): multiply,</text>
+<text x="574.0" y="255.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mod-q finish, AMO, CSR, trap</text>
+<rect x="50" y="290" width="170" height="105" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="135.0" y="337.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">dsp_unit</text>
+<text x="135.0" y="361.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">acc, 40 bits</text>
+<rect x="225" y="290" width="170" height="105" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="310.0" y="337.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mq_unit</text>
+<text x="310.0" y="361.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mod q, 2 lanes</text>
+<rect x="400" y="290" width="170" height="105" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="485.0" y="337.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">csr, counters,</text>
+<text x="485.0" y="361.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">perf_events</text>
+<rect x="575" y="290" width="170" height="105" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="660.0" y="337.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">zkr_entropy</text>
+<text x="660.0" y="361.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">seed CSR</text>
+<path d="M205,412 L205,462" fill="none" stroke="#0072B2" stroke-width="2.2" marker-end="url(#ab)" marker-start="url(#ab)"/>
+<text x="215" y="444" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">imem</text>
+<path d="M585,412 L585,462" fill="none" stroke="#0072B2" stroke-width="2.2" marker-end="url(#ab)" marker-start="url(#ab)"/>
+<text x="595" y="444" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">dmem</text>
+<rect x="35" y="462" width="345" height="128" rx="6" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="207.5" y="496.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">icache</text>
+<text x="207.5" y="520.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">2 KB, 2-way, 16-byte lines,</text>
+<text x="207.5" y="544.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">block RAM read a cycle</text>
+<text x="207.5" y="568.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ahead (IF1, IF2)</text>
+<rect x="415" y="462" width="345" height="128" rx="6" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="587.5" y="496.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">dcache</text>
+<text x="587.5" y="520.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">2 KB, 2-way, write-through,</text>
+<text x="587.5" y="544.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">one-entry write buffer,</text>
+<text x="587.5" y="568.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">peripheral window uncached</text>
+<rect x="35" y="615" width="345" height="50" rx="6" fill="#ffffff" stroke="#CC79A7" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="207.5" y="646.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">secboot_gate (SECBOOT_GATE = 1)</text>
+<path d="M205,590 L205,615" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M205,665 L205,692" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M585,590 L585,692" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<text x="595" y="640" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">M1 (read, write)</text>
+<text x="215" y="685" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">M0 (read)</text>
+<rect x="35" y="692" width="725" height="100" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="397.5" y="724.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">axi_interconnect (AXI4-Lite, single beat)</text>
+<text x="397.5" y="748.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">fixed priority: M1 write &gt; M1 read &gt; M0 read;</text>
+<text x="397.5" y="772.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">one transaction at a time</text>
+<path d="M185,792 L185,838" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<text x="195" y="822" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">S0: addr[31:28] ≠ 2</text>
+<path d="M560,792 L560,838" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<text x="570" y="822" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">S1: addr[31:28] = 2</text>
+<rect x="35" y="838" width="300" height="135" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="185.0" y="876.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">axi_sram</text>
+<text x="185.0" y="900.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">MEM_DEPTH words,</text>
+<text x="185.0" y="924.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">block RAM; 32 KB in</text>
+<text x="185.0" y="948.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the SoC, 128 KB on board</text>
+<rect x="375" y="838" width="385" height="50" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="567.5" y="869.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">axi_periph_bridge, slot = addr[11:8]</text>
+<path d="M419,888 L419,908" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<rect x="375" y="908" width="92" height="65" rx="6" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="421.0" y="935.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">gpio</text>
+<text x="421.0" y="959.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">slot 0</text>
+<path d="M517,888 L517,908" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<rect x="473" y="908" width="92" height="65" rx="6" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="519.0" y="935.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">uart</text>
+<text x="519.0" y="959.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">slot 1</text>
+<path d="M615,888 L615,908" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<rect x="571" y="908" width="92" height="65" rx="6" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="617.0" y="935.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">timer</text>
+<text x="617.0" y="959.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">slot 2</text>
+<path d="M713,888 L713,908" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<rect x="669" y="908" width="92" height="65" rx="6" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="715.0" y="935.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">fuse</text>
+<text x="715.0" y="959.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">slot 3</text>
+<path d="M445,973 L445,982" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+<path d="M543,973 L543,982" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+<path d="M641,973 L641,982" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+<path d="M445,982 L770,982 L770,380 L760,380" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#av)"/>
+<text x="812" y="44" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">nexys_a7_top</text>
+<text x="812" y="70" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">(board level)</text>
+<rect x="815" y="90" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="115.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">board_clk:</text>
+<text x="901.0" y="139.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">MMCM 100 to</text>
+<text x="901.0" y="163.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">50 MHz, reset</text>
+<text x="901.0" y="187.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">synchroniser</text>
+<rect x="815" y="220" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="245.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">vga_dash,</text>
+<text x="901.0" y="269.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">dash_core</text>
+<text x="901.0" y="293.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(74.25 MHz</text>
+<text x="901.0" y="317.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">pixel clock)</text>
+<rect x="815" y="350" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="375.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">switches,</text>
+<text x="901.0" y="399.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">buttons, LEDs,</text>
+<text x="901.0" y="423.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">7-segment,</text>
+<text x="901.0" y="447.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">UART pins</text>
+<rect x="815" y="480" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="505.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">RGB LEDs:</text>
+<text x="901.0" y="529.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">boot_status</text>
+<text x="901.0" y="553.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">from the fuse</text>
+<text x="901.0" y="577.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">block</text>
+<rect x="815" y="610" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="647.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">STFT blocks</text>
+<text x="901.0" y="671.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(STFT = 1):</text>
+<text x="901.0" y="695.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">slots 5 to 7</text>
+<rect x="815" y="740" width="172" height="110" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="901.0" y="777.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">test_harness</text>
+<text x="901.0" y="801.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(HARNESS_EN</text>
+<text x="901.0" y="825.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">= 1): slot 8</text>
+<path d="M815,145 L780,145" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M780,275 L815,275" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M780,405 L815,405" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<path d="M780,535 L815,535" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M780,665 L815,665" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<path d="M780,795 L815,795" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)" marker-start="url(#ak)"/>
+<path d="M30,1012 L80,1012" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="90" y="1018" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">interrupt lines: timer_irq, and gpio_irq | uart_irq as ext_irq</text>
+<text x="30" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">Structure from rtl/brv32p_soc.v and rtl/board/nexys_a7_top.v; not a measurement.</text>
+</svg>

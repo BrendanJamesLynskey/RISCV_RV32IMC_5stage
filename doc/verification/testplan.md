@@ -13,11 +13,11 @@ checked yet, with the stage that will).
 |---|---|---|---|
 | RV32I base: arithmetic, logic, shifts, compares | `rv32ui` ISA tests in lockstep with Spike; riscv-formal `insn_*` (RV32I); `tests/units/test_alu.py`, `test_decoder.py`; random `arith` and `chain` blocks | alu bench: 11 ops, 9 operand corners, 3 result classes; covtrace `value` 50 of 54 | closed |
 | M: multiply, divide | `rv32um`; riscv-formal (multiply and divide are stand-ins, not proved); `test_muldiv.py` (the divider: 33-cycle latency, `hold`, `kill`, division by zero, overflow); random `chain` | muldiv bench: 4 ops, 9 cases | partial: the multiplier is inline in the core, checked by lockstep only |
-| C: compressed | `rv32uc`; `test_rvc.py` (all 49,152 encodings); riscv-formal; random `rvc` blocks (branches into compressed code) | rvc bench: 26 instructions, 2 flags | done: all 1,633 reserved encodings must trap (bug 4, fixed); `test_rvc.py` and `tests/rvc_reserved/` |
+| C: compressed | `rv32uc`; `test_rvc.py` (all 49,152 encodings); riscv-formal; random `rvc` blocks (branches into compressed code) | rvc bench: 26 instructions, 2 flags | done: all 1,633 reserved encodings must trap (the reserved-RVC-encoding bug, fixed); `test_rvc.py` and `tests/rvc_reserved/` |
 | Loads and stores, all widths | `rv32ui`; directed `misaligned`; pyuvm D-cache environment (every width, sign, partial store); random `mem` blocks | dcache env: 24 access x outcome bins, 4 sign bins | closed |
 | Branches and jumps, prediction | `rv32ui` branches under the five predictor kinds (CI); random `branch`; `tests/bench/` model of the predictors | covtrace `branch` 11 of 12 | closed |
 | Forwarding and hazards | `test_hazard.py`; every ISA test's pipeline-trace check; random `chain` | hazard bench: 10 forwarding, 7 stall, 4 flush bins; covtrace `fwd` 45 of 52, `stall` 28 of 33 | closed |
-| CSR file, `mcycle`, `minstret`, `mhpm*`, `mcountinhibit` | `test_csr.py` (30,000 cycles against a model); directed `csrw_mret`, `csr_counters`, `hpm`; counter replay `hpm_check.py`; random `csr` block | csr bench: 20 CSRs, 3 ops, 13 events (mret with a CSR write, trap with a CSR write, inhibit, event reassignment) | done: `mstatus.MPP` reads M (bug 5, fixed; `tests/directed/mstatus_mpp.S`) |
+| CSR file, `mcycle`, `minstret`, `mhpm*`, `mcountinhibit` | `test_csr.py` (30,000 cycles against a model); directed `csrw_mret`, `csr_counters`, `hpm`; counter replay `hpm_check.py`; random `csr` block | csr bench: 20 CSRs, 3 ops, 13 events (mret with a CSR write, trap with a CSR write, inhibit, event reassignment) | done: `mstatus.MPP` reads M (the `mstatus.MPP` bug, fixed; `tests/directed/mstatus_mpp.S`) |
 | Traps and exceptions | directed `misaligned`, `csrw_mret`; random `trap` blocks (ecall, ebreak, misaligned, illegal); riscv-formal `causal`, `liveness` | covtrace `trap` 6 of 7 | closed |
 | Interrupts: timer, external, nested | directed `timer_irq`, `dsp_irq` (self-checking: Spike has no timer); FreeRTOS tick on RTL and model | UVM bench (V4): timer, external, nested bins in `brv32p_cov` | done in the UVM bench (local, xsim): 1,164 interrupts (677 timer, 487 external, 59 nested) checked against Spike; not in CI ([04-uvm.md](04-uvm.md)) |
 | Data cache | pyuvm environment (section 3 of `03-cocotb-pyuvm.md`); SVA proof of one tracked word against flat memory (bounded); directed `periph_uncached`; cache sweeps | 56 bins: hit, miss, eviction (under hold, slow memory, back to back), uncached, bypass, LRU | closed (REQ-MEM-3) |
@@ -33,7 +33,7 @@ checked yet, with the stage that will).
 
 | Stage | What it adds | Where |
 |---|---|---|
-| V1 | riscv-formal on the retire stream (76 checks), SVA proofs of the fabric and the D-cache | [01-formal.md](01-formal.md) |
+| V1 | riscv-formal on the retire stream (86 checks in the CI gate), SVA proofs of the fabric and the D-cache | [01-formal.md](01-formal.md) |
 | V2 | random programs in lockstep with Spike (40 per pull request, 300 nightly), coverage from the pipeline traces | [02-random-and-coverage.md](02-random-and-coverage.md) |
 | V3 | six unit benches with models and bins, the D-cache pyuvm environment, mutation testing, cache events in the trace, the nightly page | [03-cocotb-pyuvm.md](03-cocotb-pyuvm.md) |
 | V4 | SystemVerilog UVM in xsim: the interrupt agent, a per-retirement Spike comparison, the same cache environment in SV | [04-uvm.md](04-uvm.md) (local only: xsim needs Vivado) |
@@ -44,7 +44,7 @@ A stage is signed off when every row's threshold is met; a row that is not is a 
 
 | Stage | Criterion | Threshold | Result |
 |---|---|---|---|
-| V1 | riscv-formal fast subset | 76 of 76 pass | 76 of 76 (depth 12 to 28; the full-depth run was not made) |
+| V1 | riscv-formal fast subset (CI gate: 86 checks, with the A-extension specs) | 86 of 86 pass | 86 of 86 (depth 12 to 28; the full-depth run was not made); the 28 Nov 2026 run of `01-formal.md` was 76 of 76, before the A extension |
 | V1 | AXI fabric SVA | pass, unbounded | pass |
 | V1 | D-cache SVA | pass to the stated depth | pass (one tracked word, bounded) |
 | V2 | fixed-seed random batch in lockstep | 100% of 40 seeds | 40 of 40 |

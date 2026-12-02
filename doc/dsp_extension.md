@@ -177,7 +177,7 @@ same alignment check, the same D-cache access, the same load-use interlock.
 The benchmarks are compiled with `-falign-loops=4`. With RV32C, a loop whose first instruction is 32-bit and
 starts at 2 mod 4 costs a fetch bubble on every jump back (early straddle only helps fetch in sequence); in the
 AGU kernels that was a bubble per iteration (961 cycles in the FIR). The flag affects the other kernels by under
-1%. What the FIR still loses is the inner loop's exit mispredict (two cycles per output) and its count and
+1%. What the FIR still loses is the inner loop's exit mispredict (two cycles per output when this step was measured, three since the two-stage fetch) and its count and
 branch: the hardware loop of step 4.
 
 ## Step 3: two taps per `dmac` in the FIR
@@ -241,7 +241,7 @@ next-PC path (the critical path), and there is no loop state in IF to repair aft
 lc > 1, to lp_start. Everything else is the existing branch machinery:
 - the branch predictor learns the loop-end instruction's address, and predicts it taken;
 - the mispredict path corrects the first pass (if the predictor has not seen the loop yet) and the last;
-- the loop costs 2 cycles at exit and nothing per pass.
+- the loop costs 3 bubbles at exit (one mispredict) and nothing per pass.
 
 `lc` and `lp_start` change as the instruction leaves EX, under the same rule as `acc` and the address registers.
 So an interrupt taken at a `dmac.lp` neither adds nor counts down, and back-to-back loop ends need no forwarding.

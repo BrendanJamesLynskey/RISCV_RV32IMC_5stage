@@ -11,7 +11,7 @@ not add up to it, for any window.
 
 Tools: Verilator 5.020 for the runs below (Icarus 12 gives byte-identical pipeline
 traces on the micro-test, and the same cycle count for the DSP run; see
-`tests/bench/sim.sh`), riscv64-unknown-elf-gcc `-O2`, this branch (`fmax-fetch2`), measured again for the two-stage fetch.
+`tests/bench/sim.sh`), riscv64-unknown-elf-gcc `-O2`, the two-stage fetch design (merged to main), measured again for it.
 
 ## How a cycle gets its cause
 
@@ -94,7 +94,7 @@ an address that shares a BTB entry with one of the 16 branches (the BTB has 64
 entries, indexed by pc[6:1], so two branches 128 bytes apart collide), one branch of
 the 16 was mispredicted on every "predicted taken" pass. The final program places the
 loop branch away from all of them. Also: JAL and JALR never train the predictor
-(`brv32p_core.v:524`), so a call and its return cost three bubbles each time.
+(the `bp_update_en` assignment in `brv32p_core.v`), so a call and its return cost three bubbles each time.
 
 ## Benchmarks
 
@@ -147,10 +147,10 @@ the reference arithmetic, "ext" the Xbrvdsp kernels):
 * **The compute kernels lose little, and to hazards the compiler or an extension
   removes.** Plain FIR loses 0.126 per instruction to mul-use (one bubble per tap);
   with the MAC it becomes load-use 0.151; the address-generating load (`fir_agu2`) takes
-  that away too, and CPI falls to 1.049. After that the loop-exit mispredict is what
-  is left (0.028), which only a loop predictor or the hardware loop removes.
-* **Branchy code pays for mispredicts.** `fft_bitrev` has 0.229 per instruction
-  (data-dependent branches, 3 cycles each); `aes128` 0.049; bitwise CRC 0.033. The
+  that away too, and CPI falls to 1.063. After that the loop-exit mispredict is what
+  is left (0.042), which only a loop predictor or the hardware loop removes.
+* **Branchy code pays for mispredicts.** `fft_bitrev` has 0.344 per instruction
+  (data-dependent branches, 3 cycles each); `aes128` 0.074; bitwise CRC 0.050. The
   predictor experiment ([branch_prediction.md](branch_prediction.md), if present) measures what better prediction buys.
 * **Memory dominates once the arithmetic is fast.** The `_x` ML-KEM polymul spends
   0.453 cycles per instruction waiting on the D side, and its CPI of 1.578 is almost

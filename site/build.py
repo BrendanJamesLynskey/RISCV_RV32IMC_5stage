@@ -399,6 +399,31 @@ def spec_html():
             "{{tracesummary}}": f"{ev['covered']} of {len(reqs)} have a check with a result in this repository, {ev['pending']} are pending (specified, not yet built or run), {ev['notcov']} are not covered by any check and say so. The Board column names what ran on the real board: {ev['board']} of {len(reqs)} have board evidence, the rest a dash, meaning nothing for that requirement ran on the board"}
 
 
+def docs_html():
+    """The Documents section: the four formal PDFs in site/docs/, from site/docs/manifest.json (title, revision, date)
+    and the PDF files themselves (page count from the page-tree /Count, size in bytes)."""
+    man = json.load(open(os.path.join(SITE, "docs", "manifest.json")))
+    use = {"BRV32P-RS": "What the core must do: every requirement with its acceptance criterion, verification method and status.",
+           "BRV32P-DS": "How the core is built: pipeline, units, interfaces, memory map, CSRs, parameters and design decisions.",
+           "BRV32P-VP": "How the core is checked: strategy, environments, test plan, coverage, sign-off status, and the gaps.",
+           "BRV32P-DSH": "The summary a user of the core needs: features, key figures, performance, implementation results and limitations."}
+    months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    cards = []
+    for key in ("BRV32P-RS", "BRV32P-DS", "BRV32P-VP", "BRV32P-DSH"):
+        m = man[key]
+        path = os.path.join(SITE, m["pdf"])
+        raw = open(path, "rb").read()
+        pages = max(int(n) for n in re.findall(rb"/Count\s+(\d+)", raw))
+        y, mo, d = m["date"].split("-")
+        date = f"{int(d)} {months[int(mo) - 1]} {y}"
+        mb = len(raw) / 1e6
+        size = f"{mb:.1f} MB" if mb >= 1 else f"{len(raw) // 1000} KB"
+        cards.append(f'<li><h3>{html_escape(m["title"])}</h3><p>{html_escape(use[key])}</p>'
+                     f'<p class="meta">Revision {html_escape(m["revision"])}, {date}, {html_escape(m["status"])}. PDF, {pages} pages, {size}.</p>'
+                     f'<a class="dl" href="{html_escape(m["pdf"])}" download aria-label="Download {html_escape(m["title"])} (PDF, {pages} pages, {size})">Download PDF</a></li>')
+    return '<ul class="docs">' + "".join(cards) + "</ul>"
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "-C", ROOT, "log", "-1", "--format=%h %cs"], text=True).strip()
@@ -483,7 +508,7 @@ def render(name):
     html = html.replace("{{page:scripts}}", "\n".join(f'<script src="{s}"></script>' for s in scripts))
     html = html.replace("{{page:body}}", body)
     html = re.sub(r"\{\{fact:(\w+)\}\}", lambda m: fact(m.group(1)), html)
-    lazy = {"{{nightly}}": nightly_html, "{{covtable}}": coverage_html,
+    lazy = {"{{docs}}": docs_html, "{{nightly}}": nightly_html, "{{covtable}}": coverage_html,
             "{{linuxlog}}": lambda: html_escape(open(os.path.join(SITE, "data", "linux_boot_excerpt.txt")).read().rstrip())}
     for k, fn in lazy.items():
         if k in html:

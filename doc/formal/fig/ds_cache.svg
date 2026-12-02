@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 845" width="1000" height="845" role="img" aria-label="BRV32P cache organisation">
+<rect width="1000" height="845" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<text x="20" y="30" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">Address split, both caches (64 sets, 2 ways, 16-byte lines: 2 KB each)</text>
+<rect x="60.0" y="60" width="605.0" height="50" rx="0" fill="#e3eff7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="362.5" y="92" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">tag [31:10], 22 bits</text>
+<text x="63.0" y="54" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">31</text>
+<rect x="665.0" y="60" width="165.0" height="50" rx="0" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.4"/>
+<text x="747.5" y="92" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">set [9:4]</text>
+<text x="668.0" y="54" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">9</text>
+<rect x="830.0" y="60" width="55.0" height="50" rx="0" fill="#e0f3ed" stroke="#009E73" stroke-width="1.4"/>
+<text x="857.5" y="92" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">word</text>
+<text x="833.0" y="54" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">3</text>
+<rect x="885.0" y="60" width="55.0" height="50" rx="0" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.4"/>
+<text x="912.5" y="92" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">byte</text>
+<text x="888.0" y="54" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">1</text>
+<rect x="15" y="140" width="475" height="600" rx="8" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.2"/>
+<text x="30" y="170" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">icache (fetch, read only)</text>
+<rect x="30" y="190" width="445" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="252.5" y="224.2" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">IF1: addr_next gives set and word</text>
+<rect x="30" y="275" width="105" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="82.5" y="309.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">tag0</text>
+<rect x="143" y="275" width="105" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="195.5" y="309.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">tag1</text>
+<rect x="256" y="275" width="105" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="308.5" y="309.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">data0</text>
+<rect x="369" y="275" width="105" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="421.5" y="309.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">data1</text>
+<text x="252" y="357" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">block RAM, registered read port</text>
+<rect x="30" y="375" width="445" height="80" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="252.5" y="409.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">IF2: compare both tags with the</text>
+<text x="252.5" y="433.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">registered address; valid, LRU in flops</text>
+<rect x="30" y="485" width="445" height="55" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="252.5" y="519.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">way select: rdata, ready (hit: 1 cycle)</text>
+<rect x="30" y="570" width="445" height="150" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="40" y="615.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">miss: S_IDLE → S_FILL (4 words on</text>
+<text x="40" y="639.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">AXI M0) → S_DONE (delivers the word</text>
+<text x="40" y="663.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">asked for) → S_IDLE. FENCE.I clears</text>
+<text x="40" y="687.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">every valid bit.</text>
+<path d="M252,245 L252,275" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M455,330 L455,375" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M252,455 L252,485" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<rect x="510" y="140" width="475" height="600" rx="8" fill="#e0f3ed" stroke="#009E73" stroke-width="1.2"/>
+<text x="525" y="170" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">dcache (MEM stage)</text>
+<rect x="525" y="190" width="445" height="55" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="747.5" y="224.2" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">MEM: addr, rd, wr, width, wdata</text>
+<rect x="525" y="270" width="445" height="55" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="747.5" y="304.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">addr[31:28] = 2: bypass, one bus access</text>
+<rect x="525" y="350" width="215" height="80" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="632.5" y="384.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">way 0: tags,</text>
+<text x="632.5" y="408.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">4-word lines</text>
+<rect x="755" y="350" width="215" height="80" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="862.5" y="384.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">way 1: tags,</text>
+<text x="862.5" y="408.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">4-word lines</text>
+<text x="747" y="455" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">LUT RAM, combinational hit; valid, LRU in flops</text>
+<rect x="525" y="470" width="445" height="80" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="747.5" y="504.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">write-through, write-allocate; a store</text>
+<text x="747.5" y="528.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">hit writes the line and the buffer</text>
+<rect x="525" y="570" width="445" height="55" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="747.5" y="604.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">write buffer: 1 entry; drains to AXI M1</text>
+<rect x="525" y="645" width="445" height="80" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="535" y="679.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">states: IDLE, FILL (4 words), FILL_DONE,</text>
+<text x="535" y="703.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">UNC_RD, UNC_DONE, WRITE_THROUGH</text>
+<path d="M747,245 L747,270" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M747,325 L747,350" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M747,550 L747,570" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<text x="20" y="775" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">Miss penalty, measured in simulation: 13 cycles for a clean I-cache miss; mean 13.0 (data side) and</text>
+<text x="20" y="802" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">14.1 to 14.6 (instruction side) over the benchmarks (doc/cache_sweeps.md).</text>
+<text x="20" y="829" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">Structure from rtl/cache/icache.v and rtl/cache/dcache.v.</text>
+</svg>

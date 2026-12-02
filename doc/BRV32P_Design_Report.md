@@ -2,6 +2,8 @@
 
 **5-Stage Pipelined RV32IMC RISC-V SoC**
 
+> **Note.** This is the original design report, kept for history. The current description of the design is the Design Specification, [doc/formal/BRV32P-DS.md](formal/BRV32P-DS.md). The core has since gained the A extension, the Zk scalar-crypto and Xbrvdsp extensions, a two-stage fetch and more. Where this report gave facts that the RTL does not bear out (cache geometry, predictor sizes, the mispredict penalty, an I-cache flush CSR, the peripheral registers, where RVC is expanded), they have been corrected in place; the RTL is authoritative.
+
 ---
 
 ## 1. Overview
@@ -18,9 +20,9 @@ The SoC integrates the processor core with 2-way set-associative instruction and
 |---|---|
 | RV32I | Integer ALU, loads/stores, branches, jumps, `FENCE`, `ECALL`, `EBREAK` |
 | RV32M | `MUL`, `MULH`, `MULHU`, `MULHSU`, `DIV`, `DIVU`, `REM`, `REMU` |
-| RV32C | All standard 16-bit compressed encodings, expanded to 32-bit in ID |
+| RV32C | All standard 16-bit compressed encodings, expanded to 32-bit in the second fetch stage (IF2) |
 
-Machine-mode CSRs implemented: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`, `mcycle`, `minstret`.
+Machine-mode CSRs implemented: `mstatus`, `misa`, `mie`, `mip`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`, `mcycle`, `minstret` (with their high halves and user aliases), `mcountinhibit`, the `mhpmcounter`/`mhpmevent` registers and the Zkr `seed`. CSRs that are not implemented read as 0.
 
 ---
 
@@ -47,7 +49,7 @@ Machine-mode CSRs implemented: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec
 
 ### 3.3 Instruction Decode (ID)
 
-- 16-bit compressed instructions are detected by checking bits [1:0]. The `compressed_decoder` module expands them to their 32-bit equivalents before the main `decoder`.
+- 16-bit compressed instructions are detected by checking bits [1:0]. The `compressed_decoder` module expands them to their 32-bit equivalents in the fetch stage (IF2), so the main `decoder` in ID only sees 32-bit instructions.
 - The main decoder produces a full set of control signals: ALU operation, source operand selects, memory width, write-back enable, and CSR operation.
 - The hazard unit checks for RAW hazards against in-flight instructions and generates stall and flush signals.
 - The register file is read at the end of ID (write-then-read in the same cycle via internal bypassing).
@@ -56,10 +58,10 @@ Machine-mode CSRs implemented: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec
 
 - Two forwarding muxes sit at the ALU inputs. They select between the register file output, the EX/MEM pipeline register (forward from immediately preceding instruction), and the MEM/WB pipeline register (forward from two instructions back).
 - For load-use hazards, a one-cycle bubble is inserted by the hazard unit; the forwarding mux then selects the loaded value from MEM/WB.
-- The M-extension `muldiv` unit is iterative. The pipeline stalls (holding the EX/MEM register) until the result is valid.
-- Branch conditions are evaluated in EX. Mispredictions cause a 2-cycle flush of the IF and ID stages.
+- Divides run in the iterative `muldiv` unit (a 32-step restoring divider); the pipeline stalls (holding the EX/MEM register) until the result is valid. Multiplies are computed in MEM by one 33x33 signed multiplier.
+- Branch conditions are evaluated in EX. Mispredictions cost 3 bubbles: the younger instructions in the front end are flushed.
 
-**Branch predictor detail:** The BHT holds 64 entries indexed by PC[7:2]. Each entry is a 2-bit saturating counter (00=strongly not-taken … 11=strongly taken). The BTB holds 32 entries holding {valid, tag, target}. Both structures are updated at the end of the EX stage.
+**Branch predictor detail:** The BHT holds 256 entries indexed by the halfword address (PC[8:1]). Each entry is a 2-bit saturating counter (00=strongly not-taken … 11=strongly taken). The BTB holds 64 entries holding {valid, tag, target}. Both structures are updated at the end of the EX stage.
 
 ### 3.5 Memory (MEM)
 
@@ -99,20 +101,20 @@ Both caches share the same organisation:
 |---|---|
 | Capacity | 2 KB |
 | Associativity | 2-way set-associative |
-| Line size | 32 bytes (8 words) |
-| Sets | 32 |
+| Line size | 16 bytes (4 words) |
+| Sets | 64 |
 | Replacement | LRU (1-bit pseudo-LRU per set) |
 | Write policy (D-cache) | Write-through, write-allocate |
 
 Cache tags include a valid bit. There is no dirty bit in the I-cache. The D-cache does not implement a dirty bit because it is write-through; every store updates SRAM. Addresses in the peripheral window (bits [31:28] = `0x2`) bypass the D-cache: each load is one bus read and each store goes straight to the write buffer, so register reads are never stale and a line fill never reads a register with side effects.
 
-**Coherence note:** There is no hardware coherence between I-cache and D-cache. Self-modifying code must explicitly flush the I-cache (write `1` to the I-cache flush CSR at address `0x7C0`).
+**Coherence note:** There is no hardware coherence between I-cache and D-cache. Self-modifying code must execute `FENCE.I`, which invalidates the I-cache and refetches the next instruction. There is no I-cache flush CSR.
 
 ---
 
 ## 6. AXI4-Lite Interconnect
 
-The bus fabric is a 2-master, 2-slave crossbar.
+The bus fabric is a single arbiter that serves one master at a time, with two masters and two slaves.
 
 ```
             Master 0       Master 1
@@ -120,7 +122,7 @@ The bus fabric is a 2-master, 2-slave crossbar.
                 │               │
          ┌──────▼───────────────▼──────┐
          │     AXI4-Lite Interconnect  │
-         │     (priority arbiter)      │
+         │     (arbiter)      │
          └──────────────┬──────────────┘
                         │
               ┌─────────┴──────────┐
@@ -140,27 +142,30 @@ The bus fabric is a 2-master, 2-slave crossbar.
 
 | Offset | Register | Description |
 |---|---|---|
-| `0x00` | `GPIO_DATA` | Read: pin values. Write: output values |
-| `0x04` | `GPIO_DIR` | Direction: 1 = output, 0 = input (per bit) |
-| `0x08` | `GPIO_IE` | Interrupt enable (per bit) |
-| `0x0C` | `GPIO_IF` | Interrupt flag (write 1 to clear) |
+| `0x00` | `GPIO_OUT` | Output values (read back as written) |
+| `0x04` | `GPIO_IN` | Pin values, synchronised (read-only) |
+| `0x08` | `GPIO_DIR` | Direction: 1 = output, 0 = input (per bit) |
+| `0x0C` | `GPIO_IE` | Rising-edge interrupt enable (per bit) |
+| `0x10` | `GPIO_STAT` | Interrupt status (write 1 to clear) |
 
 ### UART (`0x2000_0100`)
 
 | Offset | Register | Description |
 |---|---|---|
-| `0x00` | `UART_DATA` | TX write / RX read (byte) |
-| `0x04` | `UART_STATUS` | Bit 0: TX ready. Bit 1: RX valid. Bit 2: RX overrun |
-| `0x08` | `UART_BAUD` | Baud divisor (default set in `brv32p_defs.vh`) |
+| `0x00` | `UART_TX` | Write: transmit a byte (reads as 0) |
+| `0x04` | `UART_RX` | Read: the received byte |
+| `0x08` | `UART_STATUS` | Bit 0: TX busy. Bit 1: RX valid. Bit 2: RX overrun |
+| `0x0C` | `UART_CLK_DIV` | Bit period minus 1, in clock cycles (resets to the `CLK_DIV_RESET` parameter, 867 for 115200 baud at 100 MHz); writable |
 
 ### Timer (`0x2000_0200`)
 
 | Offset | Register | Description |
 |---|---|---|
-| `0x00` | `TIMER_CNT` | Current counter value (read-only) |
-| `0x04` | `TIMER_CMP` | Compare value; interrupt fires when CNT == CMP |
-| `0x08` | `TIMER_CTRL` | Bit 0: enable. Bit 1: interrupt enable. Bit 2: auto-reload |
-| `0x0C` | `TIMER_IF` | Interrupt flag (write 1 to clear) |
+| `0x00` | `TIMER_CTRL` | Bit 0: enable. Bit 1: auto-reload |
+| `0x04` | `TIMER_PRESCALE` | Prescaler |
+| `0x08` | `TIMER_CMP` | Compare value (resets to `0xFFFF_FFFF`) |
+| `0x0C` | `TIMER_CNT` | Counter value (writable) |
+| `0x10` | `TIMER_STAT` | Match flag, bit 0; it is the interrupt line (write 1 to clear) |
 
 ---
 
@@ -169,14 +174,21 @@ The bus fabric is a 2-master, 2-slave crossbar.
 | Address | Name | Description |
 |---|---|---|
 | `0x300` | `mstatus` | Machine status (MIE, MPIE, MPP) |
+| `0x301` | `misa` | ISA description |
 | `0x304` | `mie` | Machine interrupt enable |
 | `0x305` | `mtvec` | Trap vector base address |
+| `0x340` | `mscratch` | Scratch |
 | `0x341` | `mepc` | Exception program counter |
 | `0x342` | `mcause` | Trap cause |
+| `0x343` | `mtval` | Trap value |
 | `0x344` | `mip` | Machine interrupt pending (read-only) |
 | `0xB00` | `mcycle` | Cycle counter (lower 32 bits) |
 | `0xB02` | `minstret` | Retired instruction counter (lower 32 bits) |
-| `0x7C0` | (custom) | I-cache flush (write any value) |
+| `0xB80`, `0xB82` | `mcycleh`, `minstreth` | High halves of the counters |
+| `0xC00` to `0xC82` | `cycle`, `instret`, `cycleh`, `instreth` | User aliases of the counters |
+| `0x320` | `mcountinhibit` | Counter inhibit |
+| `0xF14` | `mhartid` | Hart ID (0) |
+| `0x015` | `seed` | Zkr entropy source |
 
 ---
 

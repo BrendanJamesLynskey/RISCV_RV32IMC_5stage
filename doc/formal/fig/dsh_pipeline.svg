@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" width="680" height="340" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker></defs>
+<rect width="680" height="340" fill="#ffffff"/>
+<rect x="10" y="10" width="120" height="28" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="70" y="29" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">IF</text>
+<rect x="10" y="46" width="120" height="120" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="70" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Next PC</text>
+<text x="70" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">BTB, BHT lookup</text>
+<text x="70" y="102" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">I-cache read,</text>
+<text x="70" y="120" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">a cycle ahead</text>
+<text x="70" y="138" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">RV32C aligner</text>
+<path d="M130,24 L144,24" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="144" y="10" width="120" height="28" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="204" y="29" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">ID</text>
+<rect x="144" y="46" width="120" height="120" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="204" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">RV32C expander</text>
+<text x="204" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Decoder</text>
+<text x="204" y="102" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Register file</text>
+<text x="204" y="120" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">(WB bypass)</text>
+<text x="204" y="138" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Hazard detection</text>
+<path d="M264,24 L278,24" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="278" y="10" width="120" height="28" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="338" y="29" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">EX</text>
+<rect x="278" y="46" width="120" height="120" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="338" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">ALU</text>
+<text x="338" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Branch resolve</text>
+<text x="338" y="102" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Divider, 32 steps</text>
+<text x="338" y="120" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">Zk, GF units</text>
+<text x="338" y="138" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">AGU, loop unit</text>
+<text x="338" y="156" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">mod-q stage 1</text>
+<path d="M398,24 L412,24" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="412" y="10" width="120" height="28" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="472" y="29" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">MEM</text>
+<rect x="412" y="46" width="120" height="120" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="472" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">D-cache access</text>
+<text x="472" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">MUL 33×33</text>
+<text x="472" y="102" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">MAC products,</text>
+<text x="472" y="120" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">40-bit acc</text>
+<text x="472" y="138" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">mod-q finish</text>
+<text x="472" y="156" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">CSR read</text>
+<path d="M532,24 L546,24" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="546" y="10" width="120" height="28" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="606" y="29" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">WB</text>
+<rect x="546" y="46" width="120" height="120" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="606" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Register write</text>
+<text x="606" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Retire port</text>
+<text x="606" y="102" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">minstret</text>
+<path d="M480,166 L480,190 L352,190 L352,168" fill="none" stroke="#0072B2" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="416" y="206" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">EX/MEM → EX</text>
+<path d="M620,166 L620,226 L328,226 L328,168" fill="none" stroke="#009E73" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="474" y="242" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">MEM/WB → EX (load, multiply, CSR results: 1 bubble)</text>
+<path d="M300,166 L300,272 L70,272 L70,168" fill="none" stroke="#D55E00" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="185" y="290" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">redirect: mispredict, trap, MRET, FENCE.I (3 bubbles)</text>
+<text x="10" y="322" font-size="13" text-anchor="start" font-weight="normal" fill="#141414">Orange: extension work in EX and MEM. acc.rd* straight after a MAC waits 2 cycles.</text>
+</svg>

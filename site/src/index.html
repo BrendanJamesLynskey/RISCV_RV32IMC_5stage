@@ -4,13 +4,14 @@ description: An RV32IMC RISC-V SoC built from an original design in Verilog, che
 og_title: BRV32P: an RV32IMC core, measured
 og_description: A RISC-V core checked against Spike and riscv-formal, 431,759 random programs run on the board, ML-KEM-512 and secure boot measured on an Artix-7.
 brand: <b>BRV32P</b>
-nav: <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a><a href="history.html">RISC history</a>
+nav: <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#documents" class="key">Documents</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Timing</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a><a href="history.html">RISC history</a>
 scripts: data.js app.js
 -->
 <main id="main">
 <section class="hero"><div class="wrap">
   <h1>BRV32P: an RV32IMC core, <span class="hl">measured</span></h1>
   <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. The name: <b>B</b> for Brendan, <b>RV32</b> for the 32-bit RISC-V base ISA, <b>P</b> for pipelined. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
+  <p><a class="dl" href="docs/BRV32P-DSH.pdf" download>Download the Datasheet (PDF)</a> <a href="#documents">All four documents</a>: requirements, design, verification plan, datasheet.</p>
   <h2 class="res-h">What is shown, and what proves it</h2>
   <ul class="results">
     <li><b>A core built from an original design, checked against an independent reference.</b> Every retired instruction of the {{fact:isa}} ISA tests is compared with Spike on every push, and {{fact:formal}} riscv-formal checks pass on the retire stream. <a href="#checked">Verification</a></li>
@@ -20,6 +21,7 @@ scripts: data.js app.js
     <li><b>A real-time spectrogram that needs the DSP extension.</b> On the board, the Xbrvdsp build keeps real time (74 to 75% of the hop, 305 frames a second, 0 frames dropped); plain RV32IMC needs 102% and drops frames. <a href="#extensions-live-spectrogram-plain-against-xbrvdsp">STFT demo</a></li>
     <li><b>An in-FPGA test harness: the same tests run in simulation and on the board.</b> The laptop sets the switches, resets, holds and snapshots the board through a small decoder on the UART pin; it reached a hung CPU, ran a 60-program soak with no false triggers, and costs about 1,460 LUTs with no block RAM or DSP. <a href="#harness">Test harness</a></li>
     <li><b>The same RTL as a chip, on two open process kits.</b> An open-source flow takes the core to a routed layout with no DRC violations in 130 nm (0.71 mm², 88.7 MHz) and 7 nm (0.011 mm², 781 MHz), 29 to 31% faster than the first build after the multiplier paths were pipelined; with switching activity from simulation, the ML-KEM extension cuts the energy of a polynomial product about 7× on both, from 99.4 to 14.4 µJ in 130 nm. Tool estimates. <a href="#asic">As a chip</a></li>
+    <li><b>Industry-standard benchmarks: 2.53 CoreMark/MHz and Embench IoT 0.59 per MHz</b> (RTL simulation, cycle-exact; CoreMark validated and in lockstep with Spike), with every lost cycle attributed to its cause. <a href="{{repo}}/blob/main/doc/industry_benchmarks.md">Benchmarks</a></li>
     <li><b>A specification with evidence for each requirement.</b> {{specsummary}}; the <a href="#traceability">traceability table</a> lists the check, the result, the evidence and, in its Board column, what ran on the real board. <a href="#spec">Specification</a></li>
   </ul>
   <p class="src">Every result is labelled <span class="badge">MEASURED ON THE BOARD</span> or is a simulation or tool result, so the evidence behind a number is never in doubt.</p>
@@ -36,7 +38,7 @@ scripts: data.js app.js
   <p><span class="badge">MEASURED ON THE BOARD</span> At 50 MHz on this board (30 Nov 2026): the bring-up benchmarks and ML-KEM-512 KeyGen, Encaps and Decaps take exactly the cycles the simulation of the same build predicts, and secure boot refuses an image with one bit flipped. Details in <a href="{{repo}}/blob/main/doc/board_bringup.md">doc/board_bringup.md</a> and <a href="{{repo}}/blob/main/doc/kem_demo.md">doc/kem_demo.md</a>; the logs are in <a href="{{repo}}/tree/main/doc/board_evidence">doc/board_evidence/</a>.</p>
   <p><span class="badge">MEASURED ON THE BOARD</span> On 1 Dec 2026: ML-KEM-512 Decaps takes the same number of core cycles for a valid and for a tampered ciphertext, for each of six keys (for example {{fact:ctboard1}} cycles for both with the first key). The Xbrvdsp build only, one changed ciphertext byte per run. Details in <a href="#security">Security</a>.</p>
   <p><span class="badge">MEASURED ON THE BOARD</span> Also on 30 Nov to 1 Dec 2026: {{fact:soakprog}} run on the board overnight and checked against Spike, which exposed one core bug (<a href="#bug-4">bug 4</a>, since fixed), and a live spectrogram on the VGA output (<a href="#extensions-live-spectrogram-plain-against-xbrvdsp">STFT demo</a>). Details in <a href="#checked-board-soak">the board soak</a>.</p>
-  <p><span class="badge">IN PROGRESS</span> Next: CoreMark on the board; a faster clock (the two-stage fetch is merged and left Fmax where it was; see <a href="#clock">Raising the clock</a>); a measured comparison with a vendor soft core.</p>
+  <p><span class="badge">IN PROGRESS</span> Next: CoreMark on the board (its 10-second run rule), then the improvements the benchmarks point to: a larger instruction cache for Embench, and call and return prediction for CoreMark; then the standard RISC-V features (bit manipulation, compact code, memory protection), each kept within the 50 MHz board clock.</p>
   <div id="hero-pipe" aria-label="Pipeline animation from a real trace"></div>
   <p class="src">The animation plays four real <code>+pipe=</code> traces from the RTL in Icarus Verilog (ISA tests <code>lw</code>, <code>bne</code> and a hardware-loop test, run on the merged RTL after the two-stage fetch (PR #37)). Each instruction is followed through fetch (IF1, where the block-RAM cache is addressed, and IF2, where its word is aligned), ID, EX, MEM and WB by <code>scripts/pipeview.py</code>, which checks the reconstruction against the RTL on every cycle.</p>
 </div></section>
@@ -48,6 +50,13 @@ scripts: data.js app.js
   <p class="legend"><span class="st met">Met</span> backed by a measurement or proof in the repository <span class="st part">Partly met</span> met in part, or only to a bound <span class="st not">Not met</span> the design does not meet it <span class="st pend">Pending</span> specified, not built or not run</p>
   {{specgroups}}
   <p class="src">The human work in this project is here and in the verification section: deciding what the core must do, how a result will be judged, and which checks can be trusted. The implementation was done by agents under that direction (<a href="#built">How this was built</a>).</p>
+</div></section>
+
+<section id="documents"><div class="wrap">
+  <h2>Documents</h2>
+  <p class="lead">Four controlled documents in the conventional form for an IP core, built from this repository's own specification and results so that they cannot disagree with them. Each states what has not been done as plainly as what has.</p>
+  {{docs}}
+  <p class="src">Sources are in <a href="{{repo}}/tree/main/doc/formal">doc/formal</a>; the build checks each PDF against the hash of its sources.</p>
 </div></section>
 
 <section id="pipeline"><div class="wrap">
@@ -166,12 +175,12 @@ scripts: data.js app.js
 </div></section>
 
 <section id="clock"><div class="wrap">
-  <h2>Raising the clock <span class="badge">IN PROGRESS</span></h2>
-  <p class="lead">Fmax from out-of-context place and route on the Artix-7 on the Nexys A7-100T, Vivado 2025.2. Each point is one change, with the critical path after it.</p>
-  <p class="src">A later measurement on the board's soak build at a 10 ns constraint (1 Dec 2026): worst slack -7.404 ns, about 57 MHz achievable. The plan to close the gap is in <a href="{{repo}}/blob/main/doc/fmax_study.md">doc/fmax_study.md</a>; its steps are the next work.</p>
+  <h2>Timing: the critical paths</h2>
+  <p class="lead">The board runs the core at a fixed 50 MHz, met by every board build, and performance is specified by benchmarks per MHz. The out-of-context Fmax below is a characteristic of each change: it shows where the critical paths are and how much timing margin the board clock has.</p>
+  <p class="src">A measurement on the board's soak build at a 10 ns constraint (1 Dec 2026): worst slack -7.404 ns, about 57 MHz achievable. The critical paths and the plan for margin are in <a href="{{repo}}/blob/main/doc/fmax_study.md">doc/fmax_study.md</a>.</p>
   <div id="fmax-fig"></div>
   <p class="src">Filled points: the README's table, <a href="{{repo}}/blob/main/README.md#fpga-results">README, FPGA results</a>. The two-stage fetch is <a href="{{repo}}/pull/37">PR #37</a>, merged. The hollow point is <a href="{{repo}}/pull/38">PR #38</a>, measured, closed and not merged: a tried-and-rejected change, kept in the README's table so the result is not lost.</p>
-  <details class="dr" id="clock-why-the-clock-is-where-it-is"><summary>Why the clock is where it is</summary>
+  <details class="dr" id="clock-why-the-clock-is-where-it-is"><summary>Where the critical paths are</summary>
     <p>The baseline is {{fact:fmax}} with {{fact:levels}} logic levels on the worst path and {{fact:route}} of its delay in routing. So the logic per stage is too deep; the placement is not the problem. The worst path now is the redirect and counter loop: a forwarding compare, branch resolve, the BTB target and the loop unit's redirect compare, into the clock enable of a 64-bit performance counter. Earlier builds (63.9 to 67.4 MHz) were limited in turn by fetching, aligning and predicting in one cycle, and by resolving a branch in EX on forwarded operands; the features merged since lengthened the redirect loop.</p>
     <p>The first step, merged as PR #37, is a two-stage fetch from a block-RAM I-cache. It took the worst path from 25 to 13 logic levels and saved 938 LUTs, but the clock did not move (64.3 against 63.9 MHz, inside the noise) and every mispredict now costs three bubbles, not two: the 22 kernels take 1.36% more cycles, so time per benchmark set is slightly worse. A change counts only if time per benchmark set improves, so this step is a base for the next ones, not a gain by itself.</p>
     <p>The second step, PR #38, was measured and not merged: registering the BTB/BHT lookup put the tag compare into the next-PC loop and Fmax fell to 62.3 MHz with identical cycles. The measurement locates the limit: the sequential next-PC loop itself (BRAM, RV32C alignment, pc+2 or pc+4, back to the BRAM address). The next change has to give fetch a word-sequential address, separate from instruction alignment, before any predictor change can help.</p>
@@ -186,7 +195,7 @@ scripts: data.js app.js
     <thead><tr><th scope="col">Estimate</th><th scope="col">sky130, typical corner, 1.8 V</th><th scope="col">ASAP7, fast corner</th></tr></thead>
     <tbody>
       <tr><th scope="row">Standard-cell area</th><td>0.711 mm² (76,295 cells, 8,373 flip-flops)</td><td>0.0111 mm² (89,880 cells)</td></tr>
-      <tr><th scope="row">Clock reached (goal)</th><td>88.7 MHz (100 MHz)</td><td>781 MHz (1 GHz)</td></tr>
+      <tr><th scope="row">Clock reached</th><td>88.7 MHz</td><td>781 MHz</td></tr>
       <tr><th scope="row">Energy per polynomial product, reference C</th><td>99.4 µJ</td><td>3.42 µJ</td></tr>
       <tr><th scope="row">Energy per product, mod-q kernels</th><td>14.4 µJ (6.9× less)</td><td>0.51 µJ (6.7× less)</td></tr>
       <tr><th scope="row">Flip-flops with simulated activity</th><td>8,235 of 8,373</td><td>8,235 of 8,373</td></tr>
@@ -460,8 +469,34 @@ scripts: data.js app.js
 
 <section id="next"><div class="wrap">
   <h2>Next steps, and where to learn the topic</h2>
-  <p>Next: a target for <a href="https://fpgaforce.vercel.app">FPGA Force</a> (the spec-to-bitstream agent), to try to raise this core's Fmax. Any result will be published with its measurements.</p>
-  <p>Also open: a Keccak instruction (estimated at about {{fact:keccak}} on that kernel), a measured comparison with a vendor soft core, and Linux in stages. Each is stated with its plan and gets a number when it is measured.</p>
+  <p>Next: CoreMark and Embench-IoT measured on the core and the board, then the standard RISC-V features that raise them, each kept within the 50 MHz board clock and verified as the existing extensions are. Each item is stated with its plan and gets a number when it is measured.</p>
+  <details class="dr" id="next-future-improvements"><summary>Potential future improvements</summary>
+    <p>In the order planned, each chosen by what it measures to gain:</p>
+    <ul>
+      <li><b>Calls and returns predicted.</b> Today a call or return costs three bubbles, because jumps do not train the branch target buffer; a return-address stack and jump training are the usual fix on small in-order cores.</li>
+      <li><b>Bit manipulation (Zba, Zbb, Zbs) and compact code (Zcb, Zicond).</b> Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zbkb, already built, shares part of the logic.</li>
+      <li><b>Two compliance fixes:</b> WFI legal in machine mode, and unimplemented CSRs trapping, as the privileged specification requires; then the official RISC-V architectural tests (RISCOF) as a pass table.</li>
+      <li><b>Keccak acceleration.</b> Keccak is about half of ML-KEM Decaps on this core; a Keccak instruction is estimated at about {{fact:keccak}} on that kernel.</li>
+      <li><b>Memory protection and user mode</b> (PMP/ePMP, <code>mseccfg</code>), a standard timer (<code>mtime</code>) and a standard interrupt controller.</li>
+      <li><b>A debugger and trace:</b> a RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace streamed over the board's Ethernet.</li>
+      <li><b>Security evidence to standard methods:</b> the leakage test scaled to 100,000 traces, the NIST SP 800-90B assessment of the entropy source on board samples, and a simulated fault-injection campaign on the secure-boot and Decaps compares.</li>
+      <li><b>Linux in stages</b>, already booting on the QEMU model of the core, and a measured comparison with a vendor soft core.</li>
+    </ul>
+  </details>
+  <details class="dr" id="next-real-product"><summary>What it would take to use this core in a real product</summary>
+    <p>BRV32P is verified more deeply than most hobby cores, but a core that a company could build a product on needs more than a correct pipeline. Compared with the RISC-V cores already used in products, the gaps are:</p>
+    <ul>
+      <li><b>Software ecosystem.</b> Upstream compiler support for the custom instructions (today they are written as <code>.insn</code> lines), a maintained board support package, and ports of the common embedded operating systems beyond the FreeRTOS port here.</li>
+      <li><b>Debug and trace.</b> A standard debug interface for GDB and commercial probes, and trace; both are planned.</li>
+      <li><b>Isolation.</b> User mode and memory protection, so untrusted code cannot reach keys or peripherals; today everything runs in machine mode.</li>
+      <li><b>Standard platform pieces.</b> The RISC-V timer and interrupt controllers that operating systems expect, and a debug-visible configuration.</li>
+      <li><b>Compliance evidence.</b> A published pass of the RISC-V architectural tests, alongside the riscv-formal proofs and the Spike lockstep already in place.</li>
+      <li><b>Verification closure to an industrial standard.</b> Code coverage closure with every exclusion reviewed, sign-off checklists, and runs on a commercial simulator as well as the open ones.</li>
+      <li><b>Physical design for a chip.</b> Timing signed off at every process corner, memories as SRAM macros, clock gating, scan chains for manufacturing test, and ECC or parity on the memories where the application needs it.</li>
+      <li><b>Security assurance.</b> A countermeasure list tested against faults and side channels on silicon, and certification (for example under Common Criteria or SESIP) by an accredited lab; the evidence here is self-assessed.</li>
+      <li><b>Maintenance.</b> Versioned releases, a reuse package (a FuseSoC core file), an issue tracker answered over years, and a licence and contribution policy (the project is moving to Apache-2.0).</li>
+    </ul>
+  </details>
   <details class="dr" id="next-learn-more"><summary>Learn more</summary>
     <p>Each topic here has public teaching material in the same account; this core is the worked example for it.</p>
     <ul class="learn">

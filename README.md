@@ -10,6 +10,7 @@ A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** 
 - **ML-KEM-512 on the board, with constant-time Decaps measured there:** KeyGen, Encaps and Decaps take the cycles the simulation predicts, and Decaps takes equal cycles for valid and tampered ciphertexts for six keys ([doc/kem_demo.md](doc/kem_demo.md), [doc/constant_time.md](doc/constant_time.md)).
 - **Secure boot on the board:** a genuine image boots, an image with one bit flipped is refused ([doc/secure_boot.md](doc/secure_boot.md)).
 - **A real-time spectrogram on the board:** with the Xbrvdsp DSP extension the core keeps real time with 0 frames dropped; plain RV32IMC does not ([doc/stft_demo.md](doc/stft_demo.md)).
+- **Industry-standard benchmarks in RTL simulation:** 2.53 CoreMark/MHz at `-O2` and an Embench IoT speed of 0.59 per MHz against its Cortex-M4 reference, with the lost cycles attributed: in CoreMark to jumps and calls the predictor does not learn, load-use and multiply-use; in Embench mostly to the 2 KB instruction cache ([doc/industry_benchmarks.md](doc/industry_benchmarks.md)).
 - **A specification with evidence for each requirement**, including a traceability table with a board column ([doc/specification.md](doc/specification.md)).
 
 Results are labelled as board measurements, simulation or tool results throughout, so the evidence behind each number is clear.
@@ -137,27 +138,38 @@ RISCV_RV32IMC_5stage/
 ├── tests/
 │   ├── isa/
 │   │   ├── run_isa.sh                # Build and run the ISA tests (+ Spike lockstep)
-│   │   ├── tb_isa.v                  # ISA testbench: tohost detection, commit log, pipeline trace, marker cycles
+│   │   ├── tb_isa.v                  # ISA testbench: tohost detection, commit log, pipeline trace, marker cycles, console sink (+console=)
 │   │   ├── lockstep.py               # Compare the commit log with Spike's (streamed)
 │   │   ├── elf2hex.py                # ELF image → $readmemh hex
 │   │   └── env/                      # Bare-metal test environment (riscv_test.h, link.ld)
 │   ├── directed/                     # Own tests: FENCE.I, misaligned traps, interrupts, uncached peripherals
 │   ├── power/                        # Power from simulated activity: ML-KEM polynomial-product workload, SAIF from xsim
-│   └── bench/                        # DSP, crypto, finite-field and ML-KEM benchmarks (C), data generator, ML-KEM model, cycle report
-│       ├── run_bench.sh              # The kernel benchmarks (dsp.elf): build, run, lockstep, report
-│       ├── cpi_breakdown.py          # CPI by cause from a pipeline trace (H&P App. C form); sums checked
-│       ├── cpi_micro.S, run_cpi_micro.sh  # Directed tests: load-use costs 1 bubble, a mispredict 3
-│       ├── bp_sweep.sh, bp_report.py # Branch predictor sweep (kinds, table sizes, history) and its tables
-│       ├── cache_sweep.sh, cache_model.py, cache_report.py  # Cache size sweeps in the RTL, the 3-C model (ways, line size), tables and plots
-│       ├── run_kem_cpi.sh            # The same for ML-KEM-512, through a named pipe
-│       ├── sim.sh                    # Build/run the testbench with Icarus or (SIM=verilator) Verilator
-│       ├── run_kem.sh                # The whole of ML-KEM-512 (kem_main.c), reference and Xbrvdsp builds, three Keccak variants
-│       ├── keccak.c                  # Keccak-f[1600], SHA3-256/512, SHAKE128/256 in C: 64-bit lanes, or bit-interleaved 32-bit lanes (with Zbkb)
-│       ├── mlkem_kem.c               # FIPS 203 K-PKE and ML-KEM on either polynomial back end
-│       ├── mlkem.py, gen_kem.py      # The ML-KEM model (ACVP- and CCTV-checked) and the KEM test case
-│       ├── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
-│       ├── run_ct.sh, ct_main.c      # Constant-time study: one Decaps per simulation, valid and tampered ciphertexts (LEAKY=1: the teaching-aid leaky compare)
-│       └── ct_cases.py, ct_report.py, ct_plot.py  # Which cases change the recovered message; cycles table (exit 1 if not equal); the histogram figure
+│   ├── bench/                        # DSP, crypto, finite-field and ML-KEM benchmarks (C), data generator, ML-KEM model, cycle report
+│   │   ├── run_bench.sh              # The kernel benchmarks (dsp.elf): build, run, lockstep, report
+│   │   ├── cpi_breakdown.py          # CPI by cause from a pipeline trace (H&P App. C form); sums checked
+│   │   ├── cpi_micro.S, run_cpi_micro.sh  # Directed tests: load-use costs 1 bubble, a mispredict 3
+│   │   ├── bp_sweep.sh, bp_report.py # Branch predictor sweep (kinds, table sizes, history) and its tables
+│   │   ├── cache_sweep.sh, cache_model.py, cache_report.py  # Cache size sweeps in the RTL, the 3-C model (ways, line size), tables and plots
+│   │   ├── run_kem_cpi.sh            # The same for ML-KEM-512, through a named pipe
+│   │   ├── sim.sh                    # Build/run the testbench with Icarus or (SIM=verilator) Verilator
+│   │   ├── run_kem.sh                # The whole of ML-KEM-512 (kem_main.c), reference and Xbrvdsp builds, three Keccak variants
+│   │   ├── keccak.c                  # Keccak-f[1600], SHA3-256/512, SHAKE128/256 in C: 64-bit lanes, or bit-interleaved 32-bit lanes (with Zbkb)
+│   │   ├── mlkem_kem.c               # FIPS 203 K-PKE and ML-KEM on either polynomial back end
+│   │   ├── mlkem.py, gen_kem.py      # The ML-KEM model (ACVP- and CCTV-checked) and the KEM test case
+│   │   ├── kem_report.py             # Cycles per operation and the share in Keccak, from the marker file
+│   │   ├── run_ct.sh, ct_main.c      # Constant-time study: one Decaps per simulation, valid and tampered ciphertexts (LEAKY=1: the teaching-aid leaky compare)
+│   │   └── ct_cases.py, ct_report.py, ct_plot.py  # Which cases change the recovered message; cycles table (exit 1 if not equal); the histogram figure
+│   ├── coremark/                     # EEMBC CoreMark port (see doc/industry_benchmarks.md); the CoreMark sources are fetched, pinned, into build/
+│   │   ├── run_coremark.sh           # Fetch, build (OPT=, ITERATIONS=), run, CoreMark/MHz; LOCKSTEP=1: Spike comparison; CPI=1: CPI breakdown
+│   │   ├── core_portme.c, core_portme.h, link.ld  # The port: mcycle timing, markers, console sink, exit through tohost, 32 KB layout
+│   │   ├── coremark_report.py        # CRC checks, CoreMark/MHz and the EEMBC report line
+│   │   └── insn_mix.py               # Calls, returns, jumps, branches, loads, multiplies in a timed window, from a Spike commit log
+│   └── embench/                      # Embench IoT 1.0 board and chip configurations (GPL Embench sources are fetched into build/, never copied here)
+│       ├── run_embench.sh            # Fetch, build with Embench's build_all.py, speed and size scores with its own scripts, CPI per benchmark
+│       ├── config/riscv32/           # chips/brv32p (-O2), chips/brv32p-size (-Os, dummy libraries), boards/brv32p (mcycle triggers, crt0, CPU_MHZ 1)
+│       ├── run_brv32p.py, run_one.sh # Embench target module: one benchmark on the testbench, time from mcycle
+│       ├── embench_report.py         # Per-benchmark table, geometric mean and SD (speed and size)
+│       └── link.ld                   # 64 KB layout, start-up first
 ├── rtos/                             # FreeRTOS on BRV32P: port (timer tick, DSP state in the context), demo, build and run scripts
 │   ├── port/                         # chip-specific header (DSP state), tick and interrupt handler
 │   ├── demo/                         # tasks, UART-RX queue, FIR on dmac.lp, software timer; start-up, linker script
@@ -193,6 +205,7 @@ RISCV_RV32IMC_5stage/
 │   ├── branch_prediction.md          # Five branch predictors measured on the benchmarks, with LUT/FF/timing cost
 │   ├── cache_sweeps.md               # Cache size, ways and line size, the 3 Cs, AMAT and CPI; where the knee is
 │   ├── cpi_breakdown.md              # Where the cycles go: CPI by cause for the benchmarks and ML-KEM-512
+│   ├── industry_benchmarks.md        # CoreMark and Embench IoT in RTL simulation: method and conditions, CoreMark/MHz, Embench speed and size, what limits them, sourced comparison
 │   ├── secure_boot.md                # Secure boot: a boot ROM measures the image with Zknh, a write-once fuse block compares, a gate stops the fetch; proofs; what it does not protect against
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
@@ -329,6 +342,8 @@ scripts/lint.sh                          # Verilator -Wall; waivers and reasons 
 
 ```bash
 tests/bench/run_bench.sh                 # build, run, check against Spike, report
+tests/coremark/run_coremark.sh           # EEMBC CoreMark (SIM=verilator; OPT=, ITERATIONS=, LOCKSTEP=1, CPI=1); see doc/industry_benchmarks.md
+tests/embench/run_embench.sh             # Embench IoT 1.0 speed and size scores (Verilator: take a heavy slot); see doc/industry_benchmarks.md
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
 tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
 tests/bench/run_kem.sh                   # (MASKED=1: the masked Decaps, host test over ACVP vectors with HOST=1; see doc/masked_mlkem.md)
@@ -340,6 +355,15 @@ tests/formal/run_sva.sh mq_finish       # SVA proof: the mod-q finish equals the
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md
 tests/power/run_saif_netlist.sh          # the same from the routed netlist (funcsim, xsim), matching 59% of nets; see doc/lattice_crypto.md, Step 5c
 ```
+
+**Industry-standard benchmarks** (simulation, Verilator, default RV32IMAC build with 2 KB caches; not yet run on the
+board; method, per-benchmark table and the causes of the lost cycles in [doc/industry_benchmarks.md](doc/industry_benchmarks.md)):
+
+| Benchmark | Result (simulation) | Conditions |
+|---|---|---|
+| EEMBC CoreMark 1.0 | 2.53 CoreMark/MHz (2.73 with `-O3 -funroll-loops`) | GCC 13.2.0 `-O2 -march=rv32imac_zicsr -mabi=ilp32`; CRCs validated, Spike lockstep matches |
+| Embench IoT 1.0, speed | 0.59 per MHz against the Cortex-M4 reference (geometric SD 1.69) | `-O2`, 19 of 19 benchmarks pass their checks |
+| Embench IoT 1.0, size | 1.20 relative to the reference (geometric SD 1.17) | `-Os`, dummy libraries |
 
 DSP kernels in plain C (`tests/bench/dsp.c`, `-O2`, RV32IMC), with inputs and expected results generated by
 `gen_data.py`: the baseline for the DSP instruction-set extension. Each kernel runs twice, with cold and then warm

@@ -7,6 +7,11 @@
 //   +tohost=<hex>      address of the test's tohost word
 //   +trace=<file>      optional: write the retire trace as a commit log
 //   +timeout=<cycles>  optional: default 200000
+//   +console=<hex>     optional: a character sink. The low byte of every
+//                      retired store to this address is printed on the
+//                      simulator's standard output (tests/coremark, the
+//                      Embench runner); a store to RAM, so Spike sees the
+//                      same program
 //   +pipe=<file>       optional: write a per-cycle pipeline trace (what each
 //                      stage holds and the hazard unit's decisions), read by
 //                      scripts/pipeview.py
@@ -72,6 +77,8 @@ module tb_isa;
 
   reg [8*512-1:0] hex_file, trace_file, pipe_file, marks_file, stats_file;   // paths up to 512 characters
   reg [31:0]   tohost;
+  reg [31:0]   console;
+  reg          console_en;
   integer      timeout, cycles, retired, trace_fd, hex_fd, pipe_fd, marks_fd, stats_fd;
   integer      tamper_off, tamper_bit;
   integer      st_br, st_mp_c, st_mp_j, st_mp_o;
@@ -95,6 +102,7 @@ module tb_isa;
       $finish;
     end
     if (!$value$plusargs("timeout=%d", timeout)) timeout = 200000;
+    console_en = $value$plusargs("console=%h", console);
     trace_fd = 0;
     if ($value$plusargs("trace=%s", trace_file)) trace_fd = $fopen(trace_file, "w");
     marks_fd = 0;
@@ -292,6 +300,8 @@ module tb_isa;
       if (stats_fd != 0 && `CORE.retire_insn[19:0] == 20'h02013)
         $fwrite(stats_fd, "%0d %0d %0d %0d %0d %0d %0d\n", `CORE.retire_insn[31:20], cycles, retired,
                 st_br, st_mp_c, st_mp_j, st_mp_o);
+      if (console_en && `CORE.retire_mem_we && `CORE.retire_mem_addr == console)
+        $write("%c", `CORE.retire_mem_wdata[7:0]);
       if (`CORE.retire_mem_we && `CORE.retire_mem_addr == tohost) begin
         if (`CORE.retire_mem_wdata == 32'd1)
           $display("RESULT PASS %0d cycles %0d retired", cycles, retired);

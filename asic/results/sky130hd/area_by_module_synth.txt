@@ -1,0 +1,1225 @@
+
+25. Printing statistics.
+
+=== zkr_noise_model ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+       17        - wires
+       62        - wire bits
+        6        - public wires
+       44        - public wire bits
+        4        - ports
+        4        - port bits
+       28  366.602 cells
+        1    5.005   sky130_fd_sc_hd__a21oi_1
+        1    6.256   sky130_fd_sc_hd__a31oi_1
+        1    6.256   sky130_fd_sc_hd__and3_1
+        1    3.754   sky130_fd_sc_hd__clkinv_1
+       10   250.24   sky130_fd_sc_hd__dfrtp_1
+        1    6.256   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        2   12.512   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        2    7.507   sky130_fd_sc_hd__nand2_1
+        1    6.256   sky130_fd_sc_hd__nand4_1
+        1    5.005   sky130_fd_sc_hd__nor3_1
+        1    6.256   sky130_fd_sc_hd__nor4_1
+        1    7.507   sky130_fd_sc_hd__or4_1
+        2   17.517   sky130_fd_sc_hd__xnor2_1
+        3   26.275   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\zkr_noise_model': 366.601600
+     of which used for sequential elements: 250.240000 (68.26%)
+
+=== zkr_health ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      124        - wires
+      151        - wire bits
+       12        - public wires
+       39        - public wire bits
+        6        - ports
+        6        - port bits
+      146 1.51E+03 cells
+        1    8.758   sky130_fd_sc_hd__a2111oi_0
+        2   15.014   sky130_fd_sc_hd__a21o_1
+       13   65.062   sky130_fd_sc_hd__a21oi_1
+        4   35.034   sky130_fd_sc_hd__a22o_1
+        3   22.522   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a31o_1
+        4   25.024   sky130_fd_sc_hd__a31oi_1
+        1    8.758   sky130_fd_sc_hd__a41oi_1
+        1    6.256   sky130_fd_sc_hd__and2_0
+        5    31.28   sky130_fd_sc_hd__and3_1
+        1    3.754   sky130_fd_sc_hd__clkinv_1
+       34  850.816   sky130_fd_sc_hd__dfrtp_1
+        1    6.256   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        2   12.512   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        2   22.522   sky130_fd_sc_hd__mux2_1
+       16   60.058   sky130_fd_sc_hd__nand2_1
+        2   12.512   sky130_fd_sc_hd__nand2b_1
+        7   35.034   sky130_fd_sc_hd__nand3_1
+        1    6.256   sky130_fd_sc_hd__nand4_1
+       16   60.058   sky130_fd_sc_hd__nor2_1
+        2    10.01   sky130_fd_sc_hd__nor3_1
+        2   12.512   sky130_fd_sc_hd__nor4_1
+        8   40.038   sky130_fd_sc_hd__o21ai_0
+        2   15.014   sky130_fd_sc_hd__o31ai_1
+        1    8.758   sky130_fd_sc_hd__o41ai_1
+        9   78.826   sky130_fd_sc_hd__xnor2_1
+        5   43.792   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\zkr_health': 1505.193600
+     of which used for sequential elements: 850.816000 (56.53%)
+
+=== zkr_entropy ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      119        - wires
+      206        - wire bits
+       18        - public wires
+       86        - public wire bits
+        6        - ports
+       37        - port bits
+      184 1.92E+03 cells
+        1    7.507   sky130_fd_sc_hd__a211oi_1
+        1    7.507   sky130_fd_sc_hd__a21o_1
+       17   85.082   sky130_fd_sc_hd__a21oi_1
+        1    7.507   sky130_fd_sc_hd__a22oi_1
+        3   18.768   sky130_fd_sc_hd__a31oi_1
+        1    8.758   sky130_fd_sc_hd__a32oi_1
+        1    6.256   sky130_fd_sc_hd__and2_0
+        4   25.024   sky130_fd_sc_hd__and3_1
+        2   17.517   sky130_fd_sc_hd__and4_1
+        2    7.507   sky130_fd_sc_hd__clkinv_1
+       45  1126.08   sky130_fd_sc_hd__dfrtp_1
+        2   12.512   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        3   18.768   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       21   78.826   sky130_fd_sc_hd__nand2_1
+        1    6.256   sky130_fd_sc_hd__nand2b_1
+        5   25.024   sky130_fd_sc_hd__nand3_1
+        3   18.768   sky130_fd_sc_hd__nand4_1
+       25    93.84   sky130_fd_sc_hd__nor2_1
+       16  120.115   sky130_fd_sc_hd__nor3b_1
+        1    6.256   sky130_fd_sc_hd__nor4_1
+        1    8.758   sky130_fd_sc_hd__nor4b_1
+        2   20.019   sky130_fd_sc_hd__nor4bb_1
+        8   40.038   sky130_fd_sc_hd__o21ai_0
+        1    6.256   sky130_fd_sc_hd__o22ai_1
+        1    6.256   sky130_fd_sc_hd__or3_1
+        8   70.067   sky130_fd_sc_hd__xnor2_1
+        8   70.067   sky130_fd_sc_hd__xor2_1
+        2        - submodules
+        1        -   zkr_health
+        1        -   zkr_noise_model
+
+   Chip area for module '\zkr_entropy': 1919.340800
+     of which used for sequential elements: 1126.080000 (58.67%)
+
+=== zk_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     5102        - wires
+     5992        - wire bits
+       39        - public wires
+      929        - public wire bits
+        4        - ports
+      128        - port bits
+     5095 3.16E+04 cells
+        6    52.55   sky130_fd_sc_hd__a2111oi_0
+        6    52.55   sky130_fd_sc_hd__a211o_1
+       40  300.288   sky130_fd_sc_hd__a211oi_1
+       16  120.115   sky130_fd_sc_hd__a21boi_0
+        6   45.043   sky130_fd_sc_hd__a21o_1
+      477  2387.29   sky130_fd_sc_hd__a21oi_1
+       14  140.134   sky130_fd_sc_hd__a221o_1
+       79  691.914   sky130_fd_sc_hd__a221oi_1
+        9   90.086   sky130_fd_sc_hd__a222oi_1
+        3   26.275   sky130_fd_sc_hd__a22o_1
+       38  285.274   sky130_fd_sc_hd__a22oi_1
+        3   26.275   sky130_fd_sc_hd__a2bb2oi_1
+        1    10.01   sky130_fd_sc_hd__a311o_1
+       21  183.926   sky130_fd_sc_hd__a311oi_1
+        4   35.034   sky130_fd_sc_hd__a31o_1
+      125      782   sky130_fd_sc_hd__a31oi_1
+        1    10.01   sky130_fd_sc_hd__a32o_1
+        9   78.826   sky130_fd_sc_hd__a32oi_1
+        1    8.758   sky130_fd_sc_hd__a41oi_1
+       26  162.656   sky130_fd_sc_hd__and2_0
+       10    62.56   sky130_fd_sc_hd__and3_1
+        1    8.758   sky130_fd_sc_hd__and3b_1
+        2   17.517   sky130_fd_sc_hd__and4_1
+       18   67.565   sky130_fd_sc_hd__clkinv_1
+       11   68.816   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        9   56.304   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        1   11.261   sky130_fd_sc_hd__mux2_1
+       55  550.528   sky130_fd_sc_hd__mux2i_1
+       38  855.821   sky130_fd_sc_hd__mux4_2
+     1429 5.36E+03   sky130_fd_sc_hd__nand2_1
+       20   125.12   sky130_fd_sc_hd__nand2b_1
+      110  550.528   sky130_fd_sc_hd__nand3_1
+        2   15.014   sky130_fd_sc_hd__nand3b_1
+        6   37.536   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+      327 1.23E+03   sky130_fd_sc_hd__nor2_1
+        3   18.768   sky130_fd_sc_hd__nor2b_1
+       41  205.197   sky130_fd_sc_hd__nor3_1
+        6   45.043   sky130_fd_sc_hd__nor3b_1
+        9   56.304   sky130_fd_sc_hd__nor4_1
+        5   43.792   sky130_fd_sc_hd__o2111ai_1
+       64  480.461   sky130_fd_sc_hd__o211ai_1
+        1    7.507   sky130_fd_sc_hd__o21a_1
+      361 1.81E+03   sky130_fd_sc_hd__o21ai_0
+        8   60.058   sky130_fd_sc_hd__o21bai_1
+        1   11.261   sky130_fd_sc_hd__o221a_1
+       52  455.437   sky130_fd_sc_hd__o221ai_1
+       10   87.584   sky130_fd_sc_hd__o22a_1
+       85   531.76   sky130_fd_sc_hd__o22ai_1
+        4   40.038   sky130_fd_sc_hd__o311a_1
+       43  376.611   sky130_fd_sc_hd__o311ai_0
+       16  120.115   sky130_fd_sc_hd__o31ai_1
+        1    10.01   sky130_fd_sc_hd__o32a_1
+        3   26.275   sky130_fd_sc_hd__o32ai_1
+        2   17.517   sky130_fd_sc_hd__o41ai_1
+        7   43.792   sky130_fd_sc_hd__or3_1
+        2   17.517   sky130_fd_sc_hd__or3b_1
+        2   15.014   sky130_fd_sc_hd__or4_1
+      990 8.67E+03   sky130_fd_sc_hd__xnor2_1
+      454 3.98E+03   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\zk_unit': 31640.345600
+     of which used for sequential elements: 0.000000 (0.00%)
+
+=== regfile ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     2503        - wires
+     3569        - wire bits
+       40        - public wires
+     1106        - public wire bits
+        9        - ports
+      114        - port bits
+     3519 4.66E+04 cells
+       10   87.584   sky130_fd_sc_hd__a2111oi_0
+        5   43.792   sky130_fd_sc_hd__a211o_1
+       32   240.23   sky130_fd_sc_hd__a211oi_1
+       13   97.594   sky130_fd_sc_hd__a21boi_0
+       51  255.245   sky130_fd_sc_hd__a21oi_1
+       21  210.202   sky130_fd_sc_hd__a221o_1
+      109  954.666   sky130_fd_sc_hd__a221oi_1
+      321 3.21E+03   sky130_fd_sc_hd__a222oi_1
+       58  507.987   sky130_fd_sc_hd__a22o_1
+      224 1.68E+03   sky130_fd_sc_hd__a22oi_1
+        3   18.768   sky130_fd_sc_hd__a31oi_1
+        1    6.256   sky130_fd_sc_hd__and2_0
+       16  100.096   sky130_fd_sc_hd__and3_1
+        5   43.792   sky130_fd_sc_hd__and4_1
+        8   30.029   sky130_fd_sc_hd__clkinv_1
+      992 2.48E+04   sky130_fd_sc_hd__dfrtp_1
+        1    6.256   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        4   25.024   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      992 1.12E+04   sky130_fd_sc_hd__mux2_1
+      224  840.806   sky130_fd_sc_hd__nand2_1
+        4   25.024   sky130_fd_sc_hd__nand2b_1
+       62  310.298   sky130_fd_sc_hd__nand3_1
+        1    7.507   sky130_fd_sc_hd__nand3b_1
+      140   875.84   sky130_fd_sc_hd__nand4_1
+       76  285.274   sky130_fd_sc_hd__nor2_1
+       53  265.254   sky130_fd_sc_hd__nor3_1
+       16  100.096   sky130_fd_sc_hd__nor4_1
+        2   17.517   sky130_fd_sc_hd__o2111ai_1
+        1    10.01   sky130_fd_sc_hd__o211a_1
+       68  340.326   sky130_fd_sc_hd__o21ai_0
+        1    8.758   sky130_fd_sc_hd__o22a_1
+        2   12.512   sky130_fd_sc_hd__o22ai_1
+        1    7.507   sky130_fd_sc_hd__or4_1
+        2   17.517   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\regfile': 46640.982400
+     of which used for sequential elements: 24823.808000 (53.22%)
+
+=== perf_events ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      122        - wires
+      185        - wire bits
+       31        - public wires
+       91        - public wire bits
+       24        - ports
+       69        - port bits
+      130  1147.35 cells
+        1    8.758   sky130_fd_sc_hd__a211o_1
+        2   15.014   sky130_fd_sc_hd__a211oi_1
+        1    7.507   sky130_fd_sc_hd__a21o_1
+       10   50.048   sky130_fd_sc_hd__a21oi_1
+        1    8.758   sky130_fd_sc_hd__a221oi_1
+        5   37.536   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a2bb2oi_1
+        1    6.256   sky130_fd_sc_hd__a31oi_1
+        3   18.768   sky130_fd_sc_hd__and3_1
+        4   15.014   sky130_fd_sc_hd__clkinv_1
+       19  475.456   sky130_fd_sc_hd__dfrtp_1
+        3   78.826   sky130_fd_sc_hd__dfstp_1
+        7   43.792   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        1    10.01   sky130_fd_sc_hd__mux2i_1
+       14    52.55   sky130_fd_sc_hd__nand2_1
+       10    62.56   sky130_fd_sc_hd__nand2b_1
+        3   15.014   sky130_fd_sc_hd__nand3_1
+       14    52.55   sky130_fd_sc_hd__nor2_1
+        1    6.256   sky130_fd_sc_hd__nor2b_1
+        5   25.024   sky130_fd_sc_hd__nor3_1
+        2   12.512   sky130_fd_sc_hd__nor4_1
+        1    8.758   sky130_fd_sc_hd__nor4b_1
+        2   15.014   sky130_fd_sc_hd__o21a_1
+       13   65.062   sky130_fd_sc_hd__o21ai_0
+        1    7.507   sky130_fd_sc_hd__o21bai_1
+        1    8.758   sky130_fd_sc_hd__o22a_1
+        2   17.517   sky130_fd_sc_hd__o31a_1
+        1    6.256   sky130_fd_sc_hd__or3_1
+        1    7.507   sky130_fd_sc_hd__or4_1
+
+   Chip area for module '\perf_events': 1147.350400
+     of which used for sequential elements: 554.281600 (48.31%)
+
+=== muldiv ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      994        - wires
+     1313        - wire bits
+       23        - public wires
+      342        - public wire bits
+       11        - ports
+      106        - port bits
+     1143 9.12E+03 cells
+       13   97.594   sky130_fd_sc_hd__a211oi_1
+        2   15.014   sky130_fd_sc_hd__a21boi_0
+        5   37.536   sky130_fd_sc_hd__a21o_1
+      122  610.586   sky130_fd_sc_hd__a21oi_1
+       14  122.618   sky130_fd_sc_hd__a221oi_1
+       12   90.086   sky130_fd_sc_hd__a22oi_1
+       15    93.84   sky130_fd_sc_hd__a31oi_1
+       11   96.342   sky130_fd_sc_hd__a32oi_1
+        7   43.792   sky130_fd_sc_hd__and2_0
+        8   50.048   sky130_fd_sc_hd__and3_1
+        1    8.758   sky130_fd_sc_hd__and4_1
+       22   82.579   sky130_fd_sc_hd__clkinv_1
+      138 3.45E+03   sky130_fd_sc_hd__dfrtp_1
+        8   50.048   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       21  131.376   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        9   90.086   sky130_fd_sc_hd__maj3_1
+        1    10.01   sky130_fd_sc_hd__mux2i_1
+      141  529.258   sky130_fd_sc_hd__nand2_1
+       46  287.776   sky130_fd_sc_hd__nand2b_1
+       29  145.139   sky130_fd_sc_hd__nand3_1
+        1    7.507   sky130_fd_sc_hd__nand3b_1
+        1    6.256   sky130_fd_sc_hd__nand4_1
+      154  578.054   sky130_fd_sc_hd__nor2_1
+       33  165.158   sky130_fd_sc_hd__nor3_1
+       11   68.816   sky130_fd_sc_hd__nor4_1
+        9   67.565   sky130_fd_sc_hd__o211ai_1
+        1    7.507   sky130_fd_sc_hd__o21a_1
+      116  580.557   sky130_fd_sc_hd__o21ai_0
+        9  101.347   sky130_fd_sc_hd__o221a_1
+        2   17.517   sky130_fd_sc_hd__o22a_1
+       14   87.584   sky130_fd_sc_hd__o22ai_1
+        1    8.758   sky130_fd_sc_hd__o31a_1
+       17  127.622   sky130_fd_sc_hd__o31ai_1
+        3   30.029   sky130_fd_sc_hd__o32a_1
+        2   17.517   sky130_fd_sc_hd__o32ai_1
+       18  112.608   sky130_fd_sc_hd__or3_1
+       14  105.101   sky130_fd_sc_hd__or4_1
+        1    10.01   sky130_fd_sc_hd__or4b_1
+       57  499.229   sky130_fd_sc_hd__xnor2_1
+       54  472.954   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\muldiv': 9117.494400
+     of which used for sequential elements: 3453.312000 (37.88%)
+
+=== mq_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+    10078        - wires
+    11097        - wire bits
+       65        - public wires
+     1084        - public wire bits
+       14        - ports
+      181        - port bits
+    10207    7E+04 cells
+       10   87.584   sky130_fd_sc_hd__a2111oi_0
+        2   17.517   sky130_fd_sc_hd__a211o_1
+       16  120.115   sky130_fd_sc_hd__a211oi_1
+        2   20.019   sky130_fd_sc_hd__a21bo_1
+        8   60.058   sky130_fd_sc_hd__a21boi_0
+       68   510.49   sky130_fd_sc_hd__a21o_1
+      563 2.82E+03   sky130_fd_sc_hd__a21oi_1
+        2   20.019   sky130_fd_sc_hd__a221o_1
+       14  122.618   sky130_fd_sc_hd__a221oi_1
+      164 1.44E+03   sky130_fd_sc_hd__a22o_1
+       72  540.518   sky130_fd_sc_hd__a22oi_1
+        2   20.019   sky130_fd_sc_hd__a2bb2o_1
+        4   35.034   sky130_fd_sc_hd__a2bb2oi_1
+        1    10.01   sky130_fd_sc_hd__a311o_1
+        3   26.275   sky130_fd_sc_hd__a311oi_1
+       29  253.994   sky130_fd_sc_hd__a31o_1
+       71  444.176   sky130_fd_sc_hd__a31oi_1
+       12  120.115   sky130_fd_sc_hd__a32o_1
+        8   70.067   sky130_fd_sc_hd__a32oi_1
+        3   30.029   sky130_fd_sc_hd__a41o_1
+        5   43.792   sky130_fd_sc_hd__a41oi_1
+       94  588.064   sky130_fd_sc_hd__and2_0
+      116  725.696   sky130_fd_sc_hd__and3_1
+        1    10.01   sky130_fd_sc_hd__and4b_1
+      251  942.154   sky130_fd_sc_hd__clkinv_1
+      147 3.68E+03   sky130_fd_sc_hd__dfrtp_1
+       14  367.853   sky130_fd_sc_hd__dfstp_1
+       84  525.504   sky130_fd_sc_hd__lpflow_inputiso1p_1
+      257 1.61E+03   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      742 7.43E+03   sky130_fd_sc_hd__maj3_1
+       60  675.648   sky130_fd_sc_hd__mux2_1
+       43  430.413   sky130_fd_sc_hd__mux2i_1
+     1828 6.86E+03   sky130_fd_sc_hd__nand2_1
+      142  888.352   sky130_fd_sc_hd__nand2b_1
+      164  820.787   sky130_fd_sc_hd__nand3_1
+        1    7.507   sky130_fd_sc_hd__nand3b_1
+      138  863.328   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+      905  3.4E+03   sky130_fd_sc_hd__nor2_1
+       60   375.36   sky130_fd_sc_hd__nor2b_1
+      156  780.749   sky130_fd_sc_hd__nor3_1
+        5    31.28   sky130_fd_sc_hd__nor4_1
+        1   11.261   sky130_fd_sc_hd__o2111a_1
+        4   35.034   sky130_fd_sc_hd__o2111ai_1
+        6   60.058   sky130_fd_sc_hd__o211a_1
+       15  112.608   sky130_fd_sc_hd__o211ai_1
+       70  525.504   sky130_fd_sc_hd__o21a_1
+      582 2.91E+03   sky130_fd_sc_hd__o21ai_0
+       11  110.106   sky130_fd_sc_hd__o21ba_1
+       13   97.594   sky130_fd_sc_hd__o21bai_1
+        2   17.517   sky130_fd_sc_hd__o221ai_1
+       70  613.088   sky130_fd_sc_hd__o22a_1
+       49  306.544   sky130_fd_sc_hd__o22ai_1
+       13  113.859   sky130_fd_sc_hd__o2bb2ai_1
+        1    8.758   sky130_fd_sc_hd__o311ai_0
+        1    8.758   sky130_fd_sc_hd__o31a_1
+       45  337.824   sky130_fd_sc_hd__o31ai_1
+        2   20.019   sky130_fd_sc_hd__o32a_1
+        5   43.792   sky130_fd_sc_hd__o32ai_1
+        1    8.758   sky130_fd_sc_hd__o41ai_1
+       63  394.128   sky130_fd_sc_hd__or3_1
+     1990 1.74E+04   sky130_fd_sc_hd__xnor2_1
+       11  247.738   sky130_fd_sc_hd__xnor3_1
+      971  8.5E+03   sky130_fd_sc_hd__xor2_1
+       13  309.046   sky130_fd_sc_hd__xor3_1
+
+   Chip area for module '\mq_unit': 70048.432000
+     of which used for sequential elements: 4046.380800 (5.78%)
+
+=== loop_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      378        - wires
+      603        - wire bits
+       15        - public wires
+      240        - public wire bits
+       11        - ports
+      166        - port bits
+      461 3.94E+03 cells
+        3   22.522   sky130_fd_sc_hd__a21o_1
+       34  170.163   sky130_fd_sc_hd__a21oi_1
+       12  105.101   sky130_fd_sc_hd__a221oi_1
+        1    8.758   sky130_fd_sc_hd__a22o_1
+       16  120.115   sky130_fd_sc_hd__a22oi_1
+        2   17.517   sky130_fd_sc_hd__a31o_1
+        3   18.768   sky130_fd_sc_hd__a31oi_1
+        1    10.01   sky130_fd_sc_hd__a32o_1
+        2   12.512   sky130_fd_sc_hd__and2_0
+        2   12.512   sky130_fd_sc_hd__and3_1
+        2   17.517   sky130_fd_sc_hd__and4_1
+        1    10.01   sky130_fd_sc_hd__and4b_1
+        2    7.507   sky130_fd_sc_hd__clkinv_1
+       64  1.6E+03   sky130_fd_sc_hd__dfrtp_1
+        4   25.024   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        6   37.536   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       31  349.085   sky130_fd_sc_hd__mux2_1
+        1    10.01   sky130_fd_sc_hd__mux2i_1
+       66  247.738   sky130_fd_sc_hd__nand2_1
+        5    31.28   sky130_fd_sc_hd__nand2b_1
+       10   50.048   sky130_fd_sc_hd__nand3_1
+        5    31.28   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+       58  217.709   sky130_fd_sc_hd__nor2_1
+        1    6.256   sky130_fd_sc_hd__nor2b_1
+       12   60.058   sky130_fd_sc_hd__nor3_1
+        1    7.507   sky130_fd_sc_hd__nor3b_1
+       11   68.816   sky130_fd_sc_hd__nor4_1
+        2   17.517   sky130_fd_sc_hd__nor4b_1
+        5   37.536   sky130_fd_sc_hd__o211ai_1
+        1    7.507   sky130_fd_sc_hd__o21a_1
+       64  320.307   sky130_fd_sc_hd__o21ai_0
+        1    8.758   sky130_fd_sc_hd__o31a_1
+        3   22.522   sky130_fd_sc_hd__o31ai_1
+        3   18.768   sky130_fd_sc_hd__or3_1
+        1    7.507   sky130_fd_sc_hd__or4_1
+       15  131.376   sky130_fd_sc_hd__xnor2_1
+        9   78.826   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\loop_unit': 3936.275200
+     of which used for sequential elements: 1601.536000 (40.69%)
+
+=== hazard_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+       79        - wires
+      111        - wire bits
+       30        - public wires
+       62        - public wire bits
+       30        - ports
+       62        - port bits
+       59  421.654 cells
+        2   17.517   sky130_fd_sc_hd__a221oi_1
+        3   18.768   sky130_fd_sc_hd__and3_1
+        3   11.261   sky130_fd_sc_hd__clkinv_1
+        1    3.754   sky130_fd_sc_hd__nand2_1
+        1    6.256   sky130_fd_sc_hd__nand2b_1
+        5   25.024   sky130_fd_sc_hd__nand3_1
+        1    6.256   sky130_fd_sc_hd__nor2b_1
+        6   30.029   sky130_fd_sc_hd__nor3_1
+        2   12.512   sky130_fd_sc_hd__nor4_1
+        2    10.01   sky130_fd_sc_hd__o21ai_0
+        1    7.507   sky130_fd_sc_hd__o21bai_1
+        1    8.758   sky130_fd_sc_hd__o221ai_1
+        2   12.512   sky130_fd_sc_hd__o22ai_1
+        1    8.758   sky130_fd_sc_hd__or3b_1
+        2   15.014   sky130_fd_sc_hd__or4_1
+       12  105.101   sky130_fd_sc_hd__xnor2_1
+       14  122.618   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\hazard_unit': 421.654400
+     of which used for sequential elements: 0.000000 (0.00%)
+
+=== gf_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     1041        - wires
+     1749        - wire bits
+       42        - public wires
+      750        - public wire bits
+        7        - ports
+      106        - port bits
+     1039 6.55E+03 cells
+        4   30.029   sky130_fd_sc_hd__a211oi_1
+       20  100.096   sky130_fd_sc_hd__a21oi_1
+       13  113.859   sky130_fd_sc_hd__a311oi_1
+        5    31.28   sky130_fd_sc_hd__and2_0
+        2   12.512   sky130_fd_sc_hd__and3_1
+        1    10.01   sky130_fd_sc_hd__and4b_1
+        4  100.096   sky130_fd_sc_hd__dfrtp_1
+        4  105.101   sky130_fd_sc_hd__dfstp_1
+        4   25.024   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       10  112.608   sky130_fd_sc_hd__mux2_1
+        2   20.019   sky130_fd_sc_hd__mux2i_1
+      413 1.55E+03   sky130_fd_sc_hd__nand2_1
+       10    62.56   sky130_fd_sc_hd__nand2b_1
+       11   55.053   sky130_fd_sc_hd__nand3_1
+        1    6.256   sky130_fd_sc_hd__nand4_1
+       81  304.042   sky130_fd_sc_hd__nor2_1
+        2   12.512   sky130_fd_sc_hd__nor2b_1
+        6   30.029   sky130_fd_sc_hd__nor3_1
+        3   22.522   sky130_fd_sc_hd__o21a_1
+        9   45.043   sky130_fd_sc_hd__o21ai_0
+        1    7.507   sky130_fd_sc_hd__o21bai_1
+      332 2.91E+03   sky130_fd_sc_hd__xnor2_1
+      101  884.598   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\gf_unit': 6548.780800
+     of which used for sequential elements: 205.196800 (3.13%)
+
+=== dsp_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     4843        - wires
+     5097        - wire bits
+       13        - public wires
+      267        - public wire bits
+        9        - ports
+      114        - port bits
+     4902 3.23E+04 cells
+        4   35.034   sky130_fd_sc_hd__a2111oi_0
+        2   17.517   sky130_fd_sc_hd__a211o_1
+        5   37.536   sky130_fd_sc_hd__a211oi_1
+       19  142.637   sky130_fd_sc_hd__a21boi_0
+       53  397.882   sky130_fd_sc_hd__a21o_1
+      325  1626.56   sky130_fd_sc_hd__a21oi_1
+        5   50.048   sky130_fd_sc_hd__a221o_1
+       26  227.718   sky130_fd_sc_hd__a221oi_1
+       34  297.786   sky130_fd_sc_hd__a22o_1
+       69  517.997   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a2bb2oi_1
+        2   20.019   sky130_fd_sc_hd__a311o_1
+        4   35.034   sky130_fd_sc_hd__a31o_1
+       45   281.52   sky130_fd_sc_hd__a31oi_1
+        1    10.01   sky130_fd_sc_hd__a32o_1
+       10   87.584   sky130_fd_sc_hd__a32oi_1
+        2   20.019   sky130_fd_sc_hd__a41o_1
+        1    8.758   sky130_fd_sc_hd__a41oi_1
+       59  369.104   sky130_fd_sc_hd__and2_0
+       56  350.336   sky130_fd_sc_hd__and3_1
+        1    8.758   sky130_fd_sc_hd__and3b_1
+        2   17.517   sky130_fd_sc_hd__and4_1
+      137  514.243   sky130_fd_sc_hd__clkinv_1
+       40  1000.96   sky130_fd_sc_hd__dfrtp_1
+       37  231.472   sky130_fd_sc_hd__lpflow_inputiso1p_1
+      163 1.02E+03   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      280  2.8E+03   sky130_fd_sc_hd__maj3_1
+       12   135.13   sky130_fd_sc_hd__mux2_1
+       76   760.73   sky130_fd_sc_hd__mux2i_1
+        1   22.522   sky130_fd_sc_hd__mux4_2
+      757 2.84E+03   sky130_fd_sc_hd__nand2_1
+       60   375.36   sky130_fd_sc_hd__nand2b_1
+      105  525.504   sky130_fd_sc_hd__nand3_1
+        3   22.522   sky130_fd_sc_hd__nand3b_1
+       43  269.008   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+      454  1.7E+03   sky130_fd_sc_hd__nor2_1
+       37  231.472   sky130_fd_sc_hd__nor2b_1
+      112  560.538   sky130_fd_sc_hd__nor3_1
+        5   37.536   sky130_fd_sc_hd__nor3b_1
+        8   50.048   sky130_fd_sc_hd__nor4_1
+        1    10.01   sky130_fd_sc_hd__nor4bb_1
+        1    10.01   sky130_fd_sc_hd__o211a_1
+       14  105.101   sky130_fd_sc_hd__o211ai_1
+       35  262.752   sky130_fd_sc_hd__o21a_1
+      416 2.08E+03   sky130_fd_sc_hd__o21ai_0
+        9   67.565   sky130_fd_sc_hd__o21bai_1
+        3   26.275   sky130_fd_sc_hd__o221ai_1
+       30  262.752   sky130_fd_sc_hd__o22a_1
+       11   68.816   sky130_fd_sc_hd__o22ai_1
+        1    8.758   sky130_fd_sc_hd__o2bb2ai_1
+        3   26.275   sky130_fd_sc_hd__o311ai_0
+        1    8.758   sky130_fd_sc_hd__o31a_1
+        8   60.058   sky130_fd_sc_hd__o31ai_1
+        3   30.029   sky130_fd_sc_hd__o32a_1
+        5   43.792   sky130_fd_sc_hd__o32ai_1
+       22  137.632   sky130_fd_sc_hd__or3_1
+        1    8.758   sky130_fd_sc_hd__or3b_1
+        2   15.014   sky130_fd_sc_hd__or4_1
+      881  7716.15   sky130_fd_sc_hd__xnor2_1
+       11  247.738   sky130_fd_sc_hd__xnor3_1
+      385 3.37E+03   sky130_fd_sc_hd__xor2_1
+        2   47.546   sky130_fd_sc_hd__xor3_1
+
+   Chip area for module '\dsp_unit': 32299.728000
+     of which used for sequential elements: 1000.960000 (3.10%)
+
+=== decoder ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      188        - wires
+      330        - wire bits
+       10        - public wires
+      152        - public wire bits
+        6        - ports
+      123        - port bits
+      254 1.48E+03 cells
+        2   17.517   sky130_fd_sc_hd__a2111oi_0
+        1    8.758   sky130_fd_sc_hd__a211o_1
+       24  180.173   sky130_fd_sc_hd__a21o_1
+       10   50.048   sky130_fd_sc_hd__a21oi_1
+        5   50.048   sky130_fd_sc_hd__a222oi_1
+        1    8.758   sky130_fd_sc_hd__a311oi_1
+        1    8.758   sky130_fd_sc_hd__a31o_1
+        2   12.512   sky130_fd_sc_hd__a31oi_1
+        1    10.01   sky130_fd_sc_hd__a32o_1
+        2   17.517   sky130_fd_sc_hd__a32oi_1
+        9   56.304   sky130_fd_sc_hd__and2_0
+       13   81.328   sky130_fd_sc_hd__and3_1
+        1    10.01   sky130_fd_sc_hd__and4b_1
+        6   22.522   sky130_fd_sc_hd__clkinv_1
+        5    31.28   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       16  100.096   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       30  112.608   sky130_fd_sc_hd__nand2_1
+        3   18.768   sky130_fd_sc_hd__nand2b_1
+       15   75.072   sky130_fd_sc_hd__nand3_1
+        4   30.029   sky130_fd_sc_hd__nand3b_1
+        8   50.048   sky130_fd_sc_hd__nand4_1
+        2   17.517   sky130_fd_sc_hd__nand4b_1
+       28  105.101   sky130_fd_sc_hd__nor2_1
+       24  120.115   sky130_fd_sc_hd__nor3_1
+        5   37.536   sky130_fd_sc_hd__nor3b_1
+        4   25.024   sky130_fd_sc_hd__nor4_1
+        3   26.275   sky130_fd_sc_hd__nor4b_1
+        1    10.01   sky130_fd_sc_hd__o211a_1
+        2   15.014   sky130_fd_sc_hd__o211ai_1
+        2   15.014   sky130_fd_sc_hd__o21a_1
+        8   40.038   sky130_fd_sc_hd__o21ai_0
+        1    7.507   sky130_fd_sc_hd__o21bai_1
+        1    8.758   sky130_fd_sc_hd__o221ai_1
+        1    8.758   sky130_fd_sc_hd__o311ai_0
+        8   50.048   sky130_fd_sc_hd__or3_1
+        5   37.536   sky130_fd_sc_hd__or4_1
+
+   Chip area for module '\decoder': 1476.416000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+=== csr ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     5678        - wires
+     9006        - wire bits
+       70        - public wires
+     2390        - public wire bits
+       23        - ports
+      781        - port bits
+     8178 7.78E+04 cells
+        2   17.517   sky130_fd_sc_hd__a2111oi_0
+        9   78.826   sky130_fd_sc_hd__a211o_1
+       77  578.054   sky130_fd_sc_hd__a211oi_1
+       18   135.13   sky130_fd_sc_hd__a21boi_0
+       53  397.882   sky130_fd_sc_hd__a21o_1
+      580  2.9E+03   sky130_fd_sc_hd__a21oi_1
+       43  430.413   sky130_fd_sc_hd__a221o_1
+       38  332.819   sky130_fd_sc_hd__a221oi_1
+      289 2.89E+03   sky130_fd_sc_hd__a222oi_1
+       33  289.027   sky130_fd_sc_hd__a22o_1
+      239 1.79E+03   sky130_fd_sc_hd__a22oi_1
+        8   70.067   sky130_fd_sc_hd__a31o_1
+       89  556.784   sky130_fd_sc_hd__a31oi_1
+       31   271.51   sky130_fd_sc_hd__a32oi_1
+        2   20.019   sky130_fd_sc_hd__a41o_1
+        5   43.792   sky130_fd_sc_hd__a41oi_1
+       68  425.408   sky130_fd_sc_hd__and2_0
+      155   969.68   sky130_fd_sc_hd__and3_1
+      132 1.16E+03   sky130_fd_sc_hd__and4_1
+       76  285.274   sky130_fd_sc_hd__clkinv_1
+     1290 3.23E+04   sky130_fd_sc_hd__dfrtp_1
+       28  735.706   sky130_fd_sc_hd__dfstp_1
+      207 6.22E+03   sky130_fd_sc_hd__edfxtp_1
+      192  1.2E+03   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       92  575.552   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       36  405.389   sky130_fd_sc_hd__mux2_1
+       35  350.336   sky130_fd_sc_hd__mux2i_1
+       16  360.346   sky130_fd_sc_hd__mux4_2
+     1181 4.43E+03   sky130_fd_sc_hd__nand2_1
+       95   594.32   sky130_fd_sc_hd__nand2b_1
+      490 2.45E+03   sky130_fd_sc_hd__nand3_1
+        2   15.014   sky130_fd_sc_hd__nand3b_1
+      186 1.16E+03   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+      511  1918.09   sky130_fd_sc_hd__nor2_1
+        3   18.768   sky130_fd_sc_hd__nor2b_1
+      122  610.586   sky130_fd_sc_hd__nor3_1
+        3   22.522   sky130_fd_sc_hd__nor3b_1
+       35   218.96   sky130_fd_sc_hd__nor4_1
+        2   17.517   sky130_fd_sc_hd__o2111ai_1
+       29  217.709   sky130_fd_sc_hd__o211ai_1
+       44  330.317   sky130_fd_sc_hd__o21a_1
+     1000   5004.8   sky130_fd_sc_hd__o21ai_0
+        7    52.55   sky130_fd_sc_hd__o21bai_1
+        7   61.309   sky130_fd_sc_hd__o221ai_1
+        1    8.758   sky130_fd_sc_hd__o22a_1
+       44  275.264   sky130_fd_sc_hd__o22ai_1
+        1    10.01   sky130_fd_sc_hd__o311a_1
+        5   43.792   sky130_fd_sc_hd__o311ai_0
+        6    52.55   sky130_fd_sc_hd__o31a_1
+       24  180.173   sky130_fd_sc_hd__o31ai_1
+        2   17.517   sky130_fd_sc_hd__o41ai_1
+      129  807.024   sky130_fd_sc_hd__or3_1
+        1    8.758   sky130_fd_sc_hd__or3b_1
+        9   67.565   sky130_fd_sc_hd__or4_1
+      279 2.44E+03   sky130_fd_sc_hd__xnor2_1
+      116 1.02E+03   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\csr': 77844.659200
+     of which used for sequential elements: 39232.627200 (50.40%)
+
+=== compressed_decoder ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      199        - wires
+      326        - wire bits
+       30        - public wires
+      157        - public wire bits
+        4        - ports
+       66        - port bits
+      201   1094.8 cells
+        2   17.517   sky130_fd_sc_hd__a211o_1
+        2   15.014   sky130_fd_sc_hd__a211oi_1
+        3   22.522   sky130_fd_sc_hd__a21o_1
+       10   50.048   sky130_fd_sc_hd__a21oi_1
+        1    10.01   sky130_fd_sc_hd__a221o_1
+        5   43.792   sky130_fd_sc_hd__a221oi_1
+        1    10.01   sky130_fd_sc_hd__a222oi_1
+        3   26.275   sky130_fd_sc_hd__a22o_1
+        8   60.058   sky130_fd_sc_hd__a22oi_1
+        2   12.512   sky130_fd_sc_hd__a31oi_1
+        4   35.034   sky130_fd_sc_hd__a32oi_1
+        1    8.758   sky130_fd_sc_hd__a41oi_1
+        4   25.024   sky130_fd_sc_hd__and2_0
+        2   12.512   sky130_fd_sc_hd__and3_1
+        6   22.522   sky130_fd_sc_hd__clkinv_1
+        1    6.256   sky130_fd_sc_hd__lpflow_inputiso1p_1
+        4   25.024   sky130_fd_sc_hd__lpflow_isobufsrc_1
+       44  165.158   sky130_fd_sc_hd__nand2_1
+        5    31.28   sky130_fd_sc_hd__nand2b_1
+       17   85.082   sky130_fd_sc_hd__nand3_1
+        1    7.507   sky130_fd_sc_hd__nand3b_1
+        6   37.536   sky130_fd_sc_hd__nand4_1
+        1    8.758   sky130_fd_sc_hd__nand4b_1
+       16   60.058   sky130_fd_sc_hd__nor2_1
+        5   25.024   sky130_fd_sc_hd__nor3_1
+        3   18.768   sky130_fd_sc_hd__nor4_1
+        1    8.758   sky130_fd_sc_hd__o2111ai_1
+        5   37.536   sky130_fd_sc_hd__o211ai_1
+       29  145.139   sky130_fd_sc_hd__o21ai_0
+        1    8.758   sky130_fd_sc_hd__o221ai_1
+        3   18.768   sky130_fd_sc_hd__o22ai_1
+        1    7.507   sky130_fd_sc_hd__o31ai_1
+        3   18.768   sky130_fd_sc_hd__or3_1
+        1    7.507   sky130_fd_sc_hd__or4_1
+
+   Chip area for module '\compressed_decoder': 1094.800000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+=== brv32p_core ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     9897        - wires
+    12889        - wire bits
+      164        - public wires
+     3125        - public wire bits
+       29        - ports
+      824        - port bits
+    11052 8.54E+04 cells
+        6    52.55   sky130_fd_sc_hd__a2111oi_0
+        3   26.275   sky130_fd_sc_hd__a211o_1
+       30  225.216   sky130_fd_sc_hd__a211oi_1
+        3   30.029   sky130_fd_sc_hd__a21bo_1
+       22  165.158   sky130_fd_sc_hd__a21boi_0
+       49  367.853   sky130_fd_sc_hd__a21o_1
+      637 3.19E+03   sky130_fd_sc_hd__a21oi_1
+        3   30.029   sky130_fd_sc_hd__a221o_1
+      130 1.14E+03   sky130_fd_sc_hd__a221oi_1
+        5   50.048   sky130_fd_sc_hd__a222oi_1
+      643 5.63E+03   sky130_fd_sc_hd__a22o_1
+       92  690.662   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a2bb2oi_1
+        1    10.01   sky130_fd_sc_hd__a311o_1
+        1    8.758   sky130_fd_sc_hd__a311oi_1
+       10   87.584   sky130_fd_sc_hd__a31o_1
+       78  487.968   sky130_fd_sc_hd__a31oi_1
+       31  310.298   sky130_fd_sc_hd__a32o_1
+        4   35.034   sky130_fd_sc_hd__a32oi_1
+      129  807.024   sky130_fd_sc_hd__and2_0
+      152  950.912   sky130_fd_sc_hd__and3_1
+        1    8.758   sky130_fd_sc_hd__and3b_1
+        3   26.275   sky130_fd_sc_hd__and4_1
+        1    10.01   sky130_fd_sc_hd__and4b_1
+      271 1.02E+03   sky130_fd_sc_hd__clkinv_1
+      901 2.25E+04   sky130_fd_sc_hd__dfrtp_1
+        5  131.376   sky130_fd_sc_hd__dfstp_1
+       56  350.336   sky130_fd_sc_hd__lpflow_inputiso1p_1
+      358 2.24E+03   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      380  3.8E+03   sky130_fd_sc_hd__maj3_1
+       57  641.866   sky130_fd_sc_hd__mux2_1
+      103 1.03E+03   sky130_fd_sc_hd__mux2i_1
+     2127 7.98E+03   sky130_fd_sc_hd__nand2_1
+      133  832.048   sky130_fd_sc_hd__nand2b_1
+      165  825.792   sky130_fd_sc_hd__nand3_1
+        9   67.565   sky130_fd_sc_hd__nand3b_1
+      130   813.28   sky130_fd_sc_hd__nand4_1
+        2   17.517   sky130_fd_sc_hd__nand4b_1
+      847 3.18E+03   sky130_fd_sc_hd__nor2_1
+       57  356.592   sky130_fd_sc_hd__nor2b_1
+      253 1.27E+03   sky130_fd_sc_hd__nor3_1
+       10   75.072   sky130_fd_sc_hd__nor3b_1
+       28  175.168   sky130_fd_sc_hd__nor4_1
+        4   35.034   sky130_fd_sc_hd__nor4b_1
+        2   20.019   sky130_fd_sc_hd__nor4bb_1
+        6    52.55   sky130_fd_sc_hd__o2111ai_1
+       45  337.824   sky130_fd_sc_hd__o211ai_1
+       41  307.795   sky130_fd_sc_hd__o21a_1
+      964 4.82E+03   sky130_fd_sc_hd__o21ai_0
+        3   30.029   sky130_fd_sc_hd__o21ba_1
+        8   60.058   sky130_fd_sc_hd__o21bai_1
+        1   11.261   sky130_fd_sc_hd__o221a_1
+       52  455.437   sky130_fd_sc_hd__o221ai_1
+       67  586.813   sky130_fd_sc_hd__o22a_1
+       51  319.056   sky130_fd_sc_hd__o22ai_1
+        2   20.019   sky130_fd_sc_hd__o311a_1
+       10   87.584   sky130_fd_sc_hd__o311ai_0
+       22  165.158   sky130_fd_sc_hd__o31ai_1
+        6   60.058   sky130_fd_sc_hd__o32a_1
+        2   17.517   sky130_fd_sc_hd__o32ai_1
+        1    8.758   sky130_fd_sc_hd__o41ai_1
+       61  381.616   sky130_fd_sc_hd__or3_1
+        3   26.275   sky130_fd_sc_hd__or3b_1
+        2   15.014   sky130_fd_sc_hd__or4_1
+     1109 9.71E+03   sky130_fd_sc_hd__xnor2_1
+       25   563.04   sky130_fd_sc_hd__xnor3_1
+      636 5.57E+03   sky130_fd_sc_hd__xor2_1
+        2   47.546   sky130_fd_sc_hd__xor3_1
+       16        - submodules
+        1        -   $paramod$a91e995e7853e0a4e489cc66d07a1ca04051bbe9\branch_predictor
+        1        -   agu
+        1        -   alu
+        1        -   compressed_decoder
+        1        -   csr
+        1        -   decoder
+        1        -   dsp_unit
+        1        -   gf_unit
+        1        -   hazard_unit
+        1        -   loop_unit
+        1        -   mq_unit
+        1        -   muldiv
+        1        -   perf_events
+        1        -   regfile
+        1        -   zk_unit
+        1        -   zkr_entropy
+
+   Chip area for module '\brv32p_core': 85418.172800
+     of which used for sequential elements: 22678.000000 (26.55%)
+
+=== $paramod$a91e995e7853e0a4e489cc66d07a1ca04051bbe9\branch_predictor ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     9336        - wires
+    13308        - wire bits
+      469        - public wires
+     4441        - public wire bits
+       10        - ports
+      134        - port bits
+    13125 1.79E+05 cells
+       33  289.027   sky130_fd_sc_hd__a2111oi_0
+       10   75.072   sky130_fd_sc_hd__a211oi_1
+        4   30.029   sky130_fd_sc_hd__a21boi_0
+      237 1.19E+03   sky130_fd_sc_hd__a21oi_1
+        1    10.01   sky130_fd_sc_hd__a221o_1
+      134 1.17E+03   sky130_fd_sc_hd__a221oi_1
+      750   7507.2   sky130_fd_sc_hd__a222oi_1
+      112  980.941   sky130_fd_sc_hd__a22o_1
+      462 3.47E+03   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a311oi_1
+       33  206.448   sky130_fd_sc_hd__a31oi_1
+        1    8.758   sky130_fd_sc_hd__a32oi_1
+        1    10.01   sky130_fd_sc_hd__a41o_1
+        3   26.275   sky130_fd_sc_hd__a41oi_1
+        7   43.792   sky130_fd_sc_hd__and2_0
+        9   56.304   sky130_fd_sc_hd__and3_1
+        6    52.55   sky130_fd_sc_hd__and4_1
+      132  495.475   sky130_fd_sc_hd__clkinv_1
+     3968 9.93E+04   sky130_fd_sc_hd__dfrtp_1
+      256 6.73E+03   sky130_fd_sc_hd__dfstp_1
+       26  162.656   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       14   87.584   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      114 1.14E+03   sky130_fd_sc_hd__maj3_1
+     3620 4.08E+04   sky130_fd_sc_hd__mux2_1
+        1    10.01   sky130_fd_sc_hd__mux2i_1
+     1234 4.63E+03   sky130_fd_sc_hd__nand2_1
+       54  337.824   sky130_fd_sc_hd__nand2b_1
+      308 1.54E+03   sky130_fd_sc_hd__nand3_1
+      290  1814.24   sky130_fd_sc_hd__nand4_1
+      418 1.57E+03   sky130_fd_sc_hd__nor2_1
+       44  220.211   sky130_fd_sc_hd__nor3_1
+       74  462.944   sky130_fd_sc_hd__nor4_1
+        1    8.758   sky130_fd_sc_hd__nor4b_1
+       17  148.893   sky130_fd_sc_hd__o2111ai_1
+       69  517.997   sky130_fd_sc_hd__o211ai_1
+        1    7.507   sky130_fd_sc_hd__o21a_1
+      577  2887.77   sky130_fd_sc_hd__o21ai_0
+       10    62.56   sky130_fd_sc_hd__o22ai_1
+        1    8.758   sky130_fd_sc_hd__o31a_1
+       59  442.925   sky130_fd_sc_hd__o31ai_1
+       12  105.101   sky130_fd_sc_hd__o41ai_1
+        5    31.28   sky130_fd_sc_hd__or3_1
+       10   75.072   sky130_fd_sc_hd__or4_1
+        4   35.034   sky130_fd_sc_hd__xnor2_1
+        2   17.517   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '$paramod$a91e995e7853e0a4e489cc66d07a1ca04051bbe9\branch_predictor': 178742.678400
+     of which used for sequential elements: 106021.683200 (59.32%)
+
+=== alu ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     1017        - wires
+     1113        - wire bits
+        5        - public wires
+      101        - public wire bits
+        5        - ports
+      101        - port bits
+     1045 5.64E+03 cells
+        5   43.792   sky130_fd_sc_hd__a2111oi_0
+        1    8.758   sky130_fd_sc_hd__a211o_1
+       17  127.622   sky130_fd_sc_hd__a211oi_1
+        8   60.058   sky130_fd_sc_hd__a21boi_0
+       14  105.101   sky130_fd_sc_hd__a21o_1
+      179  895.859   sky130_fd_sc_hd__a21oi_1
+        2   20.019   sky130_fd_sc_hd__a221o_1
+       19   166.41   sky130_fd_sc_hd__a221oi_1
+        1    10.01   sky130_fd_sc_hd__a222oi_1
+        3   26.275   sky130_fd_sc_hd__a22o_1
+        7    52.55   sky130_fd_sc_hd__a22oi_1
+        1    8.758   sky130_fd_sc_hd__a311oi_1
+       13   81.328   sky130_fd_sc_hd__a31oi_1
+        1    8.758   sky130_fd_sc_hd__a32oi_1
+       14   87.584   sky130_fd_sc_hd__and2_0
+        2   12.512   sky130_fd_sc_hd__and3_1
+       33  123.869   sky130_fd_sc_hd__clkinv_1
+       11   68.816   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       26  162.656   sky130_fd_sc_hd__lpflow_isobufsrc_1
+        1    10.01   sky130_fd_sc_hd__maj3_1
+       16  180.173   sky130_fd_sc_hd__mux2_1
+       23  230.221   sky130_fd_sc_hd__mux2i_1
+      192  720.691   sky130_fd_sc_hd__nand2_1
+       10    62.56   sky130_fd_sc_hd__nand2b_1
+       26  130.125   sky130_fd_sc_hd__nand3_1
+        3   18.768   sky130_fd_sc_hd__nand4_1
+      136   510.49   sky130_fd_sc_hd__nor2_1
+       11   68.816   sky130_fd_sc_hd__nor2b_1
+       15   75.072   sky130_fd_sc_hd__nor3_1
+        1    7.507   sky130_fd_sc_hd__nor3b_1
+       10    62.56   sky130_fd_sc_hd__nor4_1
+        3   26.275   sky130_fd_sc_hd__o2111ai_1
+       16  120.115   sky130_fd_sc_hd__o211ai_1
+        4   30.029   sky130_fd_sc_hd__o21a_1
+      149  745.715   sky130_fd_sc_hd__o21ai_0
+        3   22.522   sky130_fd_sc_hd__o21bai_1
+        2   22.522   sky130_fd_sc_hd__o221a_1
+        4   35.034   sky130_fd_sc_hd__o221ai_1
+        3   26.275   sky130_fd_sc_hd__o22a_1
+       14   87.584   sky130_fd_sc_hd__o22ai_1
+        5   43.792   sky130_fd_sc_hd__o311ai_0
+        3   22.522   sky130_fd_sc_hd__o31ai_1
+        5    31.28   sky130_fd_sc_hd__or3_1
+        6   45.043   sky130_fd_sc_hd__or4_1
+       14  122.618   sky130_fd_sc_hd__xnor2_1
+       13  113.859   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\alu': 5642.912000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+=== agu ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      788        - wires
+     1273        - wire bits
+       30        - public wires
+      515        - public wire bits
+        7        - ports
+      131        - port bits
+     1018 9.76E+03 cells
+        2   17.517   sky130_fd_sc_hd__a211o_1
+        2   15.014   sky130_fd_sc_hd__a211oi_1
+        1    7.507   sky130_fd_sc_hd__a21boi_0
+       47  235.226   sky130_fd_sc_hd__a21oi_1
+       46  460.442   sky130_fd_sc_hd__a222oi_1
+        9   67.565   sky130_fd_sc_hd__a22oi_1
+        1    10.01   sky130_fd_sc_hd__a311o_1
+        2   17.517   sky130_fd_sc_hd__a311oi_1
+        4   25.024   sky130_fd_sc_hd__a31oi_1
+        1    10.01   sky130_fd_sc_hd__a32o_1
+        6   37.536   sky130_fd_sc_hd__and2_0
+        3   18.768   sky130_fd_sc_hd__and3_1
+        1    8.758   sky130_fd_sc_hd__and4_1
+       37  138.883   sky130_fd_sc_hd__clkinv_1
+      196  4.9E+03   sky130_fd_sc_hd__dfrtp_1
+        1    6.256   sky130_fd_sc_hd__lpflow_inputiso1p_1
+       10    62.56   sky130_fd_sc_hd__lpflow_isobufsrc_1
+      100  1126.08   sky130_fd_sc_hd__mux2_1
+        3   30.029   sky130_fd_sc_hd__mux2i_1
+      260  975.936   sky130_fd_sc_hd__nand2_1
+        5    31.28   sky130_fd_sc_hd__nand2b_1
+        7   35.034   sky130_fd_sc_hd__nand3_1
+        1    7.507   sky130_fd_sc_hd__nand3b_1
+        1    6.256   sky130_fd_sc_hd__nand4_1
+       44  165.158   sky130_fd_sc_hd__nor2_1
+        2   12.512   sky130_fd_sc_hd__nor2b_1
+        5   25.024   sky130_fd_sc_hd__nor3_1
+        1    7.507   sky130_fd_sc_hd__o211ai_1
+        2   15.014   sky130_fd_sc_hd__o21a_1
+      167  835.802   sky130_fd_sc_hd__o21ai_0
+        2   22.522   sky130_fd_sc_hd__o221a_1
+        2   17.517   sky130_fd_sc_hd__o221ai_1
+        7   61.309   sky130_fd_sc_hd__o22a_1
+        1    6.256   sky130_fd_sc_hd__o22ai_1
+        1    7.507   sky130_fd_sc_hd__o31ai_1
+        1    6.256   sky130_fd_sc_hd__or3_1
+       16  140.134   sky130_fd_sc_hd__xnor2_1
+       21  183.926   sky130_fd_sc_hd__xor2_1
+
+   Chip area for module '\agu': 9761.862400
+     of which used for sequential elements: 4904.704000 (50.24%)
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        |        +-Area including submodules.
+        |        | 
+    61786 5.66E+05 brv32p_core
+    13125 1.79E+05 $paramod$a91e995e7853e0a4e489cc66d07a1ca04051bbe9\branch_predictor
+     1018 9.76E+03 agu
+     1045 5.64E+03 alu
+      201   1094.8 compressed_decoder
+     8178 7.78E+04 csr
+      254 1.48E+03 decoder
+     4902 3.23E+04 dsp_unit
+     1039 6.55E+03 gf_unit
+       59  421.654 hazard_unit
+      461 3.94E+03 loop_unit
+    10207    7E+04 mq_unit
+     1143 9.12E+03 muldiv
+      130  1147.35 perf_events
+     3519 4.66E+04 regfile
+     5095 3.16E+04 zk_unit
+      184 1.92E+03 zkr_entropy
+      146 1.51E+03   zkr_health
+       28  366.602   zkr_noise_model
+
+        +----------Count including submodules.
+        |        +-Area including submodules.
+        |        | 
+    52503        - wires
+    68380        - wire bits
+     1112        - public wires
+    15921        - public wire bits
+      219        - ports
+     3253        - port bits
+        -        - memories
+        -        - memory bits
+        -        - processes
+    61786 5.66E+05 cells
+       79  691.914   sky130_fd_sc_hd__a2111oi_0
+       34  297.786   sky130_fd_sc_hd__a211o_1
+      251 1.88E+03   sky130_fd_sc_hd__a211oi_1
+        5   50.048   sky130_fd_sc_hd__a21bo_1
+      111  833.299   sky130_fd_sc_hd__a21boi_0
+      282  2117.03   sky130_fd_sc_hd__a21o_1
+     3333 1.67E+04   sky130_fd_sc_hd__a21oi_1
+       92  920.883   sky130_fd_sc_hd__a221o_1
+      583 5.11E+03   sky130_fd_sc_hd__a221oi_1
+     1427 1.43E+04   sky130_fd_sc_hd__a222oi_1
+     1058 9.27E+03   sky130_fd_sc_hd__a22o_1
+     1257  9436.55   sky130_fd_sc_hd__a22oi_1
+        2   20.019   sky130_fd_sc_hd__a2bb2o_1
+       10   87.584   sky130_fd_sc_hd__a2bb2oi_1
+        6   60.058   sky130_fd_sc_hd__a311o_1
+       43  376.611   sky130_fd_sc_hd__a311oi_1
+       59  516.746   sky130_fd_sc_hd__a31o_1
+      492 3.08E+03   sky130_fd_sc_hd__a31oi_1
+       48  480.461   sky130_fd_sc_hd__a32o_1
+       82  718.189   sky130_fd_sc_hd__a32oi_1
+        8   80.077   sky130_fd_sc_hd__a41o_1
+       17  148.893   sky130_fd_sc_hd__a41oi_1
+      433 2.71E+03   sky130_fd_sc_hd__and2_0
+      562 3.52E+03   sky130_fd_sc_hd__and3_1
+        3   26.275   sky130_fd_sc_hd__and3b_1
+      156  1366.31   sky130_fd_sc_hd__and4_1
+        5   50.048   sky130_fd_sc_hd__and4b_1
+     1010 3.79E+03   sky130_fd_sc_hd__clkinv_1
+     7848 1.96E+05   sky130_fd_sc_hd__dfrtp_1
+      310 8.15E+03   sky130_fd_sc_hd__dfstp_1
+      207 6.22E+03   sky130_fd_sc_hd__edfxtp_1
+      441 2.76E+03   sky130_fd_sc_hd__lpflow_inputiso1p_1
+      998 6.24E+03   sky130_fd_sc_hd__lpflow_isobufsrc_1
+     1526 1.53E+04   sky130_fd_sc_hd__maj3_1
+     4937 5.56E+04   sky130_fd_sc_hd__mux2_1
+      344 3.44E+03   sky130_fd_sc_hd__mux2i_1
+       55 1.24E+03   sky130_fd_sc_hd__mux4_2
+     9980 3.75E+04   sky130_fd_sc_hd__nand2_1
+      606 3.79E+03   sky130_fd_sc_hd__nand2b_1
+     1539  7.7E+03   sky130_fd_sc_hd__nand3_1
+       25   187.68   sky130_fd_sc_hd__nand3b_1
+      963 6.02E+03   sky130_fd_sc_hd__nand4_1
+       10   87.584   sky130_fd_sc_hd__nand4b_1
+     4110 1.54E+04   sky130_fd_sc_hd__nor2_1
+      178 1.11E+03   sky130_fd_sc_hd__nor2b_1
+      895 4.48E+03   sky130_fd_sc_hd__nor3_1
+       47  352.838   sky130_fd_sc_hd__nor3b_1
+      222 1.39E+03   sky130_fd_sc_hd__nor4_1
+       12  105.101   sky130_fd_sc_hd__nor4b_1
+        5   50.048   sky130_fd_sc_hd__nor4bb_1
+        1   11.261   sky130_fd_sc_hd__o2111a_1
+       40  350.336   sky130_fd_sc_hd__o2111ai_1
+        9   90.086   sky130_fd_sc_hd__o211a_1
+      274 2.06E+03   sky130_fd_sc_hd__o211ai_1
+      207  1553.99   sky130_fd_sc_hd__o21a_1
+     4541 2.27E+04   sky130_fd_sc_hd__o21ai_0
+       14  140.134   sky130_fd_sc_hd__o21ba_1
+       52  390.374   sky130_fd_sc_hd__o21bai_1
+       15  168.912   sky130_fd_sc_hd__o221a_1
+      125   1094.8   sky130_fd_sc_hd__o221ai_1
+      192 1.68E+03   sky130_fd_sc_hd__o22a_1
+      287  1.8E+03   sky130_fd_sc_hd__o22ai_1
+       14  122.618   sky130_fd_sc_hd__o2bb2ai_1
+        7   70.067   sky130_fd_sc_hd__o311a_1
+       68  595.571   sky130_fd_sc_hd__o311ai_0
+       13  113.859   sky130_fd_sc_hd__o31a_1
+      201 1.51E+03   sky130_fd_sc_hd__o31ai_1
+       15  150.144   sky130_fd_sc_hd__o32a_1
+       17  148.893   sky130_fd_sc_hd__o32ai_1
+       19   166.41   sky130_fd_sc_hd__o41ai_1
+      327 2.05E+03   sky130_fd_sc_hd__or3_1
+        8   70.067   sky130_fd_sc_hd__or3b_1
+       57   427.91   sky130_fd_sc_hd__or4_1
+        1    10.01   sky130_fd_sc_hd__or4b_1
+     5718 5.01E+04   sky130_fd_sc_hd__xnor2_1
+       47 1.06E+03   sky130_fd_sc_hd__xnor3_1
+     2794 2.45E+04   sky130_fd_sc_hd__xor2_1
+       17  404.138   sky130_fd_sc_hd__xor3_1
+       16  4.8E+05 submodules
+        1 1.79E+05   $paramod$a91e995e7853e0a4e489cc66d07a1ca04051bbe9\branch_predictor
+        1 9.76E+03   agu
+        1 5.64E+03   alu
+        1   1094.8   compressed_decoder
+        1 7.78E+04   csr
+        1 1.48E+03   decoder
+        1 3.23E+04   dsp_unit
+        1 6.55E+03   gf_unit
+        1  421.654   hazard_unit
+        1 3.94E+03   loop_unit
+        1    7E+04   mq_unit
+        1 9.12E+03   muldiv
+        1  1147.35   perf_events
+        1 4.66E+04   regfile
+        1 3.16E+04   zk_unit
+        1 3.79E+03   zkr_entropy
+
+   Chip area for top module '\brv32p_core': 565573.680000
+     of which used for sequential elements: 210749.625600 (37.26%)
+

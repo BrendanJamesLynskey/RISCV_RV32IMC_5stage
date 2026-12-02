@@ -1,0 +1,11 @@
+Cell type report:                        Count         Area
+  Fill cell                             119007    597033.85
+  Tap cell                               17596     22016.12
+  Antenna cell                             755      1889.31
+  Clock buffer                            1358     27163.55
+  Timing Repair Buffer                    9496     82078.72
+  Inverter                                1167      4500.57
+  Clock inverter                           372      4963.51
+  Sequential cell                         8295    208756.46
+  Multi-Input combinational cell         52631    373197.93
+  Total                                 210677   1321600.02

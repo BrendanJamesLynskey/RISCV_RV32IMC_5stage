@@ -266,7 +266,16 @@ module brv32p_core #(
   reg [31:0] raw_id;                    // original encoding, for the retire trace
 
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || flush_id) begin
+    if (!rst_n) begin
+      pc_id         <= 32'b0;
+      instr_id      <= 32'h0000_0013; // NOP
+      pc_inc_id     <= 32'd4;
+      pred_taken_id <= 1'b0;
+      pred_target_id <= 32'b0;
+      illegal_c_id  <= 1'b0;
+      valid_id      <= 1'b0;
+      raw_id        <= 32'b0;
+    end else if (flush_id) begin   // synchronous flush: same values as reset
       pc_id         <= 32'b0;
       instr_id      <= 32'h0000_0013; // NOP
       pc_inc_id     <= 32'd4;
@@ -347,7 +356,21 @@ module brv32p_core #(
   // MEM; during a memory stall the load is held in EX, so it must not fire
   // (mispredict and trap flushes are already gated by mem_stall).
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || (flush_ex && !mem_stall)) begin
+    if (!rst_n) begin
+      valid_ex      <= 1'b0;
+      raw_ex        <= 32'b0;
+      ctrl_ex       <= {`CTRL_W{1'b0}};
+      pc_ex         <= 32'b0;
+      rs1_data_ex   <= 32'b0;
+      rs2_data_ex   <= 32'b0;
+      imm_ex        <= 32'b0;
+      pc_inc_ex     <= 32'd4;
+      rs1_addr_ex   <= 5'b0;
+      rs2_addr_ex   <= 5'b0;
+      rd_addr_ex    <= 5'b0;
+      pred_taken_ex <= 1'b0;
+      pred_target_ex <= 32'b0;
+    end else if ((flush_ex && !mem_stall)) begin   // synchronous flush: same values as reset
       valid_ex      <= 1'b0;
       raw_ex        <= 32'b0;
       ctrl_ex       <= {`CTRL_W{1'b0}};
@@ -626,7 +649,17 @@ module brv32p_core #(
   reg  [31:0]        rs1_data_mem;      // a multiply's first operand
 
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || flush_mem) begin
+    if (!rst_n) begin
+      ctrl_mem       <= {`CTRL_W{1'b0}};
+      pc_mem         <= 32'b0;
+      ex_result_mem  <= 32'b0;
+      rs2_data_mem   <= 32'b0;
+      rs1_data_mem   <= 32'b0;
+      rd_addr_mem    <= 5'b0;
+      misaligned_mem <= 1'b0;
+      valid_mem      <= 1'b0;
+      raw_mem        <= 32'b0;
+    end else if (flush_mem) begin   // synchronous flush: same values as reset
       ctrl_mem       <= {`CTRL_W{1'b0}};
       pc_mem         <= 32'b0;
       ex_result_mem  <= 32'b0;
@@ -910,12 +943,13 @@ module brv32p_core #(
   assign csr_wdata = ex_result_mem;
 
   wire [15:1] hpm_ev;
+  wire        load_use_hazard, mul_use_hazard, csr_use_hazard;   // from u_hazard
   perf_events u_perf (
     .clk(clk), .rst_n(rst_n), .valid_wb(valid_wb), .raw_wb(raw_wb),
     .dmem_stall(dmem_stall), .imem_stall(imem_stall),
     .stall_ex(stall_ex), .stall_id(stall_id), .flush_id(flush_id), .flush_ex(flush_ex),
     .flush_mem(flush_mem), .mem_stall(mem_stall),
-    .load_use(u_hazard.load_use_hazard), .mul_use(u_hazard.mul_use_hazard), .csr_use(u_hazard.csr_use_hazard),
+    .load_use(load_use_hazard), .mul_use(mul_use_hazard), .csr_use(csr_use_hazard),
     .mispredict(branch_mispredict_ex),
     .trap_enter(trap_enter), .exc_mem(exc_mem), .valid_mem(valid_mem), .irq_take(irq_take),
     .mret(mret_ex), .fencei(fencei_take), .fetch_wait(fetch_wait), .ev(hpm_ev)
@@ -983,7 +1017,10 @@ module brv32p_core #(
     .stall_ex         (stall_ex),
     .flush_id         (flush_id),
     .flush_ex         (flush_ex),
-    .flush_mem        (flush_mem)
+    .flush_mem        (flush_mem),
+    .load_use_hazard  (load_use_hazard),
+    .mul_use_hazard   (mul_use_hazard),
+    .csr_use_hazard   (csr_use_hazard)
   );
 
 `ifdef RISCV_FORMAL

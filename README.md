@@ -167,6 +167,7 @@ RISCV_RV32IMC_5stage/
 ├── board/sw/stft.c, stft_kernel.h, cqt.h   # STFT demo firmware (plain and Xbrvdsp kernels, CQT)
 ├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
 ├── board/soak/                       # Board soak: UART loader ROM, random-program generator, soak.py (Spike comparison, JSONL log), replay.sh, KEM stress program (see doc/board_soak.md)
+├── asic/                            # Open-PDK ASIC flow: run_orfs.sh (OpenROAD-flow-scripts in a pinned image, sky130hd/asap7), report_ppa.sh, saif_to_activity.py, results/ per kit (see doc/asic_estimate.md)
 ├── board/harness/harness.py          # In-FPGA test harness client: override switches and buttons, soft reset, hold, snapshot, over the UART or the simulation (see doc/test_harness.md)
 ├── board/demo/demo.py                # Demo menu: load a bitstream into the board's SRAM, run the host command, PASS/FAIL (D0 D1 D3 D6 D7, seeded bug, soak, STFT; --list, --dry-run, --sim; see doc/demo_runbook.md)
 ├── board/soak/soak_view.py, demo_bug4.sh   # Live terminal view of a soak JSONL log (or of soak.py as a child); the seeded-bug demo (bug-4 core fails seed 78, fixed core passes)
@@ -210,7 +211,8 @@ RISCV_RV32IMC_5stage/
 │   ├── entropy_source.md             # The Zkr entropy source: what the `seed` CSR guarantees and leaves to software, ring oscillators on FPGAs, health tests, what the board measurement needs
 │   ├── masked_mlkem.md               # First-order masked ML-KEM Decaps: shares, arithmetic-to-boolean decode, masks from `seed`, why pipelines break masking and the share-separation fix, cost, what is not masked, a deliberately broken mask
 │   ├── leakage_assessment.md         # Leakage assessment (TVLA) on a simulated power model of the RTL: unmasked, masked (before and after share separation) and broken-mask builds, the transition leak found and fixed, second order, model limits (simulated only)
-│   └── fmax_study.md                 # A 10 ns Fmax measurement on the board's soak build (about 57 MHz) and a plan to raise the clock (a plan, not done)
+│   ├── fmax_study.md                 # A 10 ns Fmax measurement on the board's soak build (about 57 MHz) and a plan to raise the clock (a plan, not done)
+│   └── asic_estimate.md              # The core as an ASIC on sky130 and ASAP7 (open flow, routed): area, clock, energy per ML-KEM polynomial product from simulated activity
 └── README.md
 ```
 

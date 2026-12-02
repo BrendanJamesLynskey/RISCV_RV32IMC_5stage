@@ -22,8 +22,8 @@ In the EEMBC reporting form (simulation):
     CoreMark/MHz 1.0 : 2.53 / GCC 13.2.0 -O2 -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 2 KB 2-way I- and D-caches 1:1
     CoreMark/MHz 1.0 : 2.73 / GCC 13.2.0 -O3 -funroll-loops -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 2 KB 2-way I- and D-caches 1:1
 
-The CoreMark figure clears the 2.5 bar the requirements research proposed (from VexRiscv at 2.30 to 2.57 and the
-Cortex-M0 at 2.25 to 2.33), and falls short of the 3.0 stretch figure and of the Cortex-M3/M4 at 3.3 to 3.4. The
+The CoreMark figure meets the specification's 2.5 target (REQ-PERF-1; VexRiscv, another five-stage RV32 core,
+publishes 2.30 to 2.57) and falls short of the 3.0 target for the fastest configuration. The
 Embench figure is lower than CoreMark suggests, for two reasons found below: the soft-float benchmarks, and the
 2 KB instruction cache on the programs with large straight-line code.
 
@@ -237,23 +237,19 @@ the reference pays nothing like the I-cache cost seen here.
 
 ## Comparison with other cores
 
-Published figures, from the sources listed; the conditions behind them (compiler, flags, memory) differ from
-these and from each other, so the table places BRV32P, it does not rank it. Values marked as WikiChip were
-taken from a search snippet of the page, which could not be re-fetched for the research note.
+Published figures, from each core's own documentation; the conditions behind them (compiler, flags, memory) differ
+from these and from each other, so the table places BRV32P, it does not rank it. Only figures that could be read
+on the core's own published page are listed.
 
 | Core | Organisation | CoreMark/MHz | Source |
 |---|---|--:|---|
 | **BRV32P** (this page, simulation) | 5-stage in-order RV32IMAC, 2 KB + 2 KB caches | **2.53** (`-O2`), 2.73 (`-O3 -funroll-loops`) | this document |
-| Arm Cortex-M0 | 3-stage, ARMv6-M | 2.33 | WikiChip, https://en.wikichip.org/wiki/coremark-mhz |
-| Arm Cortex-M3 | 3-stage, ARMv7-M | 3.34 | WikiChip, https://en.wikichip.org/wiki/coremark-mhz |
-| Arm Cortex-M4 | 3-stage, ARMv7E-M | 3.42 | WikiChip, https://en.wikichip.org/wiki/coremark-mhz |
-| SiFive E31 | 5-stage RV32IMAC | 3.01 | WikiChip, https://en.wikichip.org/wiki/coremark-mhz |
 | VexRiscv, full, no cache | 5-stage RV32IM | 2.30 | VexRiscv README, https://github.com/SpinalHDL/VexRiscv |
 | VexRiscv, full max perf, 8 KB caches | 5-stage RV32IM | 2.57 | VexRiscv README, https://github.com/SpinalHDL/VexRiscv |
 | NEORV32 (rv32imc_Zicsr_Zicntr) | mostly 2-stage | 0.95 (flags not stated) | NEORV32 README, https://github.com/stnolting/neorv32 |
 
-No published Embench IoT 1.0 scores for these cores were collected in the research note, so Embench is compared
-only with its own reference, the Cortex-M4 (1.0 per MHz by construction).
+No published Embench IoT 1.0 scores were found for these cores, so Embench is compared only with its own
+reference, the Cortex-M4 (1.0 per MHz by construction).
 
 ## Simulation and the board
 

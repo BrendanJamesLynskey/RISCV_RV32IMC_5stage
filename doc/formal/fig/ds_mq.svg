@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 887" width="1000" height="887" role="img" aria-label="mq_unit datapath">
+<rect width="1000" height="887" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<rect x="15" y="50" width="345" height="660" rx="8" fill="#e3eff7" stroke="#0072B2" stroke-width="1.2"/>
+<text x="187" y="38" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">EX</text>
+<rect x="395" y="50" width="590" height="660" rx="8" fill="#e0f3ed" stroke="#009E73" stroke-width="1.2"/>
+<text x="690" y="38" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">MEM</text>
+<rect x="366" y="50" width="22" height="660" rx="2" fill="#d9d9d4" stroke="#141414" stroke-width="1.4"/>
+<text x="377" y="734" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">EX/MEM</text>
+<rect x="30" y="70" width="315" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="187.5" y="104.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rs1, rs2 (forwarded); zero</text>
+<text x="187.5" y="128.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">unless an mq op is in EX</text>
+<rect x="30" y="175" width="150" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="105.0" y="209.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">x = ζ or</text>
+<text x="105.0" y="233.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the rs1 lane</text>
+<rect x="30" y="280" width="150" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="105.0" y="314.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">p = x · b</text>
+<text x="105.0" y="338.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">16 × 16</text>
+<rect x="195" y="280" width="150" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="270.0" y="314.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">m = ζq′ · b</text>
+<text x="270.0" y="338.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mod 2¹⁶</text>
+<rect x="30" y="385" width="315" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="187.5" y="419.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">gsmul2: d = b − a mod q</text>
+<text x="187.5" y="443.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(kept in m)</text>
+<rect x="30" y="560" width="315" height="125" rx="6" fill="#fbe9df" stroke="#D55E00" stroke-width="1.8"/>
+<text x="187.5" y="593.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">state: q, q′, ζ, ζq′</text>
+<text x="187.5" y="617.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">set by mq.cfg, mq.zeta</text>
+<text x="187.5" y="641.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">at the EX-to-MEM edge;</text>
+<text x="187.5" y="665.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">reset q 3329, q′ 3327</text>
+<path d="M105,150 L105,175" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M105,255 L105,280" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M270,150 L270,280" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M105,360 L105,372 L366,372" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M270,360 L270,372" fill="none" stroke="#141414" stroke-width="2.2"/>
+<path d="M187,465 L187,480 L366,480" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<rect x="410" y="65" width="565" height="130" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="692.5" y="94.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">First MEM cycle, mqmul2 and gsmul2 (a stall)</text>
+<text x="692.5" y="122.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mqmul2: m = p[15:0] · q′ mod 2¹⁶</text>
+<text x="692.5" y="150.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">gsmul2: p = ζ · d, m = ζq′ · d mod 2¹⁶</text>
+<text x="692.5" y="178.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">then p and m are loaded again</text>
+<path d="M388,110 L410,110" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M410,160 L388,160" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#ao)"/>
+<path d="M388,222 L880,222 L880,245" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M780,222 L780,417 L770,417" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<text x="395" y="215" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="bold" fill="#141414">a, b</text>
+<rect x="410" y="245" width="360" height="80" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="590.0" y="279.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">s = p + m · q (16 × 16 multiply,</text>
+<text x="590.0" y="303.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">33-bit add); t = s &gt;&gt; 16</text>
+<path d="M388,285 L410,285" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<rect x="410" y="355" width="360" height="125" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="590.0" y="388.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mq_finish, per lane: every</text>
+<text x="590.0" y="412.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">result a + t − kq, a − t + kq,</text>
+<text x="590.0" y="436.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">t − kq (k = 0, 1, 2) at once;</text>
+<text x="590.0" y="460.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">two selects pick one</text>
+<path d="M590,325 L590,355" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<rect x="795" y="245" width="180" height="125" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="885.0" y="278.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mqadd2, mqsub2:</text>
+<text x="885.0" y="302.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">addq, subq;</text>
+<text x="885.0" y="326.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mq.rd, mq.rdz:</text>
+<text x="885.0" y="350.1" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the state</text>
+<rect x="480" y="560" width="300" height="60" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="630.0" y="596.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">result_mem</text>
+<path d="M590,480 L590,560" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M885,370 L885,590 L780,590" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<path d="M630,620 L630,680 L690,680" fill="none" stroke="#141414" stroke-width="2.2" marker-end="url(#ak)"/>
+<text x="700" y="687" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">MEM result, MEM/WB</text>
+<text x="20" y="775" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">Latency: one MEM cycle for ctadd2, ctsub2, mqadd2, mqsub2; two (one stall) for mqmul2 and gsmul2.</text>
+<text x="20" y="803" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">A dependent instruction waits one cycle (mul-use), as after a multiply.</text>
+<text x="20" y="831" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">Worst routed ASIC path on both kits: the m · q multiply-add and mq_finish into mem_result_wb</text>
+<text x="20" y="859" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">(tool estimate, doc/fmax_study.md). Structure from rtl/core/mq_unit.v and mq_finish.v.</text>
+</svg>

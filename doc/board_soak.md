@@ -143,7 +143,7 @@ no earlier test reached, because it needs predictor state left by an earlier pro
   of the divide, while the divider holds the instruction in EX (`stall_ex`, `valid_mem <= valid_ex && !stall_ex`): the divide
   never reached MEM and never retired. `rtl/core/brv32p_core.v`, `branch_mispredict_ex`.
 * **Fix.** The mispredict of a non-branch is not taken while `muldiv_busy`; it fires on the cycle the divide leaves EX.
-* **Result.** With the fix, seeds 76, 77, 78 in one simulation all match (before: 78 mismatched). The ISA and directed suites (141 of 147 pass, 3 not applicable; the other 6 are the Xbrvdsp tests whose Spike plugin is not built here, and they pass without lockstep), 40 random streams and 20 with the A extension pass in lockstep.
+* **Result.** With the fix, seeds 76, 77, 78 in one simulation all match (before: 78 mismatched). The ISA and directed suites (at the time of the soak fix, the whole runner had 147 tests: 141 passed in lockstep, 3 were not applicable; the other 6 are the Xbrvdsp tests whose Spike plugin is not built here, and they pass without lockstep), 40 random streams and 20 with the A extension pass in lockstep.
 * **Test.** `tests/directed/btb_alias_div.S` trains a taken branch at one address, overwrites it with `div`, `divu`, `rem`,
   `remu` in turn (FENCE.I after each) and checks the results; it fails on the core before the fix.
 * **Why Spike, lockstep and the cold replay did not see it:** they start from an empty predictor. The soak sees what

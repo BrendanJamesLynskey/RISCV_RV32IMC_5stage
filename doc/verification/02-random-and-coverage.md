@@ -46,7 +46,7 @@ the coverage model reads the `+pipe=` trace, not the RVFI log.
 ## 2. The coverage model
 
 `tools/covtrace` is a small Rust crate (library plus the `covtrace` binary, 4 unit tests, no dependencies). It reads
-`+pipe=` traces and counts hits in five bin sets, each a cross of two small enumerations:
+`+pipe=` traces and counts hits in six bin sets, each a cross of two small enumerations. Five came first (below); the sixth, `cache`, follows the table:
 
 | Bin set | Cells | Counted when |
 |---|---|---|

@@ -1,0 +1,79 @@
+{
+ "BRV32P-DS": {
+  "source": "doc/formal/BRV32P-DS.md",
+  "title": "BRV32P Design Specification",
+  "revision": "1.0",
+  "date": "2026-12-03",
+  "status": "Released",
+  "pdf": "docs/BRV32P-DS.pdf",
+  "sha256": "a99330b4727907bca2dabbc01b38cc16a4903196c6e381df75d09243a0b93924",
+  "deps": [
+   "doc/dsp_extension.md",
+   "doc/entropy_source.md",
+   "doc/finite_fields.md",
+   "doc/formal/BRV32P-DS.md",
+   "doc/formal/fig/ds_cache.svg",
+   "doc/formal/fig/ds_encoding.svg",
+   "doc/formal/fig/ds_memmap.svg",
+   "doc/formal/fig/ds_mq.svg",
+   "doc/formal/fig/ds_pipeline.svg",
+   "doc/formal/fig/ds_soc.svg",
+   "doc/lattice_crypto.md",
+   "doc/performance_counters.md",
+   "doc/test_harness.md"
+  ]
+ },
+ "BRV32P-DSH": {
+  "source": "doc/formal/BRV32P-DSH.md",
+  "title": "BRV32P Datasheet",
+  "revision": "1.0",
+  "date": "2026-12-03",
+  "status": "Released",
+  "pdf": "docs/BRV32P-DSH.pdf",
+  "sha256": "cf00d6ffc8d27e8c75636be84b7488e67e7bd706a43d122647bf57e2caa38fbd",
+  "deps": [
+   "doc/formal/BRV32P-DSH.md",
+   "doc/formal/fig/dsh_block.svg",
+   "doc/formal/fig/dsh_coremark.svg",
+   "doc/formal/fig/dsh_cpi.svg",
+   "doc/formal/fig/dsh_cycles.svg",
+   "doc/formal/fig/dsh_pipeline.svg",
+   "doc/formal/fig/dsh_speedup.svg",
+   "doc/specification.md"
+  ]
+ },
+ "BRV32P-RS": {
+  "source": "doc/formal/BRV32P-RS.md",
+  "title": "BRV32P Requirements Specification",
+  "revision": "1.0",
+  "date": "2026-12-03",
+  "status": "Released",
+  "pdf": "docs/BRV32P-RS.pdf",
+  "sha256": "dcc9e185082745f24ee46659a2abeae18b279052b75c0f0837703b913075dcec",
+  "deps": [
+   "doc/formal/BRV32P-RS.md",
+   "doc/formal/fig/rs_compliance.svg",
+   "doc/formal/fig/rs_context.svg",
+   "doc/specification.md"
+  ]
+ },
+ "BRV32P-VP": {
+  "source": "doc/formal/BRV32P-VP.md",
+  "title": "BRV32P Verification Plan",
+  "revision": "1.0",
+  "date": "2026-12-03",
+  "status": "Released",
+  "pdf": "docs/BRV32P-VP.pdf",
+  "sha256": "0d4c987b1c655908f5855cd52ca06ebb273dfae7c9d816723776e957034f3716",
+  "deps": [
+   "doc/formal/BRV32P-VP.md",
+   "doc/formal/fig/vp_bugs.svg",
+   "doc/formal/fig/vp_coverage.svg",
+   "doc/formal/fig/vp_layers.svg",
+   "doc/formal/fig/vp_lockstep.svg",
+   "doc/formal/fig/vp_uvm.svg",
+   "doc/specification.md",
+   "doc/verification/testplan.md"
+  ]
+ }
+}

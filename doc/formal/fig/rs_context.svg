@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" width="800" height="640" role="img" aria-label="BRV32P context diagram">
+<rect width="800" height="640" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker></defs>
+<rect x="200" y="70" width="400" height="400" rx="6" fill="#f4f8fb" stroke="#0072B2" stroke-width="1.6"/>
+<text x="212" y="92" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="start" font-weight="bold" fill="#0072B2">Nexys A7-100T board (Artix-7 xc7a100t), SoC at 50 MHz</text>
+<rect x="214" y="104" width="372" height="280" rx="6" fill="#ffffff" stroke="#141414" stroke-width="1.6"/>
+<text x="230" y="126" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="start" font-weight="bold" fill="#141414">BRV32P SoC (Verilog-2001, rtl/)</text>
+<rect x="228" y="138" width="172" height="132" rx="6" fill="#e9f5f1" stroke="#009E73" stroke-width="1.6"/>
+<text x="240" y="160" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#009E73">BRV32P core</text>
+<text x="240" y="182" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">RV32IMAC, 5 stages</text>
+<text x="240" y="203" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Zk*, Xbrvdsp, GF, mod-q</text>
+<text x="240" y="224" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">M-mode CSRs, counters</text>
+<text x="240" y="245" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">2 KB I- and D-cache</text>
+<rect x="410" y="138" width="166" height="132" rx="6" fill="#ffffff" stroke="#55554f" stroke-width="1.6"/>
+<text x="420" y="160" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">AXI4-Lite fabric</text>
+<text x="420" y="181" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">32 KB SRAM</text>
+<text x="420" y="202" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">GPIO, UART, timer</text>
+<text x="420" y="223" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Zkr entropy source</text>
+<text x="420" y="244" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">boot ROM, fuse block</text>
+<rect x="228" y="282" width="348" height="88" rx="6" fill="#ffffff" stroke="#55554f" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="240" y="304" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Build options: test harness, VGA dashboard,</text>
+<text x="240" y="325" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">microphone and STFT path, voltage sensor</text>
+<text x="240" y="346" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">(each has its own requirements)</text>
+<text x="218" y="408" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Board I/O: switches, buttons, LEDs, display,</text>
+<text x="218" y="428" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">VGA, PDM microphone, USB-UART, JTAG</text>
+<rect x="624" y="150" width="160" height="158" rx="6" fill="#ffffff" stroke="#CC79A7" stroke-width="1.6"/>
+<text x="636" y="172" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#CC79A7">Host PC</text>
+<text x="636" y="194" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">loader, soak.py</text>
+<text x="636" y="215" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">KEM host</text>
+<text x="636" y="236" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">harness client</text>
+<text x="636" y="257" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">frame grabber</text>
+<line x1="600" y1="230" x2="622" y2="230" stroke="#141414" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="704" y="326" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#55554f">UART, JTAG, VGA</text>
+<rect x="16" y="70" width="166" height="238" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="1.6"/>
+<text x="28" y="92" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#9a5f00">Toolchains</text>
+<text x="28" y="116" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">riscv64-unknown-elf-gcc</text>
+<text x="28" y="139" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Icarus, Verilator</text>
+<text x="28" y="162" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Vivado 2025.2 (synth,</text>
+<text x="28" y="185" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">  P&amp;R, xsim, power)</text>
+<text x="28" y="208" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">OpenROAD flow:</text>
+<text x="28" y="231" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">  sky130, ASAP7</text>
+<text x="28" y="254" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">sby, riscv-formal</text>
+<text x="28" y="277" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">cocotb, pyuvm</text>
+<line x1="182" y1="190" x2="216" y2="190" stroke="#141414" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="99" y="326" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#55554f">build, implement, prove</text>
+<rect x="16" y="352" width="166" height="118" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="28" y="374" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#9a5f00">ASIC estimate</text>
+<text x="28" y="398" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">same core RTL,</text>
+<text x="28" y="418" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">routed on two open</text>
+<text x="28" y="438" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">process kits (tool</text>
+<text x="28" y="458" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">estimate, no silicon)</text>
+<rect x="16" y="500" width="768" height="126" rx="6" fill="#ffffff" stroke="#141414" stroke-width="1.6"/>
+<text x="28" y="522" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#141414">Reference models: what the requirements compare the core with</text>
+<text x="28" y="546" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Spike ISA simulator</text>
+<text x="28" y="565" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">lockstep, every retired</text>
+<text x="28" y="584" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">instruction (with C, A,</text>
+<text x="28" y="603" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Zk, Xbrvdsp models)</text>
+<text x="228" y="546" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">QEMU model of the SoC</text>
+<text x="228" y="565" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">same ELF, same result</text>
+<text x="228" y="584" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">(FreeRTOS, programs)</text>
+<text x="424" y="546" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">ML-KEM-512 model</text>
+<text x="424" y="565" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">checked on NIST ACVP</text>
+<text x="424" y="584" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">vectors (byte for byte)</text>
+<text x="614" y="546" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">Python models</text>
+<text x="614" y="565" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">unit benches,</text>
+<text x="614" y="584" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">predictor, counters,</text>
+<text x="614" y="603" font-family="Arial, Helvetica, sans-serif" font-size="13.5" text-anchor="start" font-weight="normal" fill="#141414">power (toggle) model</text>
+<line x1="400" y1="472" x2="400" y2="498" stroke="#141414" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="410" y="490" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#55554f">compared against</text>
+<text x="16" y="30" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="start" font-weight="bold" fill="#141414">BRV32P in context: what the requirements apply to and what they are checked against</text>
+<text x="16" y="52" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#55554f">Drawn from README.md and doc/specification.md; structure only, no measured values.</text>
+</svg>

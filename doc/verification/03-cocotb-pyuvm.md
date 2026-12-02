@@ -222,7 +222,7 @@ miss" bins). The cache bench started with one survivor killed by the ordering ch
 The `+pipe=` trace now ends each line with six cache-event fields (`ic_miss dc_hit dc_miss dc_evict dc_unc
 dc_store`, appended after `fetch_wait`, so older readers ignore them): a hit counts on the cycle the core takes the
 data, a miss on the cycle the cache starts its fill (an eviction when the way it will fill holds a valid line), an
-uncached access on the cycle it is accepted. `tools/covtrace` has a seventh bin set from them: outcome (hit, miss,
+uncached access on the cycle it is accepted. `tools/covtrace` has a sixth bin set from them: outcome (hit, miss,
 evict, uncached) x access (load, store) plus instruction-cache misses, 9 cells; a trace without the fields still
 reports "no data". `crosscheck.py` recounts the same cells in Python. On the first random program the trace's data
 cache misses (17) equal the misses the older `+cachelog=` log shows. The coverage tables are in

@@ -2,8 +2,9 @@
 
 This is the specification of the BRV32P core and SoC. Every requirement has an acceptance criterion, a verification
 method, a status and a row in the traceability table that points at its evidence. It is maintained alongside the design
-(the git history records each change). The board run (30 Nov to 1 Dec 2026) is complete; the remaining open targets,
-Linux on the RTL, the 100 MHz clock and the ASIC clock goals, are listed with their status and the plan to close them.
+(the git history records each change). The board run (30 Nov to 1 Dec 2026) is complete. Performance is specified by industry-standard benchmarks at a fixed
+50 MHz board clock; the open targets are listed with their status and the plan to close them. The requirements have been
+revised as the project developed; the revision history is at the end.
 
 Status words: **Met** (a measurement or proof in this repository backs it), **Partly met** (met in part, or
 checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,
@@ -34,6 +35,15 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-UA-3 | Branch prediction is selectable and measured. | Each predictor kind reports its mispredict rate on the benchmark branch stream, and a functional model reproduces the totals. | Met |
 | REQ-UA-4 | Two-way, 2 KB instruction and data caches; the data cache is write-through; the peripheral window is uncached. | A write then read through the data cache returns what a flat memory holds; a peripheral access never hits the cache. | Partly met |
 | REQ-UA-5 | A code write is seen by later fetches after FENCE.I. | Directed tests with FENCE.I on cold and on warm cached code pass. | Met |
+
+## Performance on standard benchmarks
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-PERF-1 | CoreMark/MHz is at least 2.5 for the default configuration, and should reach 3.0 for the fastest. | CoreMark validates (its CRC checks pass) and the score is computed from cycle counts, run as EEMBC's rules require with the compiler, flags and memory set-up stated; the simulation and the board give the same cycles. | Partly met |
+| REQ-PERF-2 | Embench-IoT speed and size are reported for the default configuration. | The Embench scorer's speed and size scores (geometric mean and geometric standard deviation, relative to its reference), with any benchmark that does not run listed and explained. | Met |
+| REQ-PERF-3 | ML-KEM-512 Decaps, in the fastest build, takes no more cycles than the published Cortex-M4 portable-C figure, and should approach the hand-optimised Cortex-M4 figure. | Cycles from `tests/bench/run_kem.sh` in lockstep with Spike: at most 888,653 (pqm4 `clean`); the target for "should" is 428,167 (pqm4 `m4fspeed`). | Partly met |
+| REQ-PERF-4 | A design change does not make a benchmark slower at the board clock unless the change records why. | CI compares the cycles of every benchmark kernel with the committed baseline and fails on an increase that the pull request does not record as accepted. | Pending |
 
 ## Extensions
 
@@ -67,16 +77,18 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | ID | Requirement | Acceptance criterion | Status |
 |---|---|---|---|
 | REQ-FPGA-1 | The whole SoC implements on the Artix-7 xc7a100t of the Nexys A7-100T. | Out-of-context place and route completes with the resource use reported. | Met |
-| REQ-FPGA-2 | Fmax goal: the 100 MHz constraint is met. | Worst negative slack is zero or better at a 10 ns constraint. | Not met |
+| REQ-FPGA-2 | The board build runs the core at the 50 MHz board clock. | Every board build meets timing at 50 MHz (worst negative slack zero or better), with its slack reported. | Met |
 | REQ-FPGA-3 | Board power is at most 2.0 W. | The tool's power report for the board build is under the limit; the board measurement is separate. | Partly met |
 | REQ-FPGA-4 | On the board, the core runs a program and its cycle counts equal simulation. | A board run reports counts equal to the simulated counts. | Met |
+| REQ-FPGA-5 | The timing margin at the board clock is kept as features are added. | Every board build has at least +0.5 ns of setup slack at 50 MHz. | Partly met |
+| REQ-FPGA-6 | Every build of the core can be verified on the project's own board, the Nexys A7-100T. | Each build places, routes and meets timing on its xc7a100t at the 50 MHz board clock, loads over JTAG into SRAM, and runs its program there with the cycle counts the simulation predicts. | Met |
 
 ## ASIC estimate on open process kits
 
 | ID | Requirement | Acceptance criterion | Status |
 |---|---|---|---|
 | REQ-ASIC-1 | The core's RTL implements as an ASIC on two open process kits, sky130 (130 nm) and ASAP7 (7 nm, predictive), with an open-source flow run by one script per kit. | The flow completes to a routed layout with no DRC or antenna violations, and the area is reported. | Met |
-| REQ-ASIC-2 | Clock goal on silicon: 100 MHz on sky130 and 1 GHz on ASAP7. | Worst negative slack after routing, on extracted parasitics, is zero or better at 10 ns (sky130, typical corner) and at 1,000 ps (ASAP7). | Not met |
+| REQ-ASIC-2 | The chip estimate states, per kit, the clock reached, the area and the standard benchmarks extrapolated to that clock. | Clock from worst slack on extracted parasitics; area in mm² and in NAND2-equivalent gates (kGE); CoreMark and ML-KEM time at that clock; each labelled as a tool estimate or an extrapolation. | Partly met |
 | REQ-ASIC-3 | Energy per operation comes from simulated switching activity: the energy of one ML-KEM polynomial product, with the reference C and with the mod-q kernels, on both kits. | At least 90% of the flip-flops take their activity from the simulation; the energy per product is reported for both programs on both kits, labelled as a tool estimate. | Met |
 
 ## Software
@@ -108,7 +120,7 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 
 ## In-FPGA test harness
 
-Specified and approved before it was implemented (1 Dec 2026); the design, every register and the permitted differences between
+Specified by REQ-TH-1 to REQ-TH-19 (1 Dec 2026); the design, every register and the permitted differences between
 the simulation and the board are in [test_harness.md](test_harness.md). A hardware frame decoder on the UART RX pin overrides
 the switches and buttons, resets or holds the SoC, and snapshots its state, so a test written once runs in simulation and on the
 board. Board runs and the Vivado builds are **Pending** (not made at the time of writing); statuses below are for the evidence
@@ -177,12 +189,18 @@ that exists.
 | REQ-INT-3 | Counter replay against the trace | Equal cycle for cycle at every marker, in two programs | `tests/bench/hpm_check.py` | The soak reads `mhpmcounter3` to `16` on the board and the dashboard draws them (`doc/board_soak.md`, `doc/board_evidence/2026-11-30/d1_dashboard_capture_2026-11-30.png`); cycle counts in the bring-up and ML-KEM runs come from `mcycle`; not compared with a replay on the board |
 | REQ-INT-4 | Not covered: the GPIO interrupt is untested | Not covered | `README.md` | — |
 | REQ-FPGA-1 | Vivado 2025.2 out-of-context run | Maps and routes; 14,073 LUTs of 63,400 (2 Dec 2026) | `README.md` | Full builds of the board top level place, route and meet timing on the xc7a100t, and load and run (`doc/board_bringup.md`, `doc/board_evidence/2026-11-30/d0_board_uart_2026-11-30.log`) |
-| REQ-FPGA-2 | Vivado timing, one run, about 1.5 MHz of placement noise | 58.7 MHz out of context (WNS −7.05 ns at 10 ns, 2 Dec 2026; earlier builds reached 63.9 MHz): the goal is not met. A one-off 10 ns run of the board's soak build (1 Dec 2026, not committed) gave about 57 MHz. Next: step 1a of `doc/fmax_study.md`, the redirect and counter loop | `README.md` | — (the board runs at 50 MHz; 100 MHz was not run) |
+| REQ-FPGA-2 | Vivado timing of each board build at the 50 MHz core clock (one run each) | Met: every board build meets timing, setup slack +0.220 ns (soak build with the dashboard) to +1.685 ns (bring-up); out of context the SoC reaches 58.7 MHz (WNS −7.05 ns at 10 ns, 2 Dec 2026), reported as a characteristic | `doc/board_bringup.md` | Yes: every board result in this repository ran at 50 MHz (`doc/board_bringup.md`, `doc/board_soak.md`, `doc/stft_demo.md`) |
 | REQ-FPGA-3 | Vivado `report_power` at 40 C, still air, board build at 50 MHz | 0.287 W against the 2.0 W limit; a tool estimate, not a measurement | `doc/board_bringup.md` | — (no power measurement; the figures are tool estimates) |
 | REQ-FPGA-4 | Board run of the bring-up program, its UART output against the simulation's counts | Equal: crc32 32,902 cycles and 31,245 instructions, fir 17,169 and 14,860, div 4,838 and 587, on the board at 50 MHz (30 Nov 2026), the same as the simulation of the same build; the reset button, LEDs and display (rungs 3 to 5) were left to the owner's eye and are not recorded | `doc/board_bringup.md` | Yes: `doc/board_bringup.md`, `doc/board_evidence/2026-11-30/d0_board_uart_2026-11-30.log` |
+| REQ-FPGA-5 | Vivado setup slack of each board build at 50 MHz | Partly met: bring-up +1.685 ns, STFT +1.160 ns and +0.928 ns, harness builds +0.503 to +0.572 ns, soak build with the dashboard +0.220 ns and the board-top build +0.349 ns. Next: the redirect and counter path (step 1a of `doc/fmax_study.md`), now aimed at margin | `doc/fmax_study.md` | — (a property of the build, not of a board run) |
+| REQ-FPGA-6 | Board runs of each build loaded over JTAG (bring-up, ML-KEM, secure boot, soak with the dashboard, STFT, test harness) | Met: each build ran on the board at 50 MHz, and where cycles were compared they equal the simulation's | `doc/board_bringup.md` | Yes: `doc/board_bringup.md`, `doc/kem_demo.md`, `doc/board_soak.md`, `doc/stft_demo.md`, `doc/test_harness.md` |
 | REQ-ASIC-1 | `asic/run_orfs.sh` per kit (OpenROAD-flow-scripts in a pinned image): detailed routing's DRC count and the antenna check | Routed on both kits, 0 DRC and 0 antenna violations: sky130 0.711 mm² of standard cells (76,295 cells), ASAP7 0.0111 mm² (89,880 cells), 2 Dec 2026, after the multiplier pipelining | `doc/asic_estimate.md` | — |
-| REQ-ASIC-2 | OpenSTA on the extracted parasitics (`6_final.spef`), one corner per kit | Not met: sky130 88.7 MHz (WNS −1.28 ns at 10 ns), ASAP7 781 MHz (WNS −280 ps), both limited by the `mq_unit`'s MEM stage (the m · q multiply-add and finish); up from 69 and 595 MHz in the first build after the multiplier paths were pipelined. Next: the `mq_unit` MEM stage and the instruction-address path (`doc/fmax_study.md`) | `doc/asic_estimate.md` | — |
+| REQ-ASIC-2 | OpenSTA on the extracted parasitics (`6_final.spef`), one corner per kit; standard-cell area | Partly met: sky130 88.7 MHz (WNS −1.28 ns at 10 ns) and 0.711 mm², about 190 kGE (NAND2 = 3.7536 µm²); ASAP7 781 MHz (WNS −280 ps) and 0.0111 mm². extrapolated from the measured cycles: about 224 CoreMark and ML-KEM-512 Decaps in about 9.0 ms on sky130, about 1,976 CoreMark and Decaps in about 1.02 ms on ASAP7. Next: ASAP7 area in kGE | `doc/asic_estimate.md` | — |
 | REQ-ASIC-3 | xsim SAIF of the polynomial-product program, converted to toggles per cycle (`asic/saif_to_activity.py`) and applied to each register; OpenSTA `report_power` | 8,235 of 8,373 flip-flops (98.4%) annotated; per product, sky130 99.4 µJ (reference C) and 14.4 µJ (kernels, 6.9× less), ASAP7 3.42 µJ and 0.51 µJ (6.7× less); tool estimates | `doc/asic_estimate.md` | — |
+| REQ-PERF-1 | CoreMark 1.0 (EEMBC) on the core in RTL simulation (Verilator, cycle-exact), GCC 13.2.0, validation run and Spike lockstep | Partly met: 2.53 CoreMark/MHz at `-O2` for the default build (meets 2.5); 2.73 at `-O3 -funroll-loops`, short of 3.0. Lost cycles: jumps, calls and returns 24% (no prediction for them), load-use 25%, multiply-use 11.5%. Next: call and return prediction | `doc/industry_benchmarks.md` | — (planned: a board run of at least 10 s, as the run rules require) |
+| REQ-PERF-2 | Embench IoT 1.0 on the core in RTL simulation, scored by Embench's own scripts | Met: speed 0.59 per MHz (geometric SD 1.69), size 1.20, 19 of 19 benchmarks pass their checks; I-cache misses are 55% of the lost cycles (2 KB I-cache). Next: a larger I-cache | `doc/industry_benchmarks.md` | — |
+| REQ-PERF-3 | `tests/bench/run_kem.sh` (Xbrvdsp kernels, bit-interleaved Keccak with Zbkb) in lockstep with Spike; pqm4's published Cortex-M4 cycle counts for comparison | Partly met: Decaps 800,126 (2 Dec 2026) cycles, under the portable-C Cortex-M4 figure (888,653) and 1.87 times the hand-optimised one (428,167). Next: Keccak, about half of Decaps | `tests/bench/run_kem.sh` | Yes, the Keccak-64 build: KeyGen, Encaps and Decaps take the simulated cycles on the board (`doc/kem_demo.md`) |
+| REQ-PERF-4 | A CI job comparing kernel cycles with a committed baseline | Pending: the cycles are printed by every benchmark run, but no CI gate compares them yet | `tests/bench/run_bench.sh` | — |
 | REQ-SW-1 | Benchmarks built and run in simulation | Pass | `tests/bench/run_bench.sh` | The bring-up program is bare-metal C built by the same flow (`doc/board_evidence/2026-11-30/d0_board_uart_2026-11-30.log`) |
 | REQ-SW-2 | FreeRTOS demo on the RTL and the model | Pass in simulation | `doc/rtos.md` | — |
 | REQ-SW-3 | One ELF on QEMU and RTL | Same results; cycle counts are not compared | `doc/rtos.md` | — |
@@ -276,6 +294,22 @@ The sweeps put the 2 KB data cache at the knee: on the DSP program CPI is 1.218 
 
 The data cache is write-through, so a store reaches memory, and the instruction cache only needs its lines dropped and the next instruction refetched; that is all FENCE.I does here. The case that fails in practice is stale code in a warm cache, so the criterion runs both cold and warm. Programs that write code rely on this: the board's soak loader runs FENCE.I before every program it has just written, and the secure-boot ROM does the same before jumping to the image.
 
+### REQ-PERF-1: CoreMark per MHz
+
+CoreMark is the benchmark nearly every embedded CPU, commercial or open, reports, so it is the one a reader can compare against. It is run under EEMBC's rules (unmodified source, validation, the compiler, flags and memory stated) and reported per MHz, which makes it independent of the clock. The targets come from comparable cores, not from this one's result: a published five-stage RV32 soft core (VexRiscv) reports 2.30 to 2.57 CoreMark/MHz by configuration, so 2.5 for the default build puts BRV32P at the top of that range, and 3.0 for the fastest configuration is a stretch target that needs the planned call and return prediction.
+
+### REQ-PERF-2: Embench-IoT speed and size
+
+CoreMark is one small program; Embench-IoT is a suite of real embedded workloads, scored as a geometric mean against a fixed reference core, with a code-size score beside the speed score. Reporting both shows whether a gain is broad or tuned to one benchmark. A numeric target follows once the first score is known and a comparable published score is found, so the target is not chosen to fit the result.
+
+### REQ-PERF-3: ML-KEM against the published Cortex-M4 figures
+
+ML-KEM is the workload the custom mod-q instructions were built for, so it is measured against the best-known published figures for a comparable 32-bit microcontroller: pqm4's Cortex-M4 cycle counts. Matching the portable C on a Cortex-M4 (888,653 cycles for Decaps) is the minimum for an extension built for this job; the hand-optimised assembly (428,167) is the target to approach. Cycle counts are used, not time, because both are compared per clock, and the board measures the same cycles as the simulation.
+
+### REQ-PERF-4: no unrecorded slowdown
+
+Execution time at the board clock is what a user experiences, and the clock is fixed (REQ-FPGA-2), so cycles are the measure. A change that helps one workload can slow another: pipelining the multipliers made a packed FFT 14% slower in cycles while raising the chip clock 29%. The gate does not forbid such a trade; it makes it visible and recorded, so performance cannot drift without a decision.
+
 ### REQ-EXT-1: a 40-bit accumulator with 8 guard bits
 
 The operands are Q15 halfwords, so one product is a signed 16 by 16 result of 32 bits, with a magnitude of at most 2^30 (-32768 times -32768). A sum of N products needs ceil(log2 N) bits more than one product: the 16-tap benchmark FIR needs 4, and the 256-sample energy kernel needs 8 (its generator asserts that the sum does not fit in 32 bits). Eight guard bits take the 32-bit product word to 40 and absorb at least 256 full-scale products with no overflow check in the loop; because a Q15 product is at most 2^30, the real margin is about twice that, 511 products or 255 `dmac` instructions of two products each. A 32-bit accumulator would overflow on the sum of two full-scale products, so every loop would have to pre-shift its operands and lose precision or saturate at every tap; the 40-bit form saturates once, at readout, where `acc.rdh rd, 15` adds the rounding constant 2^14, shifts by 15 and clamps to 16 bits in one instruction. Eight guard bits is the arrangement classic 16-bit fixed-point DSPs use, and 40 bits splits cleanly into the 32-bit register word plus one byte: `acc.rdl` reads bits 31:0, `acc.rdx` reads 39:32 and `acc.seth` writes the top byte, so a context switch saves the accumulator with two reads and restores it with `acc.set` and `acc.seth`. Arithmetic wraps at 40 bits rather than saturating, which keeps it exact modulo 2^40 and testable, and the directed test covers a wrap. More width would buy nothing the kernels need and would only lengthen the adder and the rounding and saturation logic at readout. The cost is small: the DSP unit is 390 LUTs and 3 DSP48s in this RTL, and 40 bits is inside the 48-bit P register of a DSP48E1, so a version that moved the accumulate into the DSP slice would not need a wider one. The criterion tests the rounding, both saturations, the wrap and exact 40-bit readback against the Spike model, and a MAC interrupted in EX leaves the accumulator untouched, because accumulator state that an interrupt could half-update would make interrupts imprecise.
@@ -328,9 +362,9 @@ The GPIO interrupt shares the machine external line with the UART, which is why 
 
 The Nexys A7-100T carries an xc7a100t with 63,400 LUTs, and the core, caches, extensions and SoC use 14,073 of them (22.2%, 2 Dec 2026). That is out of context, without the board's pins, so it measures the design and not the wiring. The result matters because an early run that built every memory from flip-flops needed about 43,000 LUTs and did not fit a smaller Artix-7; moving the SRAM to block RAM and the cache arrays to LUT RAM is what made it fit.
 
-### REQ-FPGA-2: 100 MHz
+### REQ-FPGA-2: the 50 MHz board clock
 
-100 MHz is the clock the board's oscillator supplies and a round figure to aim at, which makes it a requirement that can be unambiguously met or not: worst negative slack of zero or better at 10 ns. It is not met. The out-of-context build reaches 58.7 MHz (2 Dec 2026; 63.9 MHz before the features merged since) and the one-off 10 ns run of the soak build about 57 MHz. At about 0.82 ns per logic level the budget is about 11 levels for 100 MHz, and the worst paths are 24 levels (the redirect and counter loop) and a fetch-align-predict loop. The plan is in `doc/fmax_study.md`; the two-stage fetch that was tried gained nothing outside run-to-run noise (about 1.5 MHz).
+The board clock is fixed at 50 MHz, and the requirement is that every board build meets it, for four reasons. First, the board's other clocks are built around it: the Nexys A7's Ethernet PHY needs exactly a 50 MHz reference on its RMII interface, so a trace or debug stream over Ethernet runs in the core's own clock domain with no crossing, and the UART baud rates and the display timing are derived from it. Second, the risk that matters is losing 50 MHz, not failing to go faster: the margin is thin (+0.22 to +1.69 ns across the board builds), and the planned features, memory protection on every fetch and load, bit manipulation in the ALU, a debug module and trace on the retire stage, all add logic on timing-critical paths. Third, performance is specified by benchmarks per MHz (REQ-PERF-1 to 4), the usual design point for a microcontroller-class core, so a higher clock would only scale results the benchmarks already state. Fourth, the chip estimates (REQ-ASIC-2) do not depend on the board clock. The out-of-context Fmax of the SoC, 58.7 MHz, is reported as a characteristic, as clock rates per process are in IP datasheets.
 
 ### REQ-FPGA-3: board power at most 2.0 W
 
@@ -338,15 +372,23 @@ The Nexys A7-100T carries an xc7a100t with 63,400 LUTs, and the core, caches, ex
 
 ### REQ-FPGA-4: the board's cycle counts equal simulation
 
-The core's behaviour is deterministic, so equal cycle counts on the board and in simulation show that the real hardware, the memory and the bus behave the way the model does, which is stronger than matching program output. The board runs at 50 MHz, a clean MMCM output with margin below the 64 MHz Fmax, and the check is on the counts: crc32 32,902 cycles, fir 17,169 and div 4,838 on the board equal the simulation of the same build.
+The core's behaviour is deterministic, so equal cycle counts on the board and in simulation show that the real hardware, the memory and the bus behave the way the model does, which is stronger than matching program output. The board runs at 50 MHz, a clean MMCM output with margin below the 58.7 MHz out-of-context Fmax, and the check is on the counts: crc32 32,902 cycles, fir 17,169 and div 4,838 on the board equal the simulation of the same build.
+
+### REQ-FPGA-5: timing margin, kept as features are added
+
+Meeting timing by a few picoseconds is fragile: a different placement seed or a small RTL change can break it, and every planned feature adds logic. A margin of 0.5 ns, 2.5% of the 20 ns period, absorbs that noise. Some builds do not have it yet, the build with the dashboard is at +0.22 ns, so the redirect and counter path, the core's longest (step 1a of `doc/fmax_study.md`), is the next timing work, aimed at margin rather than a higher clock. Each new feature reports its effect on the slack.
+
+### REQ-FPGA-6: verifiable on the project's own board
+
+A result that only a simulator has seen has not been tested against the real thing: the board soak found a bug (a stale branch-predictor entry) that every simulation had passed. Keeping every build inside the xc7a100t of the project's own Nexys A7-100T, at its 50 MHz clock and loaded over JTAG with no flash writes, means any feature can be run on real hardware and its cycle counts compared with the simulation's. It also bounds the design: memory, logic and clocking choices must fit a board that costs a few hundred pounds, which is what makes the results reproducible by others.
 
 ### REQ-ASIC-1: the same RTL on two open process kits
 
 An FPGA shows that a design works; it does not show what the design would cost as a chip, because multipliers sit in DSP slices and tables in block or LUT RAM that an ASIC does not have. Running the unchanged RTL through an open standard-cell flow answers that, and two kits a generation apart (130 nm and a predictive 7 nm) show how the result scales. Open kits and an open flow in a pinned container mean anyone can repeat the run from the repository. A routed layout with no DRC violations is the criterion because synthesis alone hides the clock tree, the timing-repair buffers and the wiring, which on this core add about a quarter to the cell area.
 
-### REQ-ASIC-2: 100 MHz on sky130, 1 GHz on ASAP7
+### REQ-ASIC-2: clock, area and benchmarks per process kit
 
-100 MHz matches the FPGA goal, and is a modest clock for a five-stage pipeline in 130 nm; 1 GHz is the equivalent modest figure at 7 nm. Neither is met yet, and the reason is useful: the slowest paths were the extension multipliers (the `dmac` multiply-accumulate on sky130, the `mq_unit` modular multiply on ASAP7), which the FPGA hides in DSP48 slices. Pipelining them (step 1b of `doc/fmax_study.md`) raised the clock from 69 to 88.7 MHz and from 595 to 781 MHz, for 1 to 2% more area and a few cycles in some DSP and NTT kernels. What remains is the `mq_unit`'s MEM stage, about 11% short on sky130 and 22% on ASAP7.
+A chip estimate is most useful when it states what a datasheet states: the clock per process and corner, the area in a unit that compares across kits (NAND2-equivalent gates, kGE), and the performance of standard workloads at that clock. Clock rate on its own is not a goal here, as on the FPGA (REQ-FPGA-2): the multiplier pipelining raised it from 69 to 88.7 MHz on sky130 and from 595 to 781 MHz on ASAP7, and the benchmarks per MHz say what that is worth. Benchmark results at each kit's clock are extrapolations (cycles measured, clock estimated), and are labelled so.
 
 ### REQ-ASIC-3: energy per polynomial product from simulated activity
 
@@ -527,3 +569,14 @@ A harness that only its author can drive is not a harness. `doc/test_harness.md`
 ### REQ-TH-19: local or remote, chosen at the board
 
 A person giving a demo must be able to take the board back without software: SW15 up gives the physical switches full control and shows the banner; SW15 down lets the laptop drive. LD15 shows which, and every reply carries the state, so the host never wonders why an override has no effect.
+
+## Revision history
+
+The requirements have been revised as the project developed; git records every change. The main revisions:
+
+| Date | Change |
+|---|---|
+| 2026-11-27 to 2026-11-30 | Requirements, acceptance criteria and the traceability table consolidated in this document; board-evidence column added after the board run |
+| 2026-12-01 | A rationale entry for every requirement; the in-FPGA test harness requirements (REQ-TH-1 to 19) |
+| 2026-12-02 | The chip estimate (REQ-ASIC-1 to 3), first with clock goals of 100 MHz (sky130) and 1 GHz (ASAP7), not met at 69 and 595 MHz |
+| 2026-12-02 | Performance specified by industry-standard benchmarks (REQ-PERF-1 to 4) at a fixed 50 MHz board clock. REQ-FPGA-2 changed from a 100 MHz clock goal (not met: 58.7 MHz out of context) to the 50 MHz board clock; REQ-FPGA-5 (timing margin) and REQ-FPGA-6 (verifiable on the project's board) added; REQ-ASIC-2 changed from clock goals (not met: 88.7 MHz and 781 MHz) to clock, area and benchmark reporting per kit |

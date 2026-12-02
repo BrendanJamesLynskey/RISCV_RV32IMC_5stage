@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 786" width="1000" height="786" role="img" aria-label="BRV32P pipeline and forwarding">
+<rect width="1000" height="786" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<text x="85.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">IF1</text>
+<rect x="10" y="150" width="150" height="383" rx="8" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.2"/>
+<rect x="16" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="85.0" y="216.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">I-cache</text>
+<text x="85.0" y="240.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">BRAM read</text>
+<rect x="16" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="85.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">next-PC mux</text>
+<text x="85.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(pc_if)</text>
+<text x="251.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">IF2</text>
+<rect x="176" y="150" width="150" height="383" rx="8" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.2"/>
+<rect x="182" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="251.0" y="216.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">tag compare,</text>
+<text x="251.0" y="240.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">way select</text>
+<rect x="182" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="251.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">align, RVC</text>
+<text x="251.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">expand</text>
+<rect x="182" y="358" width="138" height="68" rx="6" fill="#ffffff" stroke="#56B4E9" stroke-width="1.8"/>
+<text x="251.0" y="386.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">BTB / BHT</text>
+<text x="251.0" y="410.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lookup</text>
+<text x="417.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">ID</text>
+<rect x="342" y="150" width="150" height="383" rx="8" fill="#e3eff7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="348" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="417.0" y="228.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">decoder</text>
+<rect x="348" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="417.0" y="313.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">hazard unit</text>
+<rect x="348" y="358" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="417.0" y="386.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">registers,</text>
+<text x="417.0" y="410.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">2 read ports</text>
+<text x="583.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">EX</text>
+<rect x="508" y="150" width="150" height="383" rx="8" fill="#e3eff7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="514" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="583.0" y="216.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">forwarding</text>
+<text x="583.0" y="240.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">muxes A, B</text>
+<rect x="514" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="583.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ALU, Zk, GF,</text>
+<text x="583.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">AGU, acc.rd</text>
+<rect x="514" y="358" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="583.0" y="386.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">divider</text>
+<text x="583.0" y="410.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">(33 cycles)</text>
+<rect x="514" y="443" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="583.0" y="471.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">branch, loop</text>
+<text x="583.0" y="495.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">resolve</text>
+<text x="749.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">MEM</text>
+<rect x="674" y="150" width="150" height="383" rx="8" fill="#e0f3ed" stroke="#009E73" stroke-width="1.2"/>
+<rect x="680" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="749.0" y="216.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">D-cache</text>
+<text x="749.0" y="240.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">access</text>
+<rect x="680" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="749.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">multiply</text>
+<text x="749.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">33 × 33</text>
+<rect x="680" y="358" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="749.0" y="386.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mod q, MAC</text>
+<text x="749.0" y="410.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">products</text>
+<rect x="680" y="443" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="749.0" y="471.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">CSR, AMO,</text>
+<text x="749.0" y="495.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">trap entry</text>
+<text x="915.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#141414">WB</text>
+<rect x="840" y="150" width="150" height="383" rx="8" fill="#e0f3ed" stroke="#009E73" stroke-width="1.2"/>
+<rect x="846" y="188" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="915.0" y="228.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">result mux</text>
+<rect x="846" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="915.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">register</text>
+<text x="915.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">write</text>
+<rect x="162.0" y="155" width="12" height="373" rx="2" fill="#ffffff" stroke="#141414" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="328.0" y="155" width="12" height="373" rx="2" fill="#d9d9d4" stroke="#141414" stroke-width="1.4"/>
+<text x="334.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">IF/ID</text>
+<rect x="494.0" y="155" width="12" height="373" rx="2" fill="#d9d9d4" stroke="#141414" stroke-width="1.4"/>
+<text x="500.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">ID/EX</text>
+<rect x="660.0" y="155" width="12" height="373" rx="2" fill="#d9d9d4" stroke="#141414" stroke-width="1.4"/>
+<text x="666.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">EX/MEM</text>
+<rect x="826.0" y="155" width="12" height="373" rx="2" fill="#d9d9d4" stroke="#141414" stroke-width="1.4"/>
+<text x="832.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">MEM/WB</text>
+<text x="168.0" y="559" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">BRAM output register</text>
+<path d="M154,222 L182,222" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M320,222 L348,222" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M486,222 L514,222" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M652,222 L680,222" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M818,222 L846,222" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M666.0,155 L666.0,104 L614,104 L614,188" fill="none" stroke="#D55E00" stroke-width="2.2" marker-end="url(#av)"/>
+<text x="680" y="128" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#D55E00">FWD_EX_MEM: ex_result_mem</text>
+<path d="M969,150 L969,70 L554,70 L554,188" fill="none" stroke="#D55E00" stroke-width="2.2" marker-end="url(#av)"/>
+<text x="542" y="76" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#D55E00">FWD_MEM_WB: the write-back value</text>
+<path d="M915.0,533 L915.0,593 L417.0,593 L417.0,426" fill="none" stroke="#009E73" stroke-width="2.2" marker-end="url(#ag)"/>
+<text x="429.0" y="583" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#009E73">register write</text>
+<path d="M85.0,273 L85.0,256" fill="none" stroke="#141414" stroke-width="1.8" marker-end="url(#ak)"/>
+<path d="M749.0,511 L749.0,648 L56,648 L56,341" fill="none" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="9 5" marker-end="url(#ao)"/>
+<path d="M583.0,511 L583.0,648" fill="none" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="9 5"/>
+<text x="71" y="676" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#E69F00">redirect: mispredict, MRET, FENCE.I (EX); trap (MEM)</text>
+<path d="M348,307 L334.0,307" fill="none" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="3 4" marker-end="url(#ap)"/>
+<path d="M486,307 L500.0,307" fill="none" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="3 4" marker-end="url(#ap)"/>
+<path d="M20,726 L65,726" fill="none" stroke="#D55E00" stroke-width="2.2"/>
+<text x="75" y="733" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">forwarding into EX</text>
+<path d="M265,726 L310,726" fill="none" stroke="#009E73" stroke-width="2.2"/>
+<text x="320" y="733" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">register write-back</text>
+<path d="M510,726 L555,726" fill="none" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="9 5"/>
+<text x="565" y="733" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">redirect to fetch</text>
+<path d="M755,726 L800,726" fill="none" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="3 4"/>
+<text x="810" y="733" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">stall and bubble</text>
+<text x="20" y="768" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">Structure from rtl/core/brv32p_core.v and rtl/core/hazard_unit.v; not a measurement.</text>
+</svg>

@@ -21,7 +21,7 @@ module axi_periph_bridge (
   // Timer
   output reg  [7:0]  timer_addr, output reg timer_rd, output reg timer_wr,
   output reg  [31:0] timer_wdata, input wire [31:0] timer_rdata,
-  // Secure-boot fuse block (0x2000_0400)
+  // Secure-boot fuse block (0x2000_0300)
   output reg  [7:0]  sec_addr, output reg sec_rd, output reg sec_wr,
   output reg  [31:0] sec_wdata, input wire [31:0] sec_rdata,
   // Dashboard text registers (write only; reads return 0): 0x2000_0400

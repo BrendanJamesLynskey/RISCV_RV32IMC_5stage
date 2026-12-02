@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="BRV32P instruction formats and custom opcode map">
+<rect width="1000" height="1000" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<text x="20" y="30" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">Formats used by the custom instructions (bit 31 at the left)</text>
+<text x="52" y="98" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="bold" fill="#141414">R</text>
+<rect x="60.0" y="65" width="192.5" height="50" rx="0" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.4"/>
+<text x="156.2" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">funct7</text>
+<rect x="252.5" y="65" width="137.5" height="50" rx="0" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.4"/>
+<text x="321.2" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rs2</text>
+<rect x="390.0" y="65" width="137.5" height="50" rx="0" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.4"/>
+<text x="458.8" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rs1</text>
+<rect x="527.5" y="65" width="82.5" height="50" rx="0" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.4"/>
+<text x="568.8" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">funct3</text>
+<rect x="610.0" y="65" width="137.5" height="50" rx="0" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.4"/>
+<text x="678.8" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rd</text>
+<rect x="747.5" y="65" width="192.5" height="50" rx="0" fill="#e3eff7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="843.8" y="97" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">opcode</text>
+<text x="63.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">31</text>
+<text x="249.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">25</text>
+<text x="255.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">24</text>
+<text x="387.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">20</text>
+<text x="393.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">19</text>
+<text x="524.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">15</text>
+<text x="530.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">14</text>
+<text x="607.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">12</text>
+<text x="613.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">11</text>
+<text x="744.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">7</text>
+<text x="750.5" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">6</text>
+<text x="937.0" y="59" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">0</text>
+<text x="52" y="183" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="bold" fill="#141414">I</text>
+<rect x="60.0" y="150" width="330.0" height="50" rx="0" fill="#e0f3ed" stroke="#009E73" stroke-width="1.4"/>
+<text x="225.0" y="182" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">imm[11:0]</text>
+<rect x="390.0" y="150" width="137.5" height="50" rx="0" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.4"/>
+<text x="458.8" y="182" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rs1</text>
+<rect x="527.5" y="150" width="82.5" height="50" rx="0" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.4"/>
+<text x="568.8" y="182" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">funct3</text>
+<rect x="610.0" y="150" width="137.5" height="50" rx="0" fill="#e8f4fb" stroke="#56B4E9" stroke-width="1.4"/>
+<text x="678.8" y="182" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">rd</text>
+<rect x="747.5" y="150" width="192.5" height="50" rx="0" fill="#e3eff7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="843.8" y="182" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">opcode</text>
+<text x="63.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">31</text>
+<text x="387.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">20</text>
+<text x="393.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">19</text>
+<text x="524.5" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">15</text>
+<text x="530.5" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">14</text>
+<text x="607.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">12</text>
+<text x="613.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">11</text>
+<text x="744.5" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">7</text>
+<text x="750.5" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">6</text>
+<text x="937.0" y="144" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#55554f">0</text>
+<text x="20" y="265" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">custom-0, opcode 0001011 (R type): accumulator, packed, GF(2⁸), mod q</text>
+<rect x="20" y="280" width="232" height="140" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="136.0" y="307" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 000</text>
+<text x="136.0" y="331" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mac, dmac, msu,</text>
+<text x="136.0" y="355" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">acc.set, acc.seth;</text>
+<text x="136.0" y="379" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">funct7[6] = 1: .lp</text>
+<rect x="262" y="280" width="232" height="140" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="378.0" y="307" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 001</text>
+<text x="378.0" y="331" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">acc.rd</text>
+<rect x="504" y="280" width="232" height="140" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="620.0" y="307" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 010</text>
+<text x="620.0" y="331" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">acc.rdh</text>
+<rect x="746" y="280" width="232" height="140" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="862.0" y="307" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 011</text>
+<text x="862.0" y="331" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">acc.rdl, acc.rdx</text>
+<rect x="20" y="430" width="232" height="140" rx="6" fill="#e3eff7" stroke="#0072B2" stroke-width="1.8"/>
+<text x="136.0" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 100</text>
+<text x="136.0" y="481" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">sadd, ssub,</text>
+<text x="136.0" y="505" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">radd16, rsub16,</text>
+<text x="136.0" y="529" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">pk16</text>
+<rect x="262" y="430" width="232" height="140" rx="6" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="378.0" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 101</text>
+<text x="378.0" y="481" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">gfmul4, gf.cfg,</text>
+<text x="378.0" y="505" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">gf.rd</text>
+<rect x="504" y="430" width="232" height="140" rx="6" fill="#fbe9df" stroke="#D55E00" stroke-width="1.8"/>
+<text x="620.0" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 110</text>
+<text x="620.0" y="481" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mqmul2, mqadd2,</text>
+<text x="620.0" y="505" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mqsub2, ctadd2,</text>
+<text x="620.0" y="529" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ctsub2, gsmul2,</text>
+<text x="620.0" y="553" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mq.cfg/zeta/rd/rdz</text>
+<rect x="746" y="430" width="232" height="140" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="862.0" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 111</text>
+<text x="862.0" y="481" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">reserved:</text>
+<text x="862.0" y="505" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">illegal instruction</text>
+<text x="20" y="615" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="start" font-weight="bold" fill="#141414">custom-1, opcode 0101011: address generators and the hardware loop</text>
+<rect x="20" y="630" width="232" height="115" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="136.0" y="657" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 000 (R)</text>
+<text x="136.0" y="681" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ar.set, ar.cfg,</text>
+<text x="136.0" y="705" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ar.mode (rd = N);</text>
+<text x="136.0" y="729" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lp.set, lp.sets</text>
+<rect x="262" y="630" width="232" height="115" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="378.0" y="657" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 001 (I)</text>
+<text x="378.0" y="681" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lh.a rd, arN</text>
+<rect x="504" y="630" width="232" height="115" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="620.0" y="657" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 010 (I)</text>
+<text x="620.0" y="681" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lw.a rd, arN</text>
+<rect x="746" y="630" width="232" height="115" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="862.0" y="657" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 011 (I)</text>
+<text x="862.0" y="681" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ar.rd/rds/rdm,</text>
+<text x="862.0" y="705" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lp.rd/rds (by imm)</text>
+<rect x="20" y="755" width="232" height="115" rx="6" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.8"/>
+<text x="136.0" y="782" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 100</text>
+<text x="136.0" y="806" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">reserved:</text>
+<text x="136.0" y="830" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">illegal instruction</text>
+<rect x="262" y="755" width="232" height="115" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="378.0" y="782" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 101 (I)</text>
+<text x="378.0" y="806" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lhu.a rd, arN</text>
+<rect x="504" y="755" width="232" height="115" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="620.0" y="782" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 110 (I)</text>
+<text x="620.0" y="806" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lp.setup rs1</text>
+<rect x="746" y="755" width="232" height="115" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="862.0" y="782" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">funct3 111</text>
+<text x="862.0" y="806" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">lp.end</text>
+<rect x="20" y="893" width="22" height="22" rx="2" fill="#e3eff7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="50" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">dsp_unit</text>
+<rect x="180" y="893" width="22" height="22" rx="2" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.4"/>
+<text x="210" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">gf_unit</text>
+<rect x="340" y="893" width="22" height="22" rx="2" fill="#fbe9df" stroke="#D55E00" stroke-width="1.4"/>
+<text x="370" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">mq_unit</text>
+<rect x="500" y="893" width="22" height="22" rx="2" fill="#e0f3ed" stroke="#009E73" stroke-width="1.4"/>
+<text x="530" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">agu</text>
+<rect x="660" y="893" width="22" height="22" rx="2" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.4"/>
+<text x="690" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">loop_unit</text>
+<rect x="820" y="893" width="22" height="22" rx="2" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.4"/>
+<text x="850" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">illegal</text>
+<text x="20" y="950" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">Standard opcodes: Zk in OP (0110011) and OP-IMM (0010011); A in AMO (0101111), funct3 010.</text>
+<text x="20" y="982" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">From rtl/core/decoder.v and the extension documents; not a measurement.</text>
+</svg>

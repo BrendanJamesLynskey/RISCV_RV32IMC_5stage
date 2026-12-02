@@ -1,8 +1,8 @@
 # The in-FPGA test harness
 
 The simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the
-board-side counterpart, built into the FPGA image, so the same kind of test runs on the Nexys A7. It was specified and approved
-before it was implemented (1 Dec 2026); the requirements are REQ-TH-1 to REQ-TH-19 in [specification.md](specification.md), with
+board-side counterpart, built into the FPGA image, so the same kind of test runs on the Nexys A7. It is specified by
+REQ-TH-1 to REQ-TH-19 (1 Dec 2026) in [specification.md](specification.md), with
 their status and evidence. This page is the document for the next engineer: every register, every frame, every error, what a user
 can and cannot do, and where the board and the simulation are allowed to differ.
 
@@ -179,7 +179,7 @@ Any difference not in this table is a defect.
 |---|---|---|---|
 | Speed and program size | Slow (the soak sim caps the program count and uses `DASH_EN=0`); a test caps cycles | Real time, hours possible | Tests take a `--count` and a timeout per target; results are compared as pass/fail and signatures, never as time |
 | Physical inputs | PDM microphone and the VGA picture are not modelled (the STFT check uses the on-chip tone); the simulation sets SW and buttons itself (`Sim.set_physical`) | Real microphone, monitor, hands on the switches | Tests that need them are board-only and say so; mic-free paths must give identical stream bytes. **Physical inputs are arbitrary on the board** (a raised SW2 turned a commanded 3000 Hz tone into the chirp on 1 Dec 2026; in simulation they are 0), so a shared test must not depend on them: every test except the override test takes every overridable input (SW0..SW14 and the five buttons: `Harness.set_all`, or a hex word to `--switches`) with explicit values, and `check_safety.py` fails a shared test that sets a partial mask |
-| Warm state across programs | Each sim run starts empty | The board keeps predictor, cache and memory state from earlier programs (`doc/board_soak.md`, bug 4) | Not a way to hide failures: the soak sim must also run programs back to back without reset; a board-only mismatch is a defect to investigate, never a skip |
+| Warm state across programs | Each sim run starts empty | The board keeps predictor, cache and memory state from earlier programs (`doc/board_soak.md`, the board-soak stale-prediction bug) | Not a way to hide failures: the soak sim must also run programs back to back without reset; a board-only mismatch is a defect to investigate, never a skip |
 | Observability | Waveforms, full traces | Frame grabs, LEDs, 7-segment, the snapshot | A check needing waveforms is sim-only; one needing a frame grab is board-only; both are named in the test |
 | Clock | Ideal | 50 MHz from the MMCM | None beyond the cycle-count equality already shown (REQ-FPGA-4) |
 | Reset | Testbench reset | CPU_RESETN, BREAK, soft reset | Soft reset must be identical on both |

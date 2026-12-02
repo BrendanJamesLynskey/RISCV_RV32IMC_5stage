@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 785" width="1000" height="785" role="img" aria-label="BRV32P memory map">
+<rect width="1000" height="785" fill="#ffffff"/>
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c8c86"/></marker></defs>
+<text x="325.0" y="40" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">4 GB address space (not to scale)</text>
+<rect x="210" y="60" width="230" height="170" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="325.0" y="127.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">SRAM (axi_sram):</text>
+<text x="325.0" y="151.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">address bits above</text>
+<text x="325.0" y="175.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the array ignored</text>
+<text x="198" y="67" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#141414">0x0000_0000</text>
+<rect x="210" y="230" width="230" height="170" rx="6" fill="#fcf1dc" stroke="#E69F00" stroke-width="1.8"/>
+<text x="325.0" y="297.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">peripheral window</text>
+<text x="325.0" y="321.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">uncached, through</text>
+<text x="325.0" y="345.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the bridge</text>
+<text x="198" y="237" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#141414">0x2000_0000</text>
+<rect x="210" y="400" width="230" height="260" rx="6" fill="#e0f3ed" stroke="#009E73" stroke-width="1.8"/>
+<text x="325.0" y="427" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">SRAM aliases (every</text>
+<text x="325.0" y="451" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">address outside</text>
+<text x="325.0" y="475" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">the window)</text>
+<text x="198" y="407" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#141414">0x3000_0000</text>
+<text x="198" y="667" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#141414">0xFFFF_FFFF</text>
+<rect x="218" y="545" width="214" height="70" rx="3" fill="#f7ebf2" stroke="#CC79A7" stroke-width="1.8" stroke-dasharray="6 3"/>
+<text x="325.0" y="572" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">secure-boot build:</text>
+<text x="325.0" y="598" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">image at 0x8000_0000</text>
+<text x="198" y="552" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="normal" fill="#141414">0x8000_0000</text>
+<text x="772.5" y="40" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#141414">Peripheral window, bits [11:8]</text>
+<rect x="560" y="60" width="425" height="52" rx="0" fill="#f7ebf2" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="93" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x000</text>
+<text x="700" y="93" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 0: GPIO</text>
+<rect x="560" y="112" width="425" height="52" rx="0" fill="#f7ebf2" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="145" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x100</text>
+<text x="700" y="145" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 1: UART</text>
+<rect x="560" y="164" width="425" height="52" rx="0" fill="#f7ebf2" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="197" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x200</text>
+<text x="700" y="197" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 2: timer</text>
+<rect x="560" y="216" width="425" height="52" rx="0" fill="#f7ebf2" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="249" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x300</text>
+<text x="700" y="249" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 3: secure-boot fuse</text>
+<rect x="560" y="268" width="425" height="52" rx="0" fill="#f0f0ed" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="301" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x400</text>
+<text x="700" y="301" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 4: dashboard text (W)</text>
+<rect x="560" y="320" width="425" height="52" rx="0" fill="#f0f0ed" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="353" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x500</text>
+<text x="700" y="353" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 5: extension (STFT)</text>
+<rect x="560" y="372" width="425" height="52" rx="0" fill="#f0f0ed" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="405" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x600</text>
+<text x="700" y="405" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 6: extension</text>
+<rect x="560" y="424" width="425" height="52" rx="0" fill="#f0f0ed" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x700</text>
+<text x="700" y="457" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 7: extension</text>
+<rect x="560" y="476" width="425" height="52" rx="0" fill="#e8f4fb" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="509" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x800</text>
+<text x="700" y="509" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot 8: test harness</text>
+<rect x="560" y="528" width="425" height="52" rx="0" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+<text x="570" y="561" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">+0x900..F00</text>
+<text x="700" y="561" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">alias of slot 0</text>
+<path d="M440,230 L560,60" fill="none" stroke="#8c8c86" stroke-width="1.4" stroke-dasharray="4 4"/>
+<path d="M440,400 L560,580" fill="none" stroke="#8c8c86" stroke-width="1.4" stroke-dasharray="4 4"/>
+<text x="560" y="612" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">Bits [27:12] are ignored (partial decode);</text>
+<text x="560" y="639" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">bits [7:0] address the registers; each</text>
+<text x="560" y="666" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">slot is 256 bytes. Slots 4 to 8 leave</text>
+<text x="560" y="693" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">the SoC as ports to board-level blocks.</text>
+<text x="20" y="740" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">SRAM size: MEM_DEPTH words, 8192 (32 KB) in the SoC by default, 32768 (128 KB) on the board.</text>
+<text x="20" y="768" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">From rtl/bus/axi_interconnect.v, axi_periph_bridge.v, axi_sram.v; not a measurement.</text>
+</svg>

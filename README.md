@@ -1,4 +1,4 @@
-# BRV32P — 5-Stage Pipelined RV32IMC RISC-V SoC
+# BRV32P — 5-Stage Pipelined RV32IMAC RISC-V SoC
 
 A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** for Brendan, **RV32** for the 32-bit RISC-V base ISA, **P** for pipelined. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
@@ -30,7 +30,7 @@ Results are labelled as board measurements, simulation or tool results throughou
 | **Bus** | AXI4-Lite, 2-master / 2-slave interconnect with priority arbiter |
 | **Memory** | 32 KB unified backing SRAM |
 | **Peripherals** | GPIO (with interrupts), UART (8N1 TX/RX), Timer/counter |
-| **CSRs** | Machine-mode subset: `mstatus`, `mie`, `mip`, `mepc`, `mcause`, `mtvec`; the 64-bit counters `mcycle`/`minstret` with their high halves and the user aliases `cycle`/`instret` ([doc/performance_counters.md](doc/performance_counters.md)) |
+| **CSRs** | Machine-mode subset: `mstatus`, `misa`, `mie`, `mip`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`, `mcountinhibit`, and the Zkr `seed`; the 64-bit counters `mcycle`/`minstret` with their high halves and the user aliases `cycle`/`instret` ([doc/performance_counters.md](doc/performance_counters.md)) |
 | **Toolchain** | Icarus Verilog 10.1+ (`-g2005`); CocoTB for Python-based tests |
 
 ### Languages
@@ -65,7 +65,7 @@ A SystemVerilog UVM bench ([doc/verification/04-uvm.md](doc/verification/04-uvm.
 ```
 
 - **Forwarding paths:** EX/MEM → EX (ALU result), MEM/WB → EX (load result after one stall cycle)
-- **Compressed decode:** 16-bit RV32C instructions are expanded to 32-bit equivalents in the ID stage before entering the main decode path
+- **Compressed decode:** 16-bit RV32C instructions are expanded to 32-bit equivalents in the second fetch stage (IF2) before entering the main decode path
 - **M-extension:** Multiplies compute in MEM, on one 33×33 signed multiplier for all four forms (a dependent instruction waits one cycle, as after a load); divides use a 32-step restoring divider in EX, which stalls the pipeline until the result is ready
 
 ---
@@ -447,7 +447,7 @@ faster than xorshift32), and jumps it a million steps ahead in 289 cycles (34× 
 Chien search 11.3× faster than exp/log tables, and AES InvMixColumns 2.8× faster than packed C. Xbrvdsp's
 packed arithmetic mod q ([doc/lattice_crypto.md](doc/lattice_crypto.md)), two 16-bit lanes with Montgomery
 multiplication and Cooley–Tukey and Gentleman–Sande butterfly instructions, takes ML-KEM's NTT 5.9×, its
-inverse 8.3× and a whole product of two polynomials 6.1× faster than pq-crystals' reference C; once the
+inverse 7.6× and a whole product of two polynomials 5.98× faster than pq-crystals' reference C; once the
 arithmetic is one instruction per butterfly pair, the write-through D-cache's stores set the pace, and merging
 two NTT layers per pass halves them. The ML-KEM model the expected values come from passes NIST's ACVP vectors
 and C2SP CCTV's accumulated test vectors. The benchmark
@@ -466,13 +466,13 @@ implicit-rejection key for a tampered ciphertext ([doc/lattice_crypto.md](doc/la
 
 | Operation | Reference | Xbrvdsp | Speed-up | Keccak's share with Xbrvdsp |
 |---|---|---|---|---|
-| KeyGen | 813,225 | 670,864 | 1.21× | 67% |
-| Encaps | 938,981 | 715,958 | 1.31× | 61% |
-| Decaps | 1,119,630 | 801,387 | 1.40× | 54% |
+| KeyGen | 813,225 | 668,773 | 1.22× | 67% |
+| Encaps | 938,981 | 713,517 | 1.32× | 61% |
+| Decaps | 1,119,630 | 800,126 | 1.40× | 54% |
 
 These use the fastest Keccak-f[1600]: bit-interleaved 32-bit lanes with Zbkb (`rori`, `andn`, `zip`/`unzip`),
 16,707 cycles a permutation against 39,174 for 64-bit lanes in plain C (29,258 for interleaved lanes without
-Zbkb). The whole of ML-KEM-512 takes 2,989,889 cycles with Xbrvdsp, 2.14× faster than the original reference
+Zbkb). The whole of ML-KEM-512 takes 2,982,301 cycles with Xbrvdsp (re-measured on 2 Dec 2026 after the multiplier pipelining; the reference column is unchanged by it), 2.15× faster than the original reference
 build (6,406,500); the arithmetic mod q alone gave 1.19× while Keccak took three quarters of the time
 ([details](doc/lattice_crypto.md#step-6-a-faster-keccak)).
 
@@ -512,7 +512,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
-That is 109 applicable ISA tests. Three upstream tests are listed as not applicable, with reasons in
+That is 109 applicable upstream ISA tests (rv32ui, rv32um and rv32uc, built without and with C; the rv32ua runs of the A extension and the directed tests are counted separately in their own rows and in [doc/a_extension.md](doc/a_extension.md)). Three upstream tests are listed as not applicable, with reasons in
 `run_isa.sh`: `ma_data` twice (needs hardware misaligned access; this core traps, as the spec allows) and
 `fence_i` assembled with C (it overwrites compressed code). Spike behaves identically on all three. The directed
 tests were checked against mutants of the RTL with the behaviour removed, and each mutant fails (a statement from the build session: the mutant list and its log are not in this repository, so REQ-VER-4 is marked Partly met).
@@ -642,7 +642,7 @@ ID meanwhile).
 
 The BHT uses a 2-bit saturating counter per entry; the BHT and BTB are indexed and tagged by halfword address
 (`pc[31:1]`). The BTB caches the resolved target. A misprediction, including a taken prediction for an instruction
-that turns out not to be a branch, flushes the two younger instructions (2-cycle penalty).
+that turns out not to be a branch, flushes the younger instructions in the front end (3-cycle penalty).
 
 ### Cache coherence
 
@@ -651,14 +651,17 @@ the I-cache and refetches the next instruction, which makes code written by stor
 
 ### AXI4-Lite interconnect
 
-The 2M → 2S crossbar grants exclusive access to each slave on a fixed-priority basis (core > I-cache on bus 0; core > D-cache on bus 1). Outstanding transactions are single-beat only (no bursts).
+A single arbiter in `axi_interconnect.v` serves one master at a time: the D-cache (master 1) is granted ahead of the I-cache (master 0) when both request. Outstanding transactions are single-beat only (no bursts).
 
 ---
 
 ## Known Limitations
 
 - No virtual memory or privilege levels below Machine mode
-- UART baud rate is fixed at elaboration time (set in `brv32p_defs.vh`)
+- UART baud rate resets to the `CLK_DIV_RESET` parameter of `uart.v` (867, 115200 baud at 100 MHz) and software can change it through the `CLK_DIV` register
+- `WFI` is not implemented: the decoder treats it as an illegal instruction, where the privileged specification allows it to execute as a no-op in M-mode (see [doc/rtos.md](doc/rtos.md))
+- JAL and JALR never train the BTB, so every call and return costs a mispredict
+- CSRs that are not implemented read as 0
 - No DMA engine; peripheral access is polled or interrupt-driven
 - Misaligned loads and stores trap (cause 4/6) rather than being split in hardware
 - Interrupts: timer and one combined external line (GPIO | UART); no nesting support beyond what software does
@@ -697,14 +700,15 @@ Software on this core: bare metal (the benchmarks and firmware in `tests/`), an 
 
 ## Licence
 
-MIT
+Apache License 2.0 ([LICENSE](LICENSE)). Third-party code keeps its own licence, listed in [NOTICE](NOTICE):
+riscv-formal (ISC), FreeRTOS-Kernel (MIT) and the pq-crystals ML-KEM reference algorithms (public domain or Apache-2.0).
 
 ---
 
 ## FPGA results
 
 Out-of-context synthesis, place and route with `scripts/vivado_ooc.tcl`. Vivado 2025.2; part xc7a100tcsg324-1, the
-Artix-7 on a Digilent Nexys A7-100T; 100 MHz target. Whole SoC, with the 32 KB SRAM.
+Artix-7 on a Digilent Nexys A7-100T; a 10 ns constraint, to measure the achievable clock (the board runs at 50 MHz). Whole SoC, with the 32 KB SRAM.
 
 | Resource | Used | Available | |
 |---|---|---|---|
@@ -714,7 +718,7 @@ Artix-7 on a Digilent Nexys A7-100T; 100 MHz target. Whole SoC, with the 32 KB S
 | DSP48 | 17 | 240 | the 33×33 RV32M multiplier, the DSP unit's 16×16 multipliers and the mod-q unit's |
 | **Fmax** | **58.7 MHz** | | WNS −7.05 ns at 10 ns (2 Dec 2026; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
 | Power (vectorless) | 233 mW | | 148 mW dynamic and 85 mW static at the 100 MHz constraint; default toggle rates, so a comparison between designs, not a program's power |
-| Power (simulated activity) | 256 / 200 mW | | Measured on the 63.9 MHz build. ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
+| Power (simulated activity) | 256 / 200 mW | | Measured on the 63.9 MHz build. ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product with static power included, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
 
 **Critical path** (22 logic levels, 16.8 ns, 74% routing): the redirect and counter loop, from the forwarding
 compare on `rd_addr_mem` through branch resolve, the BTB target and the loop unit's redirect compare into the

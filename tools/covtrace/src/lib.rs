@@ -2,7 +2,8 @@
 //! written by tests/isa/tb_isa.v, described in doc/pipeline_trace.md).
 //!
 //! One line per cycle, 47 fields once the `|` separators are dropped. The
-//! coverage model has five bin sets, each a cross of two small enumerations:
+//! coverage model has six bin sets, each a cross of two small enumerations (the `cache` set,
+//! listed last, needs the cache-event fields):
 //!
 //! * `value`   instruction class x result corner value (at write-back)
 //! * `fwd`     forwarding source and operand x consumer class (leaving EX)

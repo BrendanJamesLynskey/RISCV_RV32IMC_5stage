@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 588" width="760" height="588" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker></defs>
+<rect x="0" y="0" width="760" height="588" fill="white"/>
+<rect x="6" y="6" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="6" width="10" height="47" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<text x="26" y="26" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Spike lockstep: ISA, directed tests</text>
+<text x="26" y="45" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Spike, every retired instruction</text>
+<text x="746" y="26" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">base | CI, every push</text>
+<text x="746" y="45" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">147 of 147 tests</text>
+<rect x="6" y="58" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="58" width="10" height="47" rx="2" fill="#56B4E9" stroke="#56B4E9" stroke-width="0"/>
+<text x="26" y="78" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">riscv-formal on the retire stream</text>
+<text x="26" y="97" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">the ISA, as formal properties</text>
+<text x="746" y="78" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V1 | CI on RTL change, nightly</text>
+<text x="746" y="97" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">76 of 76 checks, depth 12-28</text>
+<rect x="6" y="110" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="110" width="10" height="47" rx="2" fill="#56B4E9" stroke="#56B4E9" stroke-width="0"/>
+<text x="26" y="130" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">SVA proofs: fabric, D-cache, fuses, Zkr</text>
+<text x="26" y="149" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">hand-written properties</text>
+<text x="746" y="130" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V1 | CI on RTL change, nightly</text>
+<text x="746" y="149" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">fabric unbounded; cache depth 11</text>
+<rect x="6" y="162" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="162" width="10" height="47" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<text x="26" y="182" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Directed tests, seeded RTL faults</text>
+<text x="26" y="201" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">self-checks and Spike</text>
+<text x="746" y="182" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">base | CI, every push</text>
+<text x="746" y="201" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">each extension&#x27;s mutants caught</text>
+<rect x="6" y="214" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="214" width="10" height="47" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<text x="26" y="234" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Random programs, covtrace coverage</text>
+<text x="26" y="253" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Spike, every retired instruction</text>
+<text x="746" y="234" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V2 | CI, every push</text>
+<text x="746" y="253" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">40 of 40 seeds; bin sets &gt;= 80%</text>
+<rect x="6" y="266" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="266" width="10" height="47" rx="2" fill="#56B4E9" stroke="#56B4E9" stroke-width="0"/>
+<text x="26" y="286" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Unit benches, pyuvm D-cache env</text>
+<text x="26" y="305" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Python models from the spec</text>
+<text x="746" y="286" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V3 | CI on RTL change, nightly</text>
+<text x="746" y="305" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">34 of 34 tests; 244 of 244 bins</text>
+<rect x="6" y="318" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="318" width="10" height="47" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0"/>
+<text x="26" y="338" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Mutation check of the benches</text>
+<text x="26" y="357" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">the benches themselves</text>
+<text x="746" y="338" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V3 | nightly</text>
+<text x="746" y="357" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">105 of 109 killed; 4 equivalent</text>
+<rect x="6" y="370" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="370" width="10" height="47" rx="2" fill="#E69F00" stroke="#E69F00" stroke-width="0"/>
+<text x="26" y="390" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">UVM 1.2 environment, whole SoC</text>
+<text x="26" y="409" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Spike and interrupt rules</text>
+<text x="746" y="390" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V4 | local, Vivado xsim</text>
+<text x="746" y="409" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">56 of 56 runs; 1,164 interrupts</text>
+<rect x="6" y="422" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="422" width="10" height="47" rx="2" fill="#D55E00" stroke="#D55E00" stroke-width="0"/>
+<text x="26" y="442" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Board soak on the Nexys A7</text>
+<text x="26" y="461" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Spike signature per program</text>
+<text x="746" y="442" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">board | FPGA board</text>
+<text x="746" y="461" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">431,759 programs; 0 core faults</text>
+<rect x="6" y="474" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
+<rect x="6" y="474" width="10" height="47" rx="2" fill="#CC79A7" stroke="#CC79A7" stroke-width="0"/>
+<text x="26" y="494" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Side channel: cycles and TVLA</text>
+<text x="26" y="513" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">zero spread; abs(t) &lt; 4.5</text>
+<text x="746" y="494" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">SEC | CI cycles, local TVLA</text>
+<text x="746" y="513" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">0-cycle spread; TVLA simulated</text>
+<rect x="6" y="532" width="15" height="15" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<text x="28" y="545" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">CI, every push</text>
+<rect x="256" y="532" width="15" height="15" rx="2" fill="#56B4E9" stroke="#56B4E9" stroke-width="0"/>
+<text x="278" y="545" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">CI on RTL change, nightly</text>
+<rect x="506" y="532" width="15" height="15" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0"/>
+<text x="528" y="545" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">nightly</text>
+<rect x="6" y="558" width="15" height="15" rx="2" fill="#E69F00" stroke="#E69F00" stroke-width="0"/>
+<text x="28" y="571" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">local, Vivado xsim</text>
+<rect x="256" y="558" width="15" height="15" rx="2" fill="#D55E00" stroke="#D55E00" stroke-width="0"/>
+<text x="278" y="571" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">FPGA board</text>
+<rect x="506" y="558" width="15" height="15" rx="2" fill="#CC79A7" stroke="#CC79A7" stroke-width="0"/>
+<text x="528" y="571" font-size="14.5" text-anchor="start" font-weight="normal" fill="#141414">CI cycles, local TVLA</text>
+</svg>

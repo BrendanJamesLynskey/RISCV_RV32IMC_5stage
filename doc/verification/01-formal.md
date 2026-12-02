@@ -134,10 +134,11 @@ the proof is that its own outputs do.
 
 All results are in `tests/formal/logs/`; the runs were on 28 Nov 2026 with oss-cad-suite 2026-11-12 (Yosys 0.70, boolector).
 
-**riscv-formal, CI subset: 76 of 76 checks pass** (`riscv_formal_fast_results.txt`; each check's sby last line is in
+**riscv-formal, CI subset as of 28 Nov 2026, before the A extension: 76 of 76 checks pass** (`riscv_formal_fast_results.txt`; each check's sby last line is in
 `riscv_formal_fast_sby_last_lines.txt`). The 76 are 70 instruction checks (RV32I, M and C) and `reg`, `pc_fwd`,
 `pc_bwd`, `causal`, `unique` and `liveness`. Wall time for
 the whole subset: about 55 minutes at three parallel runs on the shared machine.
+The CI gate is now 86 checks: these 76 and the 10 specs of LR and the nine AMOs (`doc/a_extension.md`).
 
 | Group | Depth (CI) | Result |
 |---|---|---|

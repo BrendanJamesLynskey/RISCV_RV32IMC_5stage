@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Inputs, expected results and accuracy for the DSP comparison (dspcmp.c).
+
+Usage: gen_dspcmp.py header > dspcmp_data.h
+       gen_dspcmp.py snr [<spike commit log> <dspcmp_f.elf>]   # the SNR table (JSON on stdout)
+
+The fixed-point kernels are dsp.c's, on gen_data.py's inputs (the same seeds).
+The float32 kernels (dspcmp_float.c) compute the same filters on the same
+samples, converted exactly to float (q / 32768) with the same coefficients
+(the Q15 or Q14 integers divided by 2^15 or 2^14, also exact):
+
+fir:    y[n] = sum_k h[k] x[n+k], k = 0..15 in order, 64 outputs
+energy: sum of x[i]^2, i = 0..255 in order
+biquad: two direct-form-I sections in cascade, in place,
+        y = b0 x + b1 x1 + b2 x2 - a1 y1 - a2 y2, left to right
+fft:    64-point radix-2 decimation in time, bit-reversed copy then 6 stages,
+        t = b w (tr = br wr - bi wi, ti = br wi + bi wr), outputs a + t, a - t.
+        No scaling: the fixed-point kernel halves at every stage (DFT / 64).
+        Twiddles: float32 of cos and -sin (the fixed point uses Q15 ones).
+
+The header holds every float as its bit pattern, and the expected float32
+results as the C code computes them without fused multiply-add (the soft-float
+build): numpy float32 scalar operations, each rounded to nearest-even, in the C
+order. dspcmp.c compares the soft-float results with them bit for bit.
+
+snr: each version's output against a float64 reference computed from the same
+inputs and coefficients (for the FFT, numpy's DFT with exact twiddles), as
+10 log10(sum ref^2 / sum (out - ref)^2). The fixed-point outputs are the bit-exact
+integer models in gen_data.py, which dspcmp.c checks the RTL against; the
+float32 (soft-float) outputs are the model below, also checked bit for bit;
+the hardware-float (F) outputs, which use fmadd where GCC contracts, are read
+from Spike's commit log of dspcmp_f.elf (the last store to each output word).
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_data as gd  # noqa: E402
+
+F = np.float32
+CROSS = os.environ.get("CROSS", "riscv64-unknown-elf-")
+
+
+def inputs():
+    xq = gd.q15_samples(gd.OUTS + gd.TAPS - 1, 1)
+    hq = gd.lowpass(gd.TAPS)
+    eq = gd.q15_samples(gd.NE, 7)
+    secs = gd.butterworth_sections()
+    bq = [v // 2 for v in gd.q15_samples(gd.NB, 11)]
+    fs = gd.q15_samples(2 * gd.NFFT, 17)
+    fq = [(fs[2 * i] // 4, fs[2 * i + 1] // 4) for i in range(gd.NFFT)]
+    return xq, hq, eq, secs, bq, fq
+
+
+def twiddles_f32(n):
+    return [(F(math.cos(2 * math.pi * k / n)), F(-math.sin(2 * math.pi * k / n))) for k in range(n // 2)]
+
+
+# float32 models, in the C order, no fused multiply-add
+def fir_f32(x, h, outs, taps):
+    y = []
+    for n in range(outs):
+        acc = F(0)
+        for k in range(taps):
+            acc = F(acc + F(h[k] * x[n + k]))
+        y.append(acc)
+    return y
+
+
+def energy_f32(x):
+    acc = F(0)
+    for v in x:
+        acc = F(acc + F(v * v))
+    return acc
+
+
+def biquad_f32(x, secs):
+    y = list(x)
+    for b0, b1, b2, a1, a2 in secs:
+        x1 = x2 = y1 = y2 = F(0)
+        for i in range(len(y)):
+            x0 = y[i]
+            acc = F(F(b0 * x0) + F(b1 * x1))
+            acc = F(acc + F(b2 * x2))
+            acc = F(acc - F(a1 * y1))
+            acc = F(acc - F(a2 * y2))
+            x2, x1, y2, y1 = x1, x0, y1, acc
+            y[i] = acc
+    return y
+
+
+def bitrev(n):
+    bits = n.bit_length() - 1
+    return [int(format(i, f"0{bits}b")[::-1], 2) for i in range(n)]
+
+
+def fft_f32(x, tw):
+    n = len(x)
+    y = [x[j] for j in bitrev(n)]
+    length = 2
+    while length <= n:
+        half, step = length // 2, n // length
+        for s in range(0, n, length):
+            for j in range(half):
+                wr, wi = tw[j * step]
+                (ar, ai), (br, bi) = y[s + j], y[s + j + half]
+                tr = F(F(br * wr) - F(bi * wi))
+                ti = F(F(br * wi) + F(bi * wr))
+                y[s + j] = (F(ar + tr), F(ai + ti))
+                y[s + j + half] = (F(ar - tr), F(ai - ti))
+        length *= 2
+    return y
+
+
+def bits(v):
+    return int(np.array([v], dtype=np.float32).view(np.uint32)[0])
+
+
+def header():
+    xq, hq, eq, secs, bq, fq = inputs()
+    x = [F(v / 32768) for v in xq]
+    h = [F(v / 32768) for v in hq]
+    e = [F(v / 32768) for v in eq]
+    cs = [tuple(F(c / 16384) for c in s) for s in secs]
+    b = [F(v / 32768) for v in bq]
+    fx = [(F(r / 32768), F(i / 32768)) for r, i in fq]
+    tw = twiddles_f32(gd.NFFT)
+
+    def arr(name, vals, align=4):
+        vals = [bits(v) for v in vals]
+        rows = [", ".join(f"0x{v:08x}" for v in vals[i:i + 8]) for i in range(0, len(vals), 8)]
+        return (f"static const uint32_t {name}_bits[{len(vals)}] __attribute__((aligned({align}))) = {{\n  "
+                + ",\n  ".join(rows) + "\n};\n")
+
+    out = ["/* dspcmp_data.h: generated by gen_dspcmp.py; do not edit. float32 values as bit patterns. */"]
+    out.append(arr("fir_xf", x))
+    out.append(arr("fir_hf", h))
+    out.append(arr("fir_yf_expect", fir_f32(x, h, gd.OUTS, gd.TAPS)))
+    out.append(arr("energy_xf", e))
+    out.append(f"#define ENERGY_F_EXPECT 0x{bits(energy_f32(e)):08x}u\n")
+    out.append(arr("biquad_cf", [c for s in cs for c in s]))
+    out.append(arr("biquad_xf", b))
+    out.append(arr("biquad_yf_expect", biquad_f32(b, cs)))
+    out.append(arr("fft_xf", [v for p in fx for v in p], 512))
+    out.append(arr("fft_wf", [v for p in tw for v in p]))
+    out.append(arr("fft_yf_expect", [v for p in fft_f32(fx, tw) for v in p]))
+    print("\n".join(out))
+
+
+def snr_db(out, ref):
+    out, ref = np.asarray(out, dtype=np.complex128), np.asarray(ref, dtype=np.complex128)
+    err = np.sum(np.abs(out - ref) ** 2)
+    sig = np.sum(np.abs(ref) ** 2)
+    return math.inf if err == 0 else 10 * math.log10(sig / err)
+
+
+def spike_outputs(log, elf):
+    """The last value stored to each word of the F build's output arrays,
+    from Spike's commit log ("mem 0xADDR 0xVALUE" on a store)."""
+    syms = {}
+    for line in subprocess.run([CROSS + "nm", "-S", elf], capture_output=True, text=True, check=True).stdout.split("\n"):
+        p = line.split()
+        if len(p) == 4:
+            syms[p[3]] = (int(p[0], 16), int(p[1], 16))
+    mem = {}
+    with open(log) as f:
+        for line in f:
+            if " mem " not in line:
+                continue
+            p = line.split()
+            i = p.index("mem")
+            if i + 2 < len(p):             # a store: address and value
+                mem[int(p[i + 1], 16)] = int(p[i + 2], 16)
+
+    def words(name):
+        a, size = syms[name]
+        return [np.array([mem[a + 4 * k]], dtype=np.uint32).view(np.float32)[0] for k in range(size // 4)]
+    return {k: words(k) for k in ("fir_yf", "energy_yf", "biquad_yf", "fft_yf")}
+
+
+def snr(log=None, elf=None):
+    xq, hq, eq, secs, bq, fq = inputs()
+    # float64 references
+    fir_ref = [sum(hq[k] * xq[n + k] for k in range(gd.TAPS)) / 2**30 for n in range(gd.OUTS)]
+    en_ref = sum(v * v for v in eq) / 2**30                       # exact in float64? 2^53 > 256 * 2^30
+    y = [v / 32768 for v in bq]
+    for s in secs:
+        b0, b1, b2, a1, a2 = (c / 16384 for c in s)
+        x1 = x2 = y1 = y2 = 0.0
+        for i in range(len(y)):
+            x0 = y[i]
+            acc = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            x2, x1, y2, y1 = x1, x0, y1, acc
+            y[i] = acc
+    bq_ref = y
+    fft_ref = np.fft.fft([complex(r, i) / 32768 for r, i in fq])
+
+    # fixed point: gen_data's bit-exact integer models
+    fir_fx = [gd.sat16((sum(hq[k] * xq[n + k] for k in range(gd.TAPS)) + (1 << 14)) >> 15) / 32768 for n in range(gd.OUTS)]
+    en_fx = sum(v * v for v in eq) / 2**30
+    bq_fx = [v / 32768 for v in gd.biquad(bq, secs)]
+    fft_fx = [complex(r, i) * 64 / 32768 for r, i in gd.fft_q15(fq, gd.fft_twiddles(gd.NFFT))]
+
+    # float32, soft-float (no fma)
+    x = [F(v / 32768) for v in xq]
+    h = [F(v / 32768) for v in hq]
+    e = [F(v / 32768) for v in eq]
+    cs = [tuple(F(c / 16384) for c in s) for s in secs]
+    fx = [(F(r / 32768), F(i / 32768)) for r, i in fq]
+    fir_sf = fir_f32(x, h, gd.OUTS, gd.TAPS)
+    en_sf = energy_f32(e)
+    bq_sf = biquad_f32([F(v / 32768) for v in bq], cs)
+    fft_sf = [complex(float(r), float(i)) for r, i in fft_f32(fx, twiddles_f32(gd.NFFT))]
+
+    res = {
+        "fir": {"fixed": snr_db(fir_fx, fir_ref), "soft": snr_db(fir_sf, fir_ref)},
+        "energy": {"fixed": snr_db([en_fx], [en_ref]), "soft": snr_db([float(en_sf)], [en_ref])},
+        "biquad": {"fixed": snr_db(bq_fx, bq_ref), "soft": snr_db(bq_sf, bq_ref)},
+        "fft": {"fixed": snr_db(fft_fx, fft_ref), "soft": snr_db(fft_sf, fft_ref)},
+    }
+    if log:
+        o = spike_outputs(log, elf)
+        res["fir"]["hard"] = snr_db([float(v) for v in o["fir_yf"]], fir_ref)
+        res["energy"]["hard"] = snr_db([float(o["energy_yf"][0])], [en_ref])
+        res["biquad"]["hard"] = snr_db([float(v) for v in o["biquad_yf"]], bq_ref)
+        f = o["fft_yf"]
+        res["fft"]["hard"] = snr_db([complex(float(f[2 * i]), float(f[2 * i + 1])) for i in range(gd.NFFT)], fft_ref)
+        # how many outputs differ from the no-fma model: where fmadd changed the rounding
+        res["hard_differs"] = {
+            "fir": sum(bits(a) != bits(b) for a, b in zip(o["fir_yf"], fir_sf)),
+            "biquad": sum(bits(a) != bits(b) for a, b in zip(o["biquad_yf"], bq_sf)),
+            "energy": int(bits(o["energy_yf"][0]) != bits(en_sf)),
+            "fft": sum(bits(a) != bits(b) for a, b in zip(o["fft_yf"], [F(v) for c in fft_sf for v in (c.real, c.imag)])),
+        }
+    json.dump(res, sys.stdout, indent=1, default=lambda v: None)
+    print()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "header":
+        header()
+    elif len(sys.argv) > 1 and sys.argv[1] == "snr":
+        snr(*sys.argv[2:4])
+    else:
+        sys.exit(__doc__)

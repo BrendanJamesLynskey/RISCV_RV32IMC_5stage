@@ -151,6 +151,11 @@ RISCV_RV32IMC_5stage/
 │   │   ├── bp_sweep.sh, bp_report.py # Branch predictor sweep (kinds, table sizes, history) and its tables
 │   │   ├── cache_sweep.sh, cache_model.py, cache_report.py  # Cache size sweeps in the RTL, the 3-C model (ways, line size), tables and plots
 │   │   ├── run_kem_cpi.sh            # The same for ML-KEM-512, through a named pipe
+│   │   ├── run_dspcmp.sh             # Xbrvdsp against RV32IM fixed point, soft float (RTL) and an RV32IMF estimate (Spike + model); see doc/dsp_vs_standard.md
+│   │   ├── dspcmp.c, dspcmp_float.c, dspcmp.h  # The comparison program: dsp.c's fixed-point kernels and the same filters in float32
+│   │   ├── gen_dspcmp.py             # Float32 inputs and bit-exact expected results; SNR of every version against float64
+│   │   ├── dspcmp_model.py           # Trace-driven timing model (BRV32P hazards, predictor, write buffer; optional FPU latencies)
+│   │   ├── dspcmp_report.py          # Model check against the RTL, the F estimate, SNR, code size, the chart
 │   │   ├── sim.sh                    # Build/run the testbench with Icarus or (SIM=verilator) Verilator
 │   │   ├── run_kem.sh                # The whole of ML-KEM-512 (kem_main.c), reference and Xbrvdsp builds, three Keccak variants
 │   │   ├── keccak.c                  # Keccak-f[1600], SHA3-256/512, SHAKE128/256 in C: 64-bit lanes, or bit-interleaved 32-bit lanes (with Zbkb)
@@ -208,6 +213,7 @@ RISCV_RV32IMC_5stage/
 │   ├── industry_benchmarks.md        # CoreMark and Embench IoT in RTL simulation: method and conditions, CoreMark/MHz, Embench speed and size, what limits them, sourced comparison
 │   ├── secure_boot.md                # Secure boot: a boot ROM measures the image with Zknh, a write-once fuse block compares, a gate stops the fetch; proofs; what it does not protect against
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
+│   ├── dsp_vs_standard.md            # Xbrvdsp against the standard routes: RV32IM fixed point, soft float (measured), RV32IMF (estimated); SNR, code size, area, the P extension
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
 │   ├── board_soak.md                 # Long randomised runs on the board: the UART loader, programs checked against Spike, interrupts the architecture cannot see, what it cannot catch
@@ -344,6 +350,7 @@ scripts/lint.sh                          # Verilator -Wall; waivers and reasons 
 tests/bench/run_bench.sh                 # build, run, check against Spike, report
 tests/coremark/run_coremark.sh           # EEMBC CoreMark (SIM=verilator; OPT=, ITERATIONS=, LOCKSTEP=1, CPI=1); see doc/industry_benchmarks.md
 tests/embench/run_embench.sh             # Embench IoT 1.0 speed and size scores (Verilator: take a heavy slot); see doc/industry_benchmarks.md
+tests/bench/run_dspcmp.sh                # Xbrvdsp against RV32IM fixed point, soft float and an RV32IMF estimate; see doc/dsp_vs_standard.md
 tests/bench/run_kem.sh                   # the whole of ML-KEM-512, reference and Xbrvdsp builds (HOST=1: check on the host)
 tests/bench/run_ct.sh                    # constant-time Decaps: cycles for valid and tampered ciphertexts; see doc/constant_time.md
 tests/bench/run_kem.sh                   # (MASKED=1: the masked Decaps, host test over ACVP vectors with HOST=1; see doc/masked_mlkem.md)

@@ -9,6 +9,9 @@
  * its loops, its data) is the same as without it and the cycles measured between marks do not move;
  * only the start-up before main takes longer. _start calls it exactly where it called main: it
  * clears, then tail-calls main, which returns to the code after the call.
+ *
+ * A build with hardware float (__riscv_flen; only dspcmp.c's F build, on Spike) first turns the FPU
+ * on (mstatus.FS); every other build assembles exactly as before.
  */
   .section .text.init
   .globl _start
@@ -16,6 +19,10 @@ _start:
   la      sp, _stack_top
   la      t0, trap
   csrw    mtvec, t0
+#ifdef __riscv_flen
+  li      t0, 0x2000                  /* mstatus.FS = Initial: a hardware-float build (dspcmp.c on Spike) */
+  csrs    mstatus, t0
+#endif
   call    crt_bss_main
   beqz    a0, 1f
   slli    a0, a0, 1

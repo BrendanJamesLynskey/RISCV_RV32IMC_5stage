@@ -10,6 +10,16 @@ scripts: data.js app.js
 <main id="main">
 <section class="hero"><div class="wrap">
   <h1>BRV32P: an RV32IMC core, <span class="hl">measured</span></h1>
+  <div class="question">
+    <p><b>The question.</b> Can one engineer, directing agents, specify and verify a complete RISC-V core that runs real software at useful speed, and then extend it to run specialised workloads, such as post-quantum cryptography and signal processing, much faster?</p>
+    <p><b>The answer so far, with the evidence below:</b></p>
+    <ul>
+      <li><b>A verified core:</b> riscv-formal proofs, every instruction compared with the Spike reference model, and 431,759 random programs run on the FPGA board. <a href="#checked">Verification</a></li>
+      <li><b>Useful speed:</b> 2.53 CoreMark/MHz, in line with established five-stage cores. <a href="{{repo}}/blob/main/doc/industry_benchmarks.md">Benchmarks</a></li>
+      <li><b>Specialised speed:</b> custom instructions make the finite-field (Reed–Solomon) kernels up to 14.5 times faster and ML-KEM's polynomial arithmetic about 6 times; on the board, a live spectrogram keeps real time only with the DSP extension. <a href="#extensions">Extensions</a></li>
+      <li><b>Not yet:</b> memory protection, a debug interface and the official RISC-V compliance suite. <a href="#next-real-product">What it would take to use this core in a real product</a></li>
+    </ul>
+  </div>
   <p class="lead">A synthesisable RISC-V SoC in Verilog-2001: in-order pipeline with full forwarding, 2-way caches, an AXI4-Lite fabric, and custom instructions for DSP, finite fields and ML-KEM. The name: <b>B</b> for Brendan, <b>RV32</b> for the 32-bit RISC-V base ISA, <b>P</b> for pipelined. Every figure on this page is read from a document in the repository by <code>site/build.py</code> and links to it.</p>
   <p><a class="dl" href="docs/BRV32P-DSH.pdf" download>Download the Datasheet (PDF)</a> <a href="#documents">All four documents</a>: requirements, design, verification plan, datasheet.</p>
   <h2 class="res-h">What is shown, and what proves it</h2>

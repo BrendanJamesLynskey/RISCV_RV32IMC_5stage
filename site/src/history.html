@@ -1,0 +1,162 @@
+<!--page
+title: RISC history: from the CDC 6600 to RISC-V and BRV32P
+description: The history of reduced instruction set computers, from the CDC 6600 and the IBM 801 through Berkeley RISC, Stanford MIPS and the commercial wave to RISC-V, with an interactive timeline, a lineage diagram and the sources for each claim.
+og_title: RISC history: from the CDC 6600 to RISC-V
+og_description: How reduced instruction sets came about, what lasted and what faded, and where the BRV32P core sits: a sourced timeline and lineage.
+brand: <b><a class="home" href="index.html" aria-label="BRV32P main page">BRV32P</a></b>
+nav: <a href="index.html" class="back">Main page</a><a href="#timeline">Timeline</a><a href="#idea">The idea</a><a href="#precursors">Precursors</a><a href="#academic">Berkeley and Stanford</a><a href="#commercial">Commercial wave</a><a href="#ideas">Ideas</a><a href="#riscv">RISC-V</a><a href="#brv32p" class="key">BRV32P</a><a href="#sources">Sources</a>
+scripts: history-data.js app.js history.js
+data: data/history.json
+traces: loaduse mispredict
+-->
+<main id="main">
+<section class="hero"><div class="wrap">
+  <p class="kicker"><a href="index.html">BRV32P</a> / background</p>
+  <h1>RISC: simpler instructions, <span class="hl">faster machines</span></h1>
+  <p class="lead">Between the mid-1970s and the mid-1980s, groups at IBM, Berkeley and Stanford showed that a small set of simple instructions, chosen for what compilers generate and what a pipeline can run one per cycle, beats a large set of complex ones. Forty years on, the same ideas run through RISC-V and through the core on this site.</p>
+  <p>The timeline and the lineage below are drawn from <code>site/data/history.json</code>; every event and every link in them names its sources, and the numbered brackets in the text point to the <a href="#sources">source list</a> at the end. Where sources disagree on a date, the page says so.</p>
+  <div class="stats">
+    <div class="stat"><div class="n">1 per cycle</div><div class="l">RISC I's first design constraint: execute one instruction per cycle, with every instruction the same size {{cite:risc1}}</div></div>
+    <div class="stat"><div class="n">0.2%</div><div class="l">of VAX execution time went to the 20% of instructions that needed 60% of the microcode (Emer and Clark) {{cite:golden}}</div></div>
+    <div class="stat"><div class="n">99%</div><div class="l">of the more than 16 billion microprocessors made each year were RISC processors, according to Berkeley's 2018 Turing Award announcement {{cite:turing}}</div></div>
+  </div>
+</div></section>
+
+<section id="timeline"><div class="wrap">
+  <h2>Timeline, 1964 to today</h2>
+  <p class="lead">One lane per family. Hover, tap or use the arrow keys to read each event; Home and End jump to the first and last.</p>
+  <div id="tl" class="fig" data-fig="timeline"></div>
+  <details class="dr" id="timeline-table"><summary>The timeline as a table <span class="dr-n">every event, with its sources</span></summary>
+    {{timeline-list}}
+  </details>
+  <h3 id="lineage-h">Lineage: which design drew on which</h3>
+  <p>An arrow means a documented influence, not just an earlier date: each one names the source that says so. Select a design to trace its ancestors and descendants. Designs with no arrow, such as PA-RISC, Alpha, SuperH and AVR, were separate lines in the same wave.</p>
+  <div id="lineage" class="fig" data-fig="lineage"></div>
+</div></section>
+
+<section id="idea"><div class="wrap">
+  <h2>The idea: let the compiler do the work once</h2>
+  <p>By the late 1970s, minicomputer instruction sets such as DEC's VAX were interpreted by microcode held in a fast control store. Two changes undermined that design. Programs, even operating systems like Unix, were now written in high-level languages, so the question became which instructions compilers would generate rather than which ones assembly programmers would use; and measurements showed most of the complex instructions were rarely used. Emer and Clark found that 20% of the VAX instructions needed 60% of the microcode yet took only 0.2% of the execution time {{cite:golden}}.</p>
+  <p>John Cocke's group at IBM retargeted their research compilers to use only the simple register-register and load/store instructions of the IBM 360 and found programs ran up to three times faster {{cite:golden}}. Hennessy put the same insight this way: rather than break a complex instruction into small steps at run time, do that work once, at compile time {{cite:hennessyoh}}.</p>
+  <p>Hennessy and Patterson list four reasons the switch paid off in the early 1980s: simple instructions could be executed directly by hardware, with no microcoded interpreter; the fast memory that had held the microcode could become an instruction cache; graph-colouring register allocators let compilers use many registers well; and Moore's law put a full 32-bit datapath, with caches, on one chip {{cite:golden}}. The limit RISC I's designers cited was the transistor budget of a single chip and the delay of crossing chip boundaries {{cite:risc1}}. The later phrase <i>memory wall</i>, for the gap between processor and DRAM speed, dates from 1995 {{cite:wulf}}.</p>
+  <details class="dr" id="idea-debate"><summary>The CISC and RISC debate, and how it ended <span class="dr-n">micro-ops, post-RISC</span></summary>
+    <p>The argument was public from the start: Patterson and Ditzel's &ldquo;The Case for the Reduced Instruction Set Computer&rdquo; appeared in 1980 next to a rebuttal by Clark and Strecker of DEC {{cite:riscy}}. Patterson had come to it from the other side: after a sabbatical at DEC in 1979 helping to reduce bugs in VAX microcode, he wrote a paper on repairing microcode in microprocessors, and its rejection pushed him towards simpler instruction sets {{cite:golden,riscy}}.</p>
+    <p>The market settled it in two halves. In the PC era, AMD and Intel kept the x86 instruction set but had the decoder translate each complex instruction into internal RISC-like micro-operations on the fly, then pipelined those, which let them adopt every RISC technique: split caches, deep pipelines and several instructions per cycle. A large software base and high volume took the x86 to dominance of desktops and small servers by 2000. In the post-PC era that followed, RISC took over: in Hennessy and Patterson's 2019 words, 99% of 32-bit and 64-bit processors are RISC, and there have been no new CISC instruction sets in decades {{cite:golden}}.</p>
+    <p>By the mid-1990s some argued the labels had stopped meaning much: the performance of the newest processors, RISC or not, came from hardware that executes instructions out of order and speculatively past predicted branches, which the authors called &ldquo;post-RISC&rdquo; {{cite:postrisc}}.</p>
+  </details>
+  <details class="dr" id="idea-vliw"><summary>The road not taken: VLIW and EPIC <span class="dr-n">Itanium</span></summary>
+    <p>Like RISC, very long instruction words moved work from hardware to the compiler: one instruction would name several independent operations. Intel and Hewlett-Packard built a 64-bit EPIC processor, Itanium, to replace the x86. It did well on regular floating-point code but struggled on integer programs with unpredictable branches and cache misses, and the 64-bit x86 replaced the 32-bit x86 instead. The idea survives where programs are small and regular, as in digital signal processing {{cite:golden}}.</p>
+  </details>
+</div></section>
+
+<section id="precursors"><div class="wrap">
+  <h2>Precursors: the CDC 6600 and the IBM 801</h2>
+  <p><b>CDC 6600 (1964).</b> Seymour Cray's machine for Control Data set speed records in 1964 {{cite:cdcchm}}. Its central processor computed only between registers: memory was read by setting an address into registers A1 to A5, which loads the matching X register, and written by setting A6 or A7, which stores X6 or X7 {{cite:cdced}}. That is a load/store machine in all but name, with short 15- or 30-bit instructions and a scoreboard that issues each instruction as soon as its operands allow {{cite:cdced}}. The RISC I paper credits the 6600 with a register that always holds zero {{cite:risc1}}.</p>
+  <p><b>IBM 801 (from 1974).</b> A team led by John Cocke at IBM Research began in 1974 on a controller for telephone exchanges; the exchange project was cancelled, but its processor became the 801, a prototype of which ran in 1980 with simple instructions that executed in one cycle {{cite:ibm}}. George Radin described it in 1982 as a hardware prototype, a control program and an optimising compiler designed together {{cite:radin}}. Cocke received the Turing Award in 1987 {{cite:ibm}}.</p>
+  <details class="dr" id="precursors-more"><summary>More on the precursors <span class="dr-n">the 360/91, dates for the 801</span></summary>
+    <p>The IBM System/360 Model 91's floating-point unit, described by Robert Tomasulo in 1967, used register tags and a common data bus so that instructions began as soon as their operands arrived rather than in program order {{cite:tomasulo}}. Out-of-order RISC and x86 processors of the 1990s built on the scheme {{cite:hp6}}.</p>
+    <p>Dates for the 801 vary with what is counted. IBM's history dates the start of Cocke's team's work to 1974 and the 801 prototype to 1980 {{cite:ibm}}; some secondary accounts date the 801 project itself from 1975, after the exchange project ended. This page uses IBM's dates.</p>
+  </details>
+</div></section>
+
+<section id="academic"><div class="wrap">
+  <h2>Berkeley RISC and Stanford MIPS</h2>
+  <div class="grid2">
+    <div>
+      <h3>Berkeley RISC I and II</h3>
+      <p>David Patterson and Carlo S&eacute;quin's RISC I set four constraints: one instruction per cycle, all instructions the same size, only loads and stores touch memory, and support for high-level languages {{cite:risc1}}. Its distinctive idea was <b>overlapped register windows</b>: each call gets a fresh set of registers whose low part overlaps the caller's, so arguments pass in registers without touching memory {{cite:risc1}}. The chip was built and demonstrated in 1982 {{cite:turing}}. RISC II followed, working correctly and at speed on first silicon with about 10% of its area spent on control {{cite:katevenis}}. Sun built SPARC on this work in 1987 {{cite:sparc}}.</p>
+    </div>
+    <div>
+      <h3>Stanford MIPS</h3>
+      <p>John Hennessy's group at Stanford took the compiler further. MIPS, &ldquo;Microprocessor without Interlocked Pipe Stages&rdquo;, had a five-stage pipeline with <b>no hardware interlocks</b>: a pipeline reorganiser in the software scheduled around every hazard, inserting no-ops only where it found nothing useful to do {{cite:mips82}}. The paper describes the machine as closer in many ways to the IBM 801 than to Berkeley's RISC {{cite:mips82}}. The chip followed in 1983 {{cite:golden}}, and Hennessy co-founded MIPS Computer Systems, which redesigned the architecture for its first product, the R2000 {{cite:hennessyoh}}.</p>
+    </div>
+  </div>
+  <details class="dr" id="academic-more"><summary>Details from the original papers <span class="dr-n">formats, pipe stages, the R2000's dates</span></summary>
+    <p><b>RISC I.</b> Instructions, data, addresses and registers are 32 bits. Loads and stores take two cycles, the one exception to the single-cycle rule; with register 0 fixed at zero, the one addressing mode (index plus displacement) also gives absolute and register-indirect addressing. The register windows split r10 to r31 into high (incoming parameters), local, and low (outgoing parameters) groups; r0 to r9 are global {{cite:risc1}}.</p>
+    <p><b>Stanford MIPS.</b> The 1982 paper names its five stages instruction fetch (IF), instruction decode (ID), operand decode (OD: effective address, or ALU), operand store or execute (OS/EX) and operand fetch (OF); three instructions are active at any time {{cite:mips82}}. These are not the IF, ID, EX, MEM, WB names now taught: those come from the textbook pipeline (see <a href="#brv32p">Where BRV32P sits</a>).</p>
+    <p><b>Both chips</b> were presented at ISSCC in 1984; Hennessy and Patterson recall it as a moment when a few graduate students could build microprocessors arguably better than industry's {{cite:golden}}.</p>
+    <p><b>The R2000's date.</b> In Hennessy's account, MIPS Computer Systems owed a first customer an engineering sample at the end of 1985, and early machines shipped by mid-1986 {{cite:hennessyoh}}. Published dates for the R2000 range from 1985 to 1986; the timeline places it at 1985 and labels it 1985&ndash;86.</p>
+  </details>
+</div></section>
+
+<section id="commercial"><div class="wrap">
+  <h2>The commercial wave</h2>
+  <p class="lead">Within ten years of the first papers, nearly every workstation maker had its own RISC architecture.</p>
+  <ul class="eras">
+    <li><b>IBM: ROMP, POWER and PowerPC.</b> The 801's processor reached a product as the ROMP in the IBM RT PC in 1986; the RS/6000 of 1990 was the first machine with the POWER architecture, and the IBM, Apple and Motorola alliance introduced PowerPC, based on POWER, in 1993 {{cite:ibm}}.</li>
+    <li><b>SPARC (1987).</b> Sun's Scalable Processor Architecture, built on Berkeley RISC {{cite:sparc}}, kept the register windows {{cite:hp6}}.</li>
+    <li><b>MIPS (1985&ndash;86).</b> The R2000 from MIPS Computer Systems {{cite:hennessyoh}}.</li>
+    <li><b>PA-RISC (1986).</b> Hewlett-Packard's Precision Architecture, first in the HP 9000 Model 840, built from TTL logic {{cite:openpa}}.</li>
+    <li><b>Acorn RISC Machine (1985).</b> See below.</li>
+    <li><b>DEC Alpha (1992).</b> A 64-bit architecture designed for a long life; first chip the DECchip 21064 {{cite:dtj}}.</li>
+    <li><b>SuperH (1992) and AVR (1996).</b> RISC moved into microcontrollers: Hitachi's SuperH with 16-bit instructions on a 32-bit machine {{cite:shmj,renesas}}, and the AVR, designed by two students in Norway, with on-chip flash {{cite:spectrumavr}}.</li>
+  </ul>
+  <h3 id="acorn">The Acorn RISC Machine</h3>
+  <p>Acorn's engineers needed a processor for their next desktop computers and were happy with none on offer. Early in 1983 they read the Berkeley RISC and Stanford MIPS papers; Sophie Wilson began drafting instruction sets with, in Steve Furber's words, &ldquo;a very strong flavor of the Stanford and Berkeley RISC ideas&rdquo;, adapted from her experience writing Acorn's BASIC interpreters {{cite:furberoh}}. Wilson designed the instruction set and Furber co-designed the chip {{cite:spectrumarm}}; both recorded oral histories with the Computer History Museum in 2012 {{cite:furberoh,chmwilson}}. What encouraged them was that the university teams had built competitive processors with a class of graduate students in a year {{cite:furberoh}}.</p>
+  <p>The first ARM1 chips came back from VLSI Technology at 1 pm on 26 April 1985, made in a 3 &micro;m process, and by 3 pm the development system displayed &ldquo;Hello World, I am ARM&rdquo; {{cite:cch}}. The power target was set by cost: a plastic package, limited to about a watt. With the power estimates of the day used conservatively, the chip came in under a tenth of a watt {{cite:furberoh}}.</p>
+  <details class="dr" id="commercial-more"><summary>What each line kept from the academic designs <span class="dr-n">windows, delay slots, word length</span></summary>
+    <p>All of these are load/store machines with fixed-length instructions; they differ in what else they took. SPARC kept Berkeley's register windows; MIPS kept Stanford's exposed pipeline in the form of delay slots after branches and loads; Alpha, designed later, left out both, and was 64-bit from the start {{cite:hp6,dtj}}. SuperH chose 16-bit instructions so that a 32-bit bus fetches two per cycle and code fits small on-chip ROMs {{cite:renesas}}.</p>
+  </details>
+</div></section>
+
+<section id="ideas"><div class="wrap">
+  <h2>Ideas that lasted, and ideas that faded</h2>
+  <div class="ideas">
+    <div class="idea last"><b>Lasted: load/store</b><span>Only loads and stores touch memory; everything else is register to register. Every architecture on this page, back to the CDC 6600 {{cite:risc1,cdced}}.</span></div>
+    <div class="idea last"><b>Lasted: simple fixed formats</b><span>Few formats, with the register fields in the same bits in each, so the registers can be read while the instruction is still being decoded. RISC-V has six formats {{cite:golden,rvspec}}.</span></div>
+    <div class="idea mixed"><b>Changed: code density</b><span>Fixed 32-bit encodings cost code size. Thumb and MIPS16 added separate 16-bit instruction sets; RVC mixes 16- and 32-bit instructions freely {{cite:rvspec}}.</span></div>
+    <div class="idea fade"><b>Faded: register windows</b><span>Berkeley's fast calls, kept by SPARC {{cite:risc1,hp6}}. Absent from MIPS, Alpha and RISC-V, where the compiler allocates registers.</span></div>
+    <div class="idea fade"><b>Faded: delay slots</b><span>Exposing the pipeline to software ties the ISA to one implementation; later designs, RISC-V among them, predict branches in hardware instead {{cite:hp6}}.</span></div>
+    <div class="idea last"><b>Lasted: the five-stage pipeline</b><span>IF, ID, EX, MEM, WB: still the textbook starting point, and the shape of the core on this site {{cite:hp6}}.</span></div>
+    <div class="idea last"><b>Grew: prediction and out-of-order</b><span>From the 6600's scoreboard and the 360/91 to the out-of-order, speculative cores of the 1990s on {{cite:tomasulo,postrisc}}.</span></div>
+  </div>
+  <h3 id="formats-h">Instruction formats, drawn to scale</h3>
+  <p>RISC-V keeps rs1, rs2 and rd in the same bits in every 32-bit format to simplify decoding {{cite:rvspec}}, so the register file can be read while the operation is still being worked out. x86 instructions run from 1 to 15 bytes, and the length is known only after the prefixes, opcode and ModR/M byte are decoded {{cite:intel}}. RVC instructions are 16 bits and mix freely with 32-bit ones {{cite:rvspec}}.</p>
+  <div id="formats" class="fig" data-fig="formats"></div>
+  <details class="dr" id="ideas-compressed"><summary>Compressed encodings: Thumb, MIPS16, RVC <span class="dr-n">why RISC-V planned for them</span></summary>
+    <p>The first compressed RISC extensions, ARM's Thumb and MIPS16, were separate 16-bit instruction sets: smaller code, but more instructions executed and so lower performance. A second generation (Thumb-2, microMIPS, PowerPC VLE) mixed 16- and 32-bit lengths, incompatible with what came before. RISC-V left opcode space for compressed instructions from the start: the C extension lets 16-bit instructions mix freely with 32-bit ones, which may then start on any 16-bit boundary. Waterman measured a 25&ndash;30% cut in static instruction bits and 20&ndash;25% fewer instruction-cache misses, about the same as doubling the cache {{cite:rvspec}}.</p>
+    <p>An instruction is compressed when its immediate is small, one register is x0, x1 or x2, the destination equals the first source, or the registers are among the eight most used {{cite:rvspec}}. On BRV32P the fetch stage aligns these: its second fetch stage, IF2, picks a 16- or 32-bit instruction out of the cache word (see <a href="index.html#pipeline">the pipeline</a> on the main page).</p>
+  </details>
+  <details class="dr" id="ideas-delay"><summary>Delay slots and interlocks <span class="dr-n">what the Stanford design traded</span></summary>
+    <p>Stanford MIPS had no interlocks at all: the compiler's reorganiser guaranteed that no instruction read a result too early, and the authors argued that hardware interlocks slow every instruction to help a few {{cite:mips82}}. The cost is that the ISA encodes the pipeline of one implementation. Later RISC designs restored interlocks or forwarding in hardware and predicted branches rather than filling delay slots {{cite:hp6}}. RISC-V has no delay slots; BRV32P forwards results and stalls for one cycle on a load followed by its use, and predicts branches (see <a href="index.html#predict">branch prediction</a> on the main page).</p>
+  </details>
+</div></section>
+
+<section id="riscv"><div class="wrap">
+  <h2>RISC-V: an open instruction set</h2>
+  <p>RISC-V began in May 2010 in Berkeley's Parallel Computing Laboratory, started by Krste Asanovi&cacute;, Yunsup Lee and Andrew Waterman in the lab directed by David Patterson {{cite:rvhist}}. The name marks the fifth major RISC instruction set from Berkeley, after RISC-I, RISC-II, SOAR and SPUR {{cite:rvspec}}. The first manual appeared in May 2011 and the first chip was taped out the same year {{cite:rvhist}}.</p>
+  <p>In 2014 Asanovi&cacute; and Patterson made the case that instruction sets should be free: there is no good technical reason not to have free, open instruction sets, just as there are free, open networking standards and operating systems {{cite:free14}}. The RISC-V Foundation launched in 2015 with 36 founding members, and in March 2020 the organisation was incorporated in Switzerland as RISC-V International {{cite:rvhist}}.</p>
+  <p><b>A small base plus extensions.</b> A small base runs the full software stack; optional standard extensions add multiply and divide (M), atomics (A), floating point (F, D) and compressed instructions (C), and the ISA grows only through such extensions, so software still runs on a core that leaves new ones out {{cite:golden}}. The base RV32I uses less than an eighth of the 32-bit encoding space {{cite:rvspec}}. In December 2021 RISC-V International ratified fifteen specifications at once, covering more than forty extensions, including vector, hypervisor and scalar cryptography {{cite:rv2021}}. Zk, the scalar cryptography set, groups Zkn (the NIST algorithm suite: AES and SHA-2 instructions, with bit-manipulation, carry-less multiply and crossbar instructions), Zkr (an entropy source) and Zkt (data-independent execution latency) {{cite:zk}}.</p>
+  <details class="dr" id="riscv-open"><summary>Why open matters <span class="dr-n">evolution in public, room for custom instructions</span></summary>
+    <p>Hennessy and Patterson give three reasons. Evolution happens in public, with hardware and software experts agreeing before decisions are final; an open foundation is less likely to add instructions for marketing reasons; and many organisations designing to one ISA compete, which may speed innovation {{cite:golden}}. The simplicity also lowers the cost of verification, which for designs from data centres to small devices can be a large part of the cost of development {{cite:golden}}.</p>
+    <p>For a single designer the encoding rules matter most. RISC-V divides its encoding space into standard, reserved and custom encodings; custom encodings shall never be used for standard extensions, and the major opcodes custom-0 to custom-3 will be avoided by future standard extensions and are recommended for custom ones {{cite:rvspec}}. A core can add its own instructions there and still run standard software, which is what BRV32P does.</p>
+    <p>The 6th edition of Hennessy and Patterson's textbook, published in 2017, uses RISC-V for its examples {{cite:hp6}}, and the two received the 2017 Turing Award {{cite:turing}}.</p>
+  </details>
+</div></section>
+
+<section id="brv32p" class="keysec"><div class="wrap">
+  <h2>Where BRV32P sits</h2>
+  <p class="lead">BRV32P is a classic five-stage, in-order RISC pipeline running a modern open ISA: the textbook shape, with the extensions and the measurements of a real core.</p>
+  <ul class="eras">
+    <li><b>The classic pipeline.</b> IF, ID, EX, MEM and WB, the five-stage organisation Hennessy and Patterson teach {{cite:hp6}}, with full forwarding and a one-cycle stall when a load is followed by its use. The fetch is split in two, IF1 and IF2, so that the block-RAM instruction cache is addressed a cycle ahead; a mispredicted branch therefore costs {{fact:mispen}} bubbles, not two. <a href="index.html#pipeline">The pipeline, cycle by cycle</a>.</li>
+    <li><b>RV32IMAC.</b> The 32-bit base with multiply and divide, atomics and compressed instructions, checked instruction by instruction against Spike on {{fact:isa}} ISA tests. <a href="index.html#checked">Verification</a>.</li>
+    <li><b>Ratified extensions.</b> The six extensions of Zkn (Zbkb, Zbkc, Zbkx, Zkne, Zknd, Zknh) {{cite:zk}}, so that GCC and Spike support them unchanged. <a href="{{repo}}/blob/main/doc/crypto_extensions.md">doc/crypto_extensions.md</a>.</li>
+    <li><b>Its own instructions where RISC-V reserves room for them.</b> Xbrvdsp, the DSP extension (multiply-accumulate, address generators, a hardware loop, packed and finite-field arithmetic, and ML-KEM butterflies), lives in custom-0 and custom-1 {{cite:rvspec}}. <a href="index.html#extensions">Extensions</a>.</li>
+  </ul>
+  <div id="hist-pipe" class="fig-wrap" aria-label="The five-stage pipeline, from a real BRV32P trace"></div>
+  <p class="src">The animation reuses the main page's pipeline player with two real <code>+pipe=</code> traces of BRV32P's RTL: a load followed by its use (one stall, then forwarding) and a mispredicted branch (younger instructions squashed). The fetch box holds both fetch stages.</p>
+  <details class="dr" id="brv32p-lineage"><summary>The lineage, stage by stage <span class="dr-n">what each stage owes to which design</span></summary>
+    <p><b>Load/store and register 0.</b> From the CDC 6600 through RISC I {{cite:cdced,risc1}}: in BRV32P only loads, stores and atomics reach the data cache, and x0 reads zero.</p>
+    <p><b>Fixed formats.</b> The register fields of RV32I sit in the same bits in every format {{cite:rvspec}}, so ID reads the register file while it decodes. Compressed instructions are expanded to their 32-bit equivalents in fetch, so the rest of the pipeline sees one format family (<a href="{{repo}}/blob/main/rtl/core/compressed_decoder.v">rtl/core/compressed_decoder.v</a>).</p>
+    <p><b>No delay slots, no windows.</b> Unlike MIPS and SPARC, the ISA exposes neither the pipeline nor a register file larger than 32 registers {{cite:hp6}}. Branches resolve in EX and are predicted in fetch; <a href="index.html#predict">five predictors</a> are compared on the main page.</p>
+    <p><b>Custom instructions.</b> The custom-0 and custom-1 instructions are judged by measured kernels, cycle counts and energy, not by instruction count: see the <a href="index.html#extensions">Extensions</a> section.</p>
+  </details>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <h2>Sources</h2>
+  <p>Primary sources where possible: the original papers, the organisations' own histories and oral histories recorded by the Computer History Museum. Each bracketed number in the text links here.</p>
+  {{sources}}
+  <p class="src">Left out because the sources could not settle them: exact transistor counts for RISC I and ARM1 (sources differ by a few hundred to a thousand), the year the Stanford MIPS project began, and the first edition date of Hennessy and Patterson's textbook (1989 or 1990, depending on the source). Back to the <a href="index.html">main page</a>.</p>
+</div></section>
+</main>

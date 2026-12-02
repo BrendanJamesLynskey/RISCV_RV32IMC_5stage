@@ -647,7 +647,7 @@ See [`doc/BRV32P_Design_Report.md`](doc/BRV32P_Design_Report.md) for a detailed 
 
 The [specification](doc/specification.md): its requirements, each with an acceptance criterion, a status and a traceability row to its evidence.
 
-The [showcase site](site/README.md) (`site/`, static, built from these documents by `site/build.py`) plays real pipeline traces cycle by cycle and charts the CPI, predictor, cache and Fmax results.
+The [showcase site](site/README.md) (`site/`, static, built from these documents by `site/build.py`) plays real pipeline traces cycle by cycle and charts the CPI, predictor, cache and Fmax results. A second page, [RISC history](site/src/history.html) (`site/history.html` when built), traces reduced instruction sets from the CDC 6600 and the IBM 801 to RISC-V and this core, with a sourced timeline and lineage.
 
 ### Learn more
 

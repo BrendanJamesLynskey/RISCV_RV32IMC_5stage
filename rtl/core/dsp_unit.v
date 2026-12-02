@@ -19,11 +19,17 @@
 // round is 2^(sh-1), or 0 when sh is 0. a and b are the forwarded rs1 and
 // rs2; sh is the rs2 field.
 //
-// acc changes only when `update` is high: the core raises it for a valid
-// accumulator instruction as it moves from EX to MEM, and not if it is being
-// flushed, so a MAC squashed by an interrupt or an older exception never
-// touches acc. acc.rd reads acc in EX, after every older MAC has updated it,
-// so back-to-back use needs no forwarding.
+// An accumulator instruction is committed when `update` is high: the core
+// raises it for a valid accumulator instruction as it moves from EX to MEM,
+// and not if it is being flushed, so a MAC squashed by an interrupt or an
+// older exception never touches acc. The work is then pipelined, so that no
+// multiplier sits behind the forwarding multiplexers in EX: the products are
+// formed in MEM from the operands registered at the end of EX (as the RV32M
+// multiply is, brv32p_core.v), and acc is updated in the cycle after, from
+// registered products. Back-to-back MACs accumulate one per cycle. acc.rd*
+// read acc in EX, so the hazard unit holds one that follows an accumulator
+// update until that update is done: while the update is in EX or in MEM
+// (`acc_wait`), two cycles when they are adjacent (counted as mul-use).
 // ============================================================================
 
 module dsp_unit (
@@ -35,23 +41,70 @@ module dsp_unit (
   input  wire [31:0] a,
   input  wire [31:0] b,
   input  wire [4:0]  sh,
-  output reg  [31:0] result       // acc.rd / acc.rdh
+  output reg  [31:0] result,      // acc.rd / acc.rdh
+  // MEM
+  input  wire        hold,        // the pipeline is held this cycle (mem_stall)
+  input  wire [31:0] a_mem,       // a and b, registered at the end of EX
+  input  wire [31:0] b_mem,
+  output wire        acc_wait     // an accumulator update is in MEM
 );
 
   reg  signed [39:0] acc;
 
-  wire signed [31:0] p_lo = $signed(a[15:0])  * $signed(b[15:0]);
-  wire signed [31:0] p_hi = $signed(a[31:16]) * $signed(b[31:16]);
+  // Committed updates: pend_m while the instruction is in MEM, pend_w in the
+  // cycle after it leaves, when acc changes
+  reg        pend_m, pend_w;
+  reg  [6:0] f7_m, f7_w;
+  assign acc_wait = pend_m;
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      pend_m <= 1'b0;
+      pend_w <= 1'b0;
+      f7_m   <= 7'd0;
+      f7_w   <= 7'd0;
+    end else begin
+      if (update && funct3 == 3'b000) begin
+        pend_m <= 1'b1;
+        f7_m   <= funct7;
+      end else if (!hold)
+        pend_m <= 1'b0;
+      pend_w <= pend_m && !hold;
+      if (pend_m && !hold)
+        f7_w <= f7_m;
+    end
+  end
+
+  // MEM: the products, from registered operands (zero unless an update is
+  // in MEM, so other instructions do not toggle the multipliers)
+  wire        set_m = f7_m == 7'b0000100 || f7_m == 7'b0000101;     // acc.set, acc.seth
+  wire [31:0] a_m = pend_m ? a_mem : 32'd0;
+  wire [31:0] b_m = pend_m ? b_mem : 32'd0;
+  wire signed [31:0] q_lo = $signed(a_m[15:0])  * $signed(b_m[15:0]);
+  wire signed [31:0] q_hi = $signed(a_m[31:16]) * $signed(b_m[31:16]);
+  reg  signed [31:0] p_lo, p_hi;                 // p_lo holds a for acc.set and acc.seth
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      p_lo <= 32'sd0;
+      p_hi <= 32'sd0;
+    end else if (pend_m) begin
+      p_lo <= set_m ? $signed(a_m) : q_lo;
+      p_hi <= set_m ? 32'sd0 : q_hi;
+    end
+  end
+
+  // The cycle after: acc from the registered products
   wire signed [39:0] p_lo_x = {{8{p_lo[31]}}, p_lo};
   wire signed [39:0] p_hi_x = {{8{p_hi[31]}}, p_hi};
 
   reg  signed [39:0] acc_next;
   always @(*) begin
-    case (funct7)
+    case (f7_w)
       7'b0000001: acc_next = acc + p_lo_x + p_hi_x;            // dmac
       7'b0000010: acc_next = acc - p_lo_x;                     // msu
-      7'b0000100: acc_next = {{8{a[31]}}, a};                  // acc.set
-      7'b0000101: acc_next = {a[7:0], acc[31:0]};              // acc.seth
+      7'b0000100: acc_next = p_lo_x;                           // acc.set
+      7'b0000101: acc_next = {p_lo[7:0], acc[31:0]};           // acc.seth
       default:    acc_next = acc + p_lo_x;                     // mac
     endcase
   end
@@ -59,7 +112,7 @@ module dsp_unit (
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n)
       acc <= 40'sd0;
-    else if (update && funct3 == 3'b000)
+    else if (pend_w)
       acc <= acc_next;
   end
 

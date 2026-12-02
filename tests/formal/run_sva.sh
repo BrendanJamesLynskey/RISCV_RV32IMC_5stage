@@ -1,6 +1,6 @@
 #!/bin/bash
 # SVA-style (immediate-assert) proofs with sby on the bus fabric and the D-cache.
-#   tests/formal/run_sva.sh [name ...]      names: axi_fabric axi_fabric_deviation dcache_flat secboot zkr
+#   tests/formal/run_sva.sh [name ...]      names: axi_fabric axi_fabric_deviation dcache_flat secboot zkr mq_finish
 # Native Yosys front end (read -formal); same synchronous-reset copy of the RTL as run_subset.sh.
 set -u
 REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}

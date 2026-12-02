@@ -1,0 +1,21 @@
+ worst slack     alone  failing/endpoints  family      (period 1000 ps)
+ -279.710 ps    781 MHz      32/32           mem_result_wb
+ -176.290 ps    850 MHz      30/30           imem_addr
+   -6.980 ps    993 MHz      11/1024         u_csr.hpmc
+   -6.230 ps    994 MHz       1/32           u_mq.p_lo
+   -5.160 ps    995 MHz       5/32           ex_result_mem
+   -0.110 ps   1000 MHz       1/32           rs2_data_ex
+    0.720 ps   1000 MHz       0/6            u_muldiv.div_count
+    1.530 ps   1000 MHz       0/32           u_mq.p_hi
+    5.770 ps   1000 MHz       0/42           ctrl_ex
+    7.910 ps   1000 MHz       0/32           pc_if
+    8.380 ps   1000 MHz       0/16           half_buf
+    9.230 ps   1000 MHz       0/32           pc_ex
+   10.810 ps   1000 MHz       0/32           raw_ex
+   12.990 ps   1000 MHz       0/32           instr_id
+   14.920 ps   1000 MHz       0/4            u_perf.t_ex
+   15.000 ps   1000 MHz       0/1            pred_taken_id
+   17.020 ps   1000 MHz       0/32           pc_id
+   21.240 ps   1000 MHz       0/32           rs1_data_ex
+   21.340 ps   1000 MHz       0/1600         u_bp.btb_tag
+   22.990 ps   1000 MHz       0/1            valid_ex

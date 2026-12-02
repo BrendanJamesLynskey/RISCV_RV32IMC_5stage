@@ -31,20 +31,28 @@
 // multiply by zeta alone is ctadd2 with rs1 = x0.
 //
 // The unit spans EX and MEM, like the RV32M multiply (brv32p_core.v), with
-// at most one multiplier in series in each stage. mq.zeta also keeps
-// zqp = zeta * qp mod 2^16, so that for the zeta instructions EX forms both
-// the products zeta * b and the Montgomery quotients m = zqp * b mod 2^16
-// (gsmul2 first takes b - a mod q), registered here at the end of EX; MEM
-// adds m * q, shifts, reduces and adds or subtracts. (mq.cfg clears zeta,
-// and so zqp, which would otherwise be stale for the new qp.) mqmul2's
-// quotient depends on the product, so it takes two cycles in MEM: the first
-// forms m from the registered product and stalls the pipeline (`stall`, as
-// a D-cache wait does), the second finishes. The hazard unit holds an
+// at most one multiplier in series in each stage, and no multiplier behind
+// an adder in EX (the forwarded operands arrive late there). mq.zeta also
+// keeps zqp = zeta * qp mod 2^16, so that for ctadd2 and ctsub2 EX forms
+// both the products zeta * b and the Montgomery quotients m = zqp * b mod
+// 2^16, registered here at the end of EX; MEM adds m * q, shifts, reduces and
+// adds or subtracts. (mq.cfg clears zeta, and so zqp, which would otherwise
+// be stale for the new qp.) mqmul2's quotient depends on the product, and
+// gsmul2's multiplicand is a difference (b - a mod q, formed in EX), so each
+// takes two cycles in MEM: the first forms the quotient (mqmul2) or both
+// products (gsmul2) from registers and stalls the pipeline (`stall`, as a
+// D-cache wait does), the second finishes. The hazard unit holds an
 // instruction that uses a result for one cycle, as after a multiply. State
 // changes only when `update` is high (the EX-to-MEM condition, as for acc
 // and poly), so a flushed mq.cfg or mq.zeta never takes effect; an older
 // instruction in MEM still sees the old q, and a younger one in EX already
 // sees the new zeta.
+//
+// The finish in MEM (mq_finish) forms every candidate result at once, as
+// sums of a, the shifted Montgomery sum t and 0, 1 or 2 times q, and picks
+// one with two selects, instead of reducing t and then adding or
+// subtracting in series. tests/formal/mq_finish proves it equal, for every
+// t, a and q, to the series form above.
 // ============================================================================
 
 module mq_unit (
@@ -107,25 +115,24 @@ module mq_unit (
   end
 
   // ── EX: products and (for the zeta instructions) quotients ──────────
-  wire        by_zeta = funct7_ex == F_CTADD || funct7_ex == F_CTSUB || funct7_ex == F_GSMUL;
+  wire        by_zeta = funct7_ex == F_CTADD || funct7_ex == F_CTSUB;
   wire        gs      = funct7_ex == F_GSMUL;
-  wire [15:0] d_lo = gs ? subq(b_ex[15:0],  a_ex[15:0],  q) : b_ex[15:0];
-  wire [15:0] d_hi = gs ? subq(b_ex[31:16], a_ex[31:16], q) : b_ex[31:16];
   wire [15:0] x_lo = by_zeta ? zeta : a_ex[15:0];
   wire [15:0] x_hi = by_zeta ? zeta : a_ex[31:16];
   reg  [31:0] p_lo, p_hi;
   reg  [15:0] m_lo, m_hi;
 
-  // ── MEM: mqmul2's first cycle forms its quotients ───────────────────
-  reg  phase;                                  // mqmul2's second MEM cycle
+  // ── MEM: the first cycle of mqmul2 (quotients) and gsmul2 (products) ─
+  reg  phase;                                  // the second MEM cycle
   wire mul_mem = in_mem && funct7_mem == F_MUL;
-  assign stall = mul_mem && !phase;
+  wire gs_mem  = in_mem && funct7_mem == F_GSMUL;
+  assign stall = (mul_mem || gs_mem) && !phase;
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n)
       phase <= 1'b0;
     else
-      phase <= mul_mem && hold;                // still in MEM next cycle
+      phase <= (mul_mem || gs_mem) && hold;    // still in MEM next cycle
   end
 
   always @(posedge clk or negedge rst_n) begin
@@ -135,40 +142,39 @@ module mq_unit (
       m_lo <= 16'd0;
       m_hi <= 16'd0;
     end else if (load) begin
-      p_lo <= x_lo * d_lo;
-      p_hi <= x_hi * d_hi;
-      m_lo <= by_zeta ? zqp * d_lo : 16'd0;
-      m_hi <= by_zeta ? zqp * d_hi : 16'd0;
+      // gsmul2 keeps b - a mod q in m for its first MEM cycle
+      p_lo <= gs ? 32'd0 : x_lo * b_ex[15:0];
+      p_hi <= gs ? 32'd0 : x_hi * b_ex[31:16];
+      m_lo <= gs ? subq(b_ex[15:0],  a_ex[15:0],  q) : by_zeta ? zqp * b_ex[15:0]  : 16'd0;
+      m_hi <= gs ? subq(b_ex[31:16], a_ex[31:16], q) : by_zeta ? zqp * b_ex[31:16] : 16'd0;
+    end else if (stall && gs_mem) begin
+      p_lo <= zeta * m_lo;
+      p_hi <= zeta * m_hi;
+      m_lo <= zqp * m_lo;
+      m_hi <= zqp * m_hi;
     end else if (stall) begin
       m_lo <= p_lo[15:0] * qp;
       m_hi <= p_hi[15:0] * qp;
     end
   end
 
-  // ── MEM: reduce, then add or subtract ───────────────────────────────
-  function [15:0] reduce;                      // (p + m q) >> 16, less q if not below it
-    input [31:0] p;
-    input [15:0] m, q_;
-    reg   [32:0] s;
-    begin
-      s      = {1'b0, p} + m * q_;
-      reduce = (s[32:16] >= {1'b0, q_}) ? s[31:16] - q_ : s[31:16];
-    end
-  endfunction
-
-  wire [15:0] r_lo = reduce(p_lo, m_lo, q);
-  wire [15:0] r_hi = reduce(p_hi, m_hi, q);
+  // ── MEM: reduce, then add or subtract (mq_finish) ───────────────────
+  wire [32:0] s_lo = {1'b0, p_lo} + m_lo * q;  // p + m q; the result is (p + m q) >> 16, reduced
+  wire [32:0] s_hi = {1'b0, p_hi} + m_hi * q;
+  wire [1:0]  op_mem = (funct7_mem == F_CTADD) ? 2'd1 : (funct7_mem == F_CTSUB) ? 2'd2 : 2'd0;
+  wire [15:0] f_lo, f_hi;
+  mq_finish u_fin_lo (.t(s_lo[32:16]), .a(a_mem[15:0]),  .q(q), .op(op_mem), .r(f_lo));
+  mq_finish u_fin_hi (.t(s_hi[32:16]), .a(a_mem[31:16]), .q(q), .op(op_mem), .r(f_hi));
 
   always @(*) begin
     case (funct7_mem)
       F_ADD:   result_mem = {addq(a_mem[31:16], b_mem[31:16], q), addq(a_mem[15:0], b_mem[15:0], q)};
       F_SUB:   result_mem = {subq(a_mem[31:16], b_mem[31:16], q), subq(a_mem[15:0], b_mem[15:0], q)};
-      F_CTADD: result_mem = {addq(a_mem[31:16], r_hi, q), addq(a_mem[15:0], r_lo, q)};
-      F_CTSUB: result_mem = {subq(a_mem[31:16], r_hi, q), subq(a_mem[15:0], r_lo, q)};
       F_RD:    result_mem = {qp, q};
       F_RDZ:   result_mem = {16'd0, zeta};
-      default: result_mem = {r_hi, r_lo};                       // mqmul2, gsmul2
+      default: result_mem = {f_hi, f_lo};                       // mqmul2, gsmul2, ctadd2, ctsub2
     endcase
   end
 
 endmodule
+

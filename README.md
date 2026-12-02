@@ -103,6 +103,8 @@ RISCV_RV32IMC_5stage/
 │   │   ├── agu.v                     # Xbrvdsp address generators (ar0-ar3)
 │   │   ├── loop_unit.v               # Xbrvdsp hardware loop (lc, lp_start)
 │   │   ├── zk_unit.v                 # Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd (scalar cryptography)
+│   │   ├── mq_unit.v                 # ML-KEM arithmetic mod q (two 16-bit lanes; products in MEM)
+│   │   ├── mq_finish.v               # mod-q finish: every candidate a ± t − k·q at once, two selects (proven equal to the series form)
 │   │   ├── branch_predictor.v        # BTB + direction predictor: BP_KIND 0-4 (static, 1-bit, 2-bit default, gshare, tournament)
 │   │   ├── hazard_unit.v             # Forwarding and stall logic
 │   │   └── csr.v                     # Machine-mode CSRs
@@ -167,7 +169,7 @@ RISCV_RV32IMC_5stage/
 ├── board/sw/stft.c, stft_kernel.h, cqt.h   # STFT demo firmware (plain and Xbrvdsp kernels, CQT)
 ├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
 ├── board/soak/                       # Board soak: UART loader ROM, random-program generator, soak.py (Spike comparison, JSONL log), replay.sh, KEM stress program (see doc/board_soak.md)
-├── asic/                            # Open-PDK ASIC flow: run_orfs.sh (OpenROAD-flow-scripts in a pinned image, sky130hd/asap7), report_ppa.sh, saif_to_activity.py, results/ per kit (see doc/asic_estimate.md)
+├── asic/                            # Open-PDK ASIC flow: run_orfs.sh (OpenROAD-flow-scripts in a pinned image, sky130hd/asap7), report_ppa.sh, saif_to_activity.py, report_endpoints.sh + path_families.py (worst slack per register family), results/ per kit (see doc/asic_estimate.md)
 ├── board/harness/harness.py          # In-FPGA test harness client: override switches and buttons, soft reset, hold, snapshot, over the UART or the simulation (see doc/test_harness.md)
 ├── board/demo/demo.py                # Demo menu: load a bitstream into the board's SRAM, run the host command, PASS/FAIL (D0 D1 D3 D6 D7, seeded bug, soak, STFT; --list, --dry-run, --sim; see doc/demo_runbook.md)
 ├── board/soak/soak_view.py, demo_bug4.sh   # Live terminal view of a soak JSONL log (or of soak.py as a child); the seeded-bug demo (bug-4 core fails seed 78, fixed core passes)
@@ -334,6 +336,7 @@ tests/leakage/run_leak.sh <build> <target> <n> <seed>   # leakage windows under 
 tests/leakage/run_decode_check.sh                 # the masked decode (assembly routine) checked on the core for every x in [0, q); tests/leakage/run_vectors_core.sh: masked Decaps over test vectors on the core
 tests/run_zkr_tests.sh                  # entropy source unit bench (flow, health tests, a source that dies); see doc/entropy_source.md
 tests/formal/run_sva.sh zkr             # SVA proofs: DEAD sticky, seed access rules; see doc/entropy_source.md
+tests/formal/run_sva.sh mq_finish       # SVA proof: the mod-q finish equals the series form for every input
 tests/power/run_saif.sh                  # switching activity (SAIF, xsim) for Vivado's power estimate; see doc/lattice_crypto.md
 tests/power/run_saif_netlist.sh          # the same from the routed netlist (funcsim, xsim), matching 59% of nets; see doc/lattice_crypto.md, Step 5c
 ```
@@ -358,15 +361,15 @@ back to the event that made it).
 | `fir_dmac` | The FIR two taps per `dmac`, all loads aligned words (odd outputs use a shifted copy of the taps) | 3,856 | 3.77 per tap | 0.92 | inner-loop exit mispredicts: 200 cycles |
 | `fir_lp` | `fir_dmac` with the inner loop in hardware: four `lw.a`, `dmac`, `dmac.lp` | 3,280 | 3.20 per tap | 0.91 | mispredicts (loop exit, even/odd test): 264 cycles |
 | `energy_lp` | `energy_agu2` as a hardware loop: two `lw.a`, `dmac`, `dmac.lp` | 295 | 1.15 per sample | 0.93 | I-cache misses: 13 cycles |
-| `biquad` | Two-section Q14 biquad IIR (direct form I), 256 samples, plain C | 15,472 | 30.22 per sample per section | 0.90 | mispredicts: 1,032 cycles |
-| `biquad_mac` | The same with `mac`, `msu` and `acc.rdh` | 7,788 | 15.21 per sample per section | 0.99 | — |
+| `biquad` | Two-section Q14 biquad IIR (direct form I), 256 samples, plain C | 15,988 | 31.23 per sample per section | 0.87 | mispredicts: 1,548 cycles |
+| `biquad_mac` | The same with `mac`, `msu` and `acc.rdh` | 8,820 | 17.23 per sample per section | 0.88 | mul-use bubbles: 1,024 cycles (each `acc.rdh` waits two cycles for the last `msu`; 7,796 before the multiply-accumulate was pipelined) |
 | `mix` | Saturating Q31 add, 256 samples, plain C (`__builtin_add_overflow`) | 5,624 | 21.97 per sample | 0.54 | D-cache waits: 2,054 cycles |
 | `mix_sadd` | The same with `sadd` | 4,133 | 16.14 per sample | 0.50 | D-cache waits: 2,054 cycles |
 | `fft_bitrev` | 64-point FFT input permutation, plain C (Gold–Rader reverse counter) | 1,203 | 18.80 per point | 0.78 | mispredicts: 214 cycles |
 | `fft_bitrev_agu` | The same, loading through an address register in bit-reversed mode | 423 | 6.61 per point | 0.80 | load-use bubbles: 64 cycles |
 | `fft_stages` | 64-point complex Q15 FFT, 6 stages of radix-2 butterflies, plain C | 10,510 | 54.74 per butterfly | 0.89 | D-cache waits: 466 cycles |
-| `fft_stages_dmac` | The same, each half of the twiddle product one `dmac` against a packed twiddle | 8,295 | 43.20 per butterfly | 0.87 | load-use bubbles: 384 cycles |
-| `fft_stages_packed` | The same, then `pk16` packs t and `radd16`/`rsub16` give both outputs, on both halves at once | 5,414 | 28.20 per butterfly | 0.84 | load-use bubbles: 385 cycles |
+| `fft_stages_dmac` | The same, each half of the twiddle product one `dmac` against a packed twiddle | 9,107 | 47.43 per butterfly | 0.80 | mul-use bubbles: 768 cycles (`acc.rdh` behind `dmac`); D-cache waits 568; load-use 384 |
+| `fft_stages_packed` | The same, then `pk16` packs t and `radd16`/`rsub16` give both outputs, on both halves at once | 6,226 | 32.43 per butterfly | 0.73 | mul-use bubbles: 768 cycles (`acc.rdh` behind `dmac`); load-use 385 |
 | `sha256` | SHA-256 of 256 bytes, plain RV32IMC | 26,342 | 102.9 per byte | 0.98 | D-cache waits: 450 cycles |
 | `sha256_zk` | The same source built with Zbkb and Zknh (σ/Σ one instruction each) | 14,346 | 56.0 per byte | 0.97 | D-cache waits: 328 cycles |
 | `aes128` | AES-128 encryption of 256 bytes, byte-oriented C | 102,827 | 401.7 per byte | 0.91 | mispredicts: 4,592 cycles |
@@ -392,9 +395,9 @@ back to the event that made it).
 | `mlkem_ntt` | ML-KEM's forward NTT (7 layers, 896 butterflies mod 3329), pq-crystals' reference C | 23,965 | 26.8 per butterfly | 0.84 | mul-use bubbles: 2,304 cycles |
 | `mlkem_ntt_ct` | The same, two coefficients per word, `ctadd2`/`ctsub2`: two instructions per two butterflies | 7,055 | 7.9 per butterfly | 0.66 | D-cache waits: 2,165 cycles |
 | `mlkem_ntt_ct2` | The same, two layers per pass, each step scheduled by hand | 4,041 | 4.5 per butterfly | 0.66 | D-cache waits: 1,238 cycles |
-| `mlkem_invntt` / `mlkem_invntt_x2` | The inverse NTT: the reference C, then `gsmul2`/`mqadd2` two layers per pass | 34,335 / 4,159 | 38.3 / 4.6 per butterfly | 0.80 / 0.64 | mul-use bubbles: 5,248 cycles / D-cache waits: 1,438 cycles |
+| `mlkem_invntt` / `mlkem_invntt_x2` | The inverse NTT: the reference C, then `gsmul2`/`mqadd2` two layers per pass | 34,600 / 4,553 | 38.6 / 5.1 per butterfly | 0.80 / 0.58 | mul-use bubbles: 5,248 cycles / D-cache waits: 1,374 cycles, `gsmul2`'s second MEM cycle 448 |
 | `mlkem_basemul` / `mlkem_basemul_x` | The 128 products of degree-one polynomials: the reference, then `mqmul2`, `ctadd2`, `mqadd2` | 11,808 / 3,602 | 92.2 / 28.1 per pair | 0.69 / 0.56 | mul-use bubbles: 1,792 cycles / D-cache waits: 1,299 cycles |
-| `mlkem_polymul` / `mlkem_polymul_x` | A whole product a·b in ML-KEM's ring: two NTTs, basemul, the inverse NTT | 93,757 / 15,427 | the same, per product | 0.81 / 0.65 | mul-use bubbles: 11,648 cycles / D-cache waits: 4,609 cycles |
+| `mlkem_polymul` / `mlkem_polymul_x` | A whole product a·b in ML-KEM's ring: two NTTs, basemul, the inverse NTT | 94,814 / 15,849 | the same, per product | 0.80 / 0.63 | mul-use bubbles: 11,648 cycles / D-cache waits: 4,550 cycles |
 
 The extension removes the 64-bit carry chain from the energy kernel (3.5× with `dmac`) and the multiply, add
 and saturation code from the FIR. With `mac` alone the FIR gains 15%, because GCC puts each load directly
@@ -404,9 +407,10 @@ cycles per tap and the energy at 1.66 per sample (6.7× the plain C). With two t
 3.77 per tap (2.4×); odd outputs, whose sample pairs are not aligned, start a sample early against a copy of
 the coefficients shifted by one ([doc/dsp_extension.md](doc/dsp_extension.md), step 3). The hardware loop
 (step 4) folds the loop-back into the body's last `dmac`, predicted like a branch: the FIR reaches 3.20 cycles
-per tap (2.9×) and the energy 1.15 per sample (9.7×). The biquad halves with `mac`/`msu`/`acc.rdh` (step 5a);
+per tap (2.9×) and the energy 1.15 per sample (9.7×). The biquad runs 1.8× faster with `mac`/`msu`/`acc.rdh` (step 5a; 2.0× before the multiply-accumulate was
+pipelined for the clock rate, after which each `acc.rdh` waits two cycles for the update before it);
 the saturating mix gains less because it is memory-bound (its three arrays conflict in the D-cache). The FFT
-(step 5b) gains about 2×: bit-reversed addressing cuts its permutation by about 2.9×, `dmac` against packed twiddles
+(step 5b) gains about 1.8× (2.05× before that pipelining): bit-reversed addressing cuts its permutation by about 2.9×, `dmac` against packed twiddles
 computes each half of the twiddle product in one instruction, and packed halving adds and subtracts (step 5c)
 make each butterfly output one instruction. SHA-256 with the ratified Zbkb and Zknh runs 1.8× faster, and
 AES-128 with Zkne 4.2× faster than T-table C, and CRC-32 by carry-less multiply (Zbkc) 4.2× faster than
@@ -500,7 +504,7 @@ larger batch nightly); the Rust crate `tools/covtrace` reports functional covera
 expander, hazard unit and CSR file against Python models, with Hypothesis stimulus and coverage bins;
 `tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
 replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
-`tests/units/mutate.py` seeds 108 faults to show the benches can fail (104 of them are caught). CI runs the benches on every
+`tests/units/mutate.py` seeds 109 faults to show the benches can fail (105 of them are caught). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 
@@ -680,15 +684,19 @@ Artix-7 on a Digilent Nexys A7-100T; 100 MHz target. Whole SoC, with the 32 KB S
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| LUTs | 11,889 | 63,400 | 18.8% (the cache arrays are LUT RAM; the Zk unit about 1,790; the DSP unit, AGU and loop unit about 700 together; the GF(2⁸) unit 200; the mod-q unit 1,291) |
-| Registers | 7,884 | 126,800 | 6.2% |
-| Block RAM (36 Kb) | 8 | 135 | the 32 KB SRAM |
-| DSP48 | 16 | 240 | 4 for the 33×33 multiplier, 3 for the DSP unit's two 16×16 multipliers, 9 for the mod-q unit |
-| **Fmax** | **63.9 MHz** | | WNS −5.7 ns at 10 ns |
-| Power (vectorless) | 222 mW | | 137 mW dynamic and 85 mW static at the 100 MHz constraint; default toggle rates, so a comparison between designs, not a program's power |
-| Power (simulated activity) | 256 / 200 mW | | ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
+| LUTs | 14,073 | 63,400 | 22.2% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
+| Registers | 9,884 | 126,800 | 7.8% |
+| Block RAM (36 Kb tiles) | 10 | 135 | 8 for the 32 KB SRAM, 2 (four 18 Kb halves) for the I-cache |
+| DSP48 | 17 | 240 | the 33×33 RV32M multiplier, the DSP unit's 16×16 multipliers and the mod-q unit's |
+| **Fmax** | **58.7 MHz** | | WNS −7.05 ns at 10 ns (2 Dec 2026; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
+| Power (vectorless) | 233 mW | | 148 mW dynamic and 85 mW static at the 100 MHz constraint; default toggle rates, so a comparison between designs, not a program's power |
+| Power (simulated activity) | 256 / 200 mW | | Measured on the 63.9 MHz build. ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
 
-**Critical path** (25 logic levels, 15.5 ns, 68% routing): the accumulator readback (`acc.rd`'s rounding and
+**Critical path** (22 logic levels, 16.8 ns, 74% routing): the redirect and counter loop, from the forwarding
+compare on `rd_addr_mem` through branch resolve, the BTB target and the loop unit's redirect compare into the
+clock enable of a 64-bit performance counter ([doc/fmax_study.md](doc/fmax_study.md), step 1a, is the plan).
+
+In the 63.9 MHz build (25 logic levels, 15.5 ns, 68% routing) it was the accumulator readback (`acc.rd`'s rounding and
 saturation) into the EX result register. Before it, fetch, from `pc_if` through the I-cache tag and data
 LUT-RAM reads and the RV32C alignment into the IF/ID register (18 levels, 15.3 ns). In other runs it was the
 next-PC loop through the same reads (15.3 ns), or forwarding into a branch target and the mispredict logic
@@ -727,6 +735,8 @@ predicting in one cycle is what limits the clock now; splitting fetch into two s
 | Arithmetic mod q (`mq_unit`) | **63.9 MHz** | `acc.rd`'s rounding and saturation into the EX result register, not the new unit; `mq_unit` 1,291 LUTs, 97 registers and 9 DSP48s, with the quotient for ζ precomputed so that EX and MEM each hold one multiplier in series; vectorless power 192 → 222 mW |
 | Two-stage fetch: block-RAM I-cache read a cycle ahead (`fmax-fetch2`) | 64.3 MHz (WNS −5.54 ns; a tie with 63.9 within the ±1.5 MHz run-to-run noise; one run) | BRAM output → RV32C alignment → sequential next-PC → BRAM address (13 logic levels, down from 25). 10,951 LUTs (−938), 8,028 FFs, 8 RAMB36 + 4 RAMB18, 16 DSP. The 22 kernels take 356,776 cycles (+1.36%: a mispredict, trap, MRET or FENCE.I now costs 3 bubbles, not 2), so time per set is 5.55 ms against 5.51 ms: slightly slower, not a win. Whole ML-KEM-512 (four operations, ref / ext): 6,439,169 / 5,424,391 cycles, +0.5% / +0.4%. Vivado 2025.2, OOC, xc7a100tcsg324-1; cycles from the first to the last benchmark marker, SIM=verilator |
 | Registered BTB/BHT lookup, indexed from the next PC, no taken-branch bubble (`fmax-bp-reg`, PR #38, tried and closed, not merged) | 62.3 MHz (WNS −6.06 ns; 2 MHz below the step before, at the edge of the ±1.5 MHz noise; one run). Not an improvement | BRAM output → RV32C alignment → `pc + 2/4` carry chain → BTB tag compare → predictor register (19 logic levels): the lookup address is the next-PC loop, so the read moved onto that loop instead of off it. 10,972 LUTs, 8,046 FFs, 8 RAMB36 + 4 RAMB18, 16 DSP. Cycles identical to `fmax-fetch2` on the 22 kernels (356,776) and on all of ML-KEM-512 (6,439,169 / 5,424,391): time per set 5.73 ms against 5.55 ms (worse). Vivado 2025.2, OOC, xc7a100tcsg324-1 |
+| Main re-measured, 2 Dec 2026 (every feature merged since the rows above) | 58.5 MHz (WNS −7.11 ns; one run) | the redirect and counter loop: the forwarding compare on `rd_addr_mem`, branch resolve, the BTB target, the loop unit's `last_redirect` compare, the performance events, into the clock enable of a 64-bit `hpmcounter` (22 logic levels, 74% routing). 13,659 LUTs, 9,888 FFs, 16 DSP. Vivado 2025.2, OOC, xc7a100tcsg324-1; step 1a of [doc/fmax_study.md](doc/fmax_study.md) is the plan for this path |
+| Multiplier paths pipelined into MEM (step 1b of [doc/fmax_study.md](doc/fmax_study.md)) | **58.7 MHz** (WNS −7.05 ns; a tie with main; one run) | the same redirect and counter loop (16.8 ns); 14,073 LUTs, 9,884 FFs, 10 RAMB tiles, 17 DSP. The FPGA gains nothing from this step, the multipliers were not its limit; as a chip it raises the clock 29% (sky130) and 31% (ASAP7) ([doc/asic_estimate.md](doc/asic_estimate.md)) |
 
 Moving the multiply also cut the DSP48s from 15 to 7: the old RTL wrote three 64-bit products (signed × signed,
 signed × unsigned, unsigned × unsigned), and Vivado built each. One 33×33 signed multiply with the operands

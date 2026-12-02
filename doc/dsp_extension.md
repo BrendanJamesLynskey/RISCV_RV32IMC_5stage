@@ -61,16 +61,23 @@ static inline void mac(int32_t a, int32_t b)
 ### Micro-architecture
 
 `rtl/core/dsp_unit.v` holds `acc`, two 16×16 signed multipliers (one for `mac` and `msu`, both for `dmac`) and
-the read path (round, shift, saturate). It sits in EX beside the ALU and takes the forwarded operands.
+the read path (round, shift, saturate). The read path and the saturating and packed arithmetic sit in EX beside
+the ALU; the multiply-accumulate is pipelined over the two stages after it.
 
-- **acc changes as the instruction moves from EX to MEM**, and only then: not while the pipeline is held, and not
-  if a trap flushes the instruction in EX. An interrupt is taken at the instruction in EX and an exception in MEM
-  flushes EX, so a squashed MAC never touches acc and interrupts stay precise.
-- **Reads of acc happen in EX**, after every older MAC has updated it, so back-to-back MACs and an `acc.rd`
-  straight after a MAC need no forwarding.
-- **No CSRs for acc.** A CSR instruction acts in MEM, while a younger MAC in EX updates acc at the same clock
-  edge, so the MAC would add to the value from before the write. Instructions that act in EX keep every access
-  to acc in program order with no extra logic.
+- **An update is committed as the instruction moves from EX to MEM**, and only then: not while the pipeline is
+  held, and not if a trap flushes the instruction in EX. An interrupt is taken at the instruction in EX and an
+  exception in MEM flushes EX, so a squashed MAC never touches acc and interrupts stay precise.
+- **The products are formed in MEM, and acc changes in the cycle after.** The multipliers take the operands
+  registered at the end of EX, as the RV32M multiply does, so no multiplier sits behind the forwarding
+  multiplexers in EX; the 40-bit add takes the registered products. Back-to-back MACs still accumulate one per
+  cycle, each adding to the sum the one before left. In the first version the multiply and the add were both in
+  EX, behind forwarding, and that was the slowest path of the whole core as a chip (doc/asic_estimate.md).
+- **Reads of acc happen in EX**, so the hazard unit holds an `acc.rd*` in ID while an update is in EX or in MEM:
+  two bubbles straight after a MAC, one with an instruction between, none with two. They are counted as mul-use
+  bubbles (the performance event and the pipeline trace).
+- **No CSRs for acc.** A CSR instruction acts in MEM, between a MAC's commit and its update of acc, so a
+  CSR access would need its own ordering. Keeping every access to acc in the DSP instructions keeps them in
+  program order through one hazard.
 - The decoder accepts the encodings above; `acc.rd`, `acc.rdh`, `acc.rdl` and `acc.rdx` write rd through a new
   write-back select (`WB_DSP`).
 
@@ -84,7 +91,10 @@ the read path (round, shift, saturate). It sits in EX beside the ALU and takes t
   - sums beyond 32 bits, and a sum that wraps at 40 bits;
   - exact 40-bit readback, and a save and restore;
   - operands arriving by forwarding and after a load-use bubble;
-  - back-to-back MACs.
+  - back-to-back MACs;
+  - reads of acc straight behind an update, and one instruction behind it, and MACs across a jump to a new
+    I-cache line (case 18).
+- Two mutants of the hold each fail `dsp_mac.S`: with no hold, and with the hold only while the update is in EX.
 - The DSP benchmarks check their results against Python-computed values, and run in lockstep with Spike.
 
 ## Step 2: address generators
@@ -304,6 +314,12 @@ sets, so the loads keep missing. Without the D-cache waits, the kernels take 3,5
 biquad with Xbrvdsp retires one instruction every cycle. Packing the state for `dmac`, and a hardware loop over
 the samples, would shorten it further.
 
+Since the multiply-accumulate was pipelined for the clock rate (2 Dec 2026; micro-architecture above), each
+`acc.rdh` waits two cycles for the update of the `msu` straight before it, and the output feeds the next sample,
+so the wait cannot be scheduled away: the biquad with Xbrvdsp now takes 8,820 cycles (7,796 on main before, in
+the same run of the suite), 1.8× the plain C instead of 2.0×, in exchange for a core that clocks about 29%
+faster as a chip ([fmax_study.md](fmax_study.md), step 1b).
+
 ## Step 5b: bit-reversed addressing
 
 `ar.mode arN, rs1` sets an address register's bit-reversed mode (rs1[0]); `ar.rdm` reads it back. In that mode
@@ -382,3 +398,7 @@ unpacking, adding, halving, masking and repacking.
 
 These are from one build, so the three columns share a data layout. The step 5b table above was measured
 before the layout changed, and its copy times differ by the D-cache conflicts.
+
+After the multiply-accumulate was pipelined (2 Dec 2026), each `acc.rdh` waits two cycles behind its `dmac`: the
+butterflies take 6,226 cycles with packed halves (5,458 on main before) and 9,107 with `dmac` alone (8,339). With
+the bit-reversed copy, the whole FFT is 6,652 cycles against 11,864 for the plain C, 1.8×.

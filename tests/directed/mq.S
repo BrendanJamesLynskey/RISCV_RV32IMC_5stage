@@ -13,7 +13,8 @@
  * q, Falcon's 12289), and mq.cfg clearing zeta; a multiply and an mqmul2
  * feeding each other; an mq.cfg and an mq.zeta behind loads that trap,
  * which must not take effect; and mqmul2's second MEM cycle with a ctadd2,
- * a dependent mqmul2, a load that misses and a store right behind it.
+ * a dependent mqmul2, a load that misses and a store right behind it;
+ * and gsmul2's two MEM cycles the same way, with an mq.zeta straight behind.
  */
 
 #include "riscv_test.h"
@@ -191,6 +192,46 @@ RVTEST_CODE_BEGIN
   bne     a3, t1, fail
   lw      a5, 4(t2)
   li      t1, 0x05590188
+  bne     a5, t1, fail
+
+  # Case 12: gsmul2 forms its products in its first MEM cycle (holding the
+  # pipeline), from b - a mod q formed in EX, and finishes in the second.
+  # An independent ctadd2 and a dependent gsmul2 straight behind; an mq.zeta
+  # straight behind, which must not reach the gsmul2 in MEM; a D-cache miss
+  # and a store of the result straight behind
+  li      TESTNUM, 12
+  li      t0, 0x0cff0d01          # q = 3329, q' = 3327
+  MQ_CFG(t0)
+  li      t0, 2226
+  MQ_ZETA(t0)
+  li      s0, 0x02030405
+  li      s1, 0x0a0b0c0d
+  GSMUL2(a0, s0, s1)
+  CTADD2(a1, s0, s0)              # independent, straight behind
+  GSMUL2(a2, a0, s1)              # dependent, straight behind
+  li      t0, 1729
+  GSMUL2(a4, s1, s0)
+  MQ_ZETA(t0)                     # the new zeta is for the next one only
+  GSMUL2(a6, s0, s1)
+  la      t2, tdat2
+  GSMUL2(a3, s0, s1)
+  lw      a5, 0(t2)               # a D-cache miss straight behind
+  sw      a3, 4(t2)               # the result stored straight away
+  li      t1, 0x067e067e
+  bne     a0, t1, fail
+  li      t1, 0x0a340755
+  bne     a1, t1, fail
+  li      t1, 0x08590378
+  bne     a2, t1, fail
+  li      t1, 0x06830683
+  bne     a4, t1, fail
+  li      t1, 0x02580258
+  bne     a6, t1, fail
+  bne     a3, t1, fail
+  li      t1, 0x33333333
+  bne     a5, t1, fail
+  lw      a5, 4(t2)
+  li      t1, 0x02580258
   bne     a5, t1, fail
 
   .option pop

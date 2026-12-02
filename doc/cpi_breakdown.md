@@ -114,11 +114,11 @@ extension variants (`_mac`, `_agu2`, `_dmac`, `_zk`, `_clmul`, `_x`).
 | energy_mac | 1038 | 1317 | 1.269 | 0.247 | - | - | - | 0.009 | - | 0.013 | - | 0.001 | - | load-use |
 | energy_agu2 | 404 | 428 | 1.059 | - | - | - | - | 0.022 | - | 0.032 | - | 0.005 | - | I-cache miss |
 | biquad | 13867 | 15987 | 1.153 | 0.000 | - | - | - | 0.112 | - | 0.001 | 0.003 | 0.037 | - | mispredict |
-| biquad_mac | 7728 | 7795 | 1.009 | 0.000 | - | - | - | 0.003 | - | - | 0.005 | 0.000 | - | D-cache miss |
+| biquad_mac | 7728 | 8819 | 1.141 | 0.000 | 0.133 | - | - | 0.003 | - | - | 0.005 | 0.000 | - | mul-use |
 | fft_bitrev | 934 | 1309 | 1.401 | - | - | - | - | 0.344 | - | - | 0.056 | 0.002 | - | mispredict |
 | fft_bitrev_agu | 338 | 425 | 1.257 | 0.189 | - | - | - | 0.027 | - | 0.038 | - | 0.003 | - | load-use |
 | fft_stages | 9378 | 10553 | 1.125 | 0.000 | 0.020 | - | - | 0.014 | - | - | 0.050 | 0.041 | - | D-cache miss |
-| fft_stages_dmac | 7253 | 8338 | 1.150 | 0.053 | - | - | - | 0.018 | - | - | 0.078 | 0.000 | - | D-cache miss |
+| fft_stages_dmac | 7253 | 9106 | 1.255 | 0.053 | 0.106 | - | - | 0.018 | - | - | 0.078 | 0.000 | - | mul-use |
 | sha256 | 25783 | 26381 | 1.023 | 0.000 | - | - | - | 0.005 | - | 0.001 | 0.017 | 0.000 | - | D-cache miss |
 | sha256_zk | 13918 | 14381 | 1.033 | - | - | - | - | 0.008 | - | 0.001 | 0.024 | 0.001 | - | D-cache miss |
 | aes128 | 93345 | 105122 | 1.126 | 0.027 | - | - | - | 0.074 | - | 0.000 | 0.010 | 0.014 | - | mispredict |
@@ -127,7 +127,7 @@ extension variants (`_mac`, `_agu2`, `_dmac`, `_zk`, `_clmul`, `_x`).
 | crc32_clmul | 660 | 683 | 1.035 | - | - | - | - | 0.014 | - | 0.020 | - | 0.002 | - | I-cache miss |
 | crc32_bitwise | 15627 | 16431 | 1.051 | - | - | - | - | 0.050 | - | 0.002 | - | 0.000 | - | mispredict |
 | mlkem_polymul | 76143 | 94813 | 1.245 | 0.040 | 0.153 | - | - | 0.042 | - | 0.000 | 0.010 | 0.000 | - | mul-use |
-| mlkem_polymul_x | 10040 | 15462 | 1.540 | 0.018 | - | - | 0.025 | 0.011 | - | 0.024 | 0.459 | 0.003 | - | D-cache miss |
+| mlkem_polymul_x | 10040 | 15848 | 1.578 | 0.018 | - | - | 0.070 | 0.011 | - | 0.024 | 0.453 | 0.003 | - | D-cache miss |
 
 ML-KEM-512, one operation each, from the whole-program run (`run_kem_cpi.sh`; "ref" is
 the reference arithmetic, "ext" the Xbrvdsp kernels):
@@ -153,11 +153,15 @@ the reference arithmetic, "ext" the Xbrvdsp kernels):
   (data-dependent branches, 3 cycles each); `aes128` 0.049; bitwise CRC 0.033. The
   predictor experiment ([branch_prediction.md](branch_prediction.md), if present) measures what better prediction buys.
 * **Memory dominates once the arithmetic is fast.** The `_x` ML-KEM polymul spends
-  0.459 cycles per instruction waiting on the D side, and its CPI of 1.536 is almost
-  all that. The whole of ML-KEM-512 runs at CPI 1.64 to 1.77, with the D-cache at
+  0.453 cycles per instruction waiting on the D side, and its CPI of 1.578 is almost
+  all that (0.070 more is `gsmul2`'s and `mqmul2`'s second MEM cycle, counted under mul/div busy). The whole of ML-KEM-512 runs at CPI 1.64 to 1.77, with the D-cache at
   0.30 to 0.41 and the I-cache at 0.18 to 0.26 per instruction. The Xbrvdsp kernels
   cut the instruction count but raise the CPI, because the cache share does not shrink
   with them. With 2 KB caches of 16-byte lines this is the first thing to change:
   a bigger or better-organised cache would pay more than any further arithmetic work.
+* **The pipelined multiply-accumulate costs the kernels that read acc at once.** Since the
+  multipliers were pipelined for the clock rate ([fmax_study.md](fmax_study.md), step 1b), an
+  `acc.rdh` waits two cycles behind the MAC before it: `biquad_mac` loses 0.133 per instruction
+  and `fft_stages_dmac` 0.106 to it (both filed as mul-use). Every other kernel is unchanged.
 * **Nothing in these kernels traps, takes an interrupt, or executes FENCE.I**, so
   trap/mret/fence.i and csr-use are zero throughout.

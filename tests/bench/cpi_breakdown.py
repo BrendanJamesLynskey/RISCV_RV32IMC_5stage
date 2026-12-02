@@ -269,7 +269,7 @@ def main():
         cycles = pipeview.read_pipe(a.pipe)
         ref = pipeview.lost_cycles(cycles)
         mine = dict(s.check)
-        names = {"icache": "I-cache miss", "dcache": "D-cache wait", "mqmul2": "mqmul2 2nd cycle",
+        names = {"icache": "I-cache miss", "dcache": "D-cache wait", "mqmul2": "mq 2nd MEM cycle",
                  "straddle": "straddle fetch", "fill": "pipeline fill", "divide": "divide"}
         diff = [(n, mine.get(n), ref.get(n)) for n in set(mine) | set(ref)
                 if names.get(mine.get(n), mine.get(n)) != ref.get(n)]

@@ -1,0 +1,18 @@
+[tasks]
+prove
+
+[options]
+prove: mode prove
+depth 1
+
+[engines]
+prove: smtbmc boolector
+
+[script]
+read -formal -sv mq_finish_props.sv
+read -formal @rtl@/core/mq_finish.v
+prep -top mq_finish_props
+
+[files]
+@sva@/mq_finish_props.sv
+@rtl@/core/mq_finish.v

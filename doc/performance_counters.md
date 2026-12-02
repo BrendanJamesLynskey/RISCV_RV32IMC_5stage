@@ -52,7 +52,7 @@ program can read them with no set-up.
 | Event | Counts | Event | Counts |
 |---|---|---|---|
 | 1 | load-use bubbles | 8 | D-cache miss cycles |
-| 2 | mul-use bubbles | 9 | straddle cycles |
+| 2 | mul-use bubbles (a multiply, mod-q or `acc.rd*` result not yet ready) | 9 | straddle cycles |
 | 3 | csr-use bubbles | 10 | other (pipeline fill) |
 | 4 | multiply/divide busy | 11 | retired conditional branches |
 | 5 | mispredict flush cycles | 12 | mispredicted branches |

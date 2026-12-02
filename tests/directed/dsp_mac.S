@@ -8,7 +8,8 @@
  * the 8 guard bits (sums beyond 32 bits, and wrapping at 40 bits);
  * operands that arrive by forwarding and after a load-use bubble; sadd and
  * ssub at and across both saturation limits (step 5a); radd16, rsub16 and pk16
- * on both halves, with signs, the extremes, and rounding down (step 5c).
+ * on both halves, with signs, the extremes, and rounding down (step 5c);
+ * reads of acc straight behind and one behind an update (its pipeline).
  */
 
 #include "riscv_test.h"
@@ -228,6 +229,37 @@ RVTEST_CODE_BEGIN
   PK16(a1, t0, t1)                # (2, 4)
   RADD16(a2, a1, a1)              # (2, 4)
   CHECK(17, a2, 0x00020004)
+
+  # 18: the update pipeline: acc changes the cycle after the MAC leaves MEM,
+  # so a read straight behind, or one instruction behind, waits for it;
+  # acc.set and acc.seth read straight back; MACs back to back across a jump
+  li      t0, 0x12345678
+  ACC_SET(t0)
+  ACC_RDL(a0)                     # straight behind acc.set
+  CHECK(18, a0, 0x12345678)
+  li      t1, 0x5a
+  ACC_SETH(t1)
+  ACC_RDX(a1)                     # straight behind acc.seth
+  CHECK(18, a1, 0x5a)
+  ACC_RDL(a2)
+  CHECK(18, a2, 0x12345678)
+  ACC_SET(x0)
+  li      t0, 3
+  MAC(t0, t0)
+  addi    t2, t2, 0               # one instruction between
+  ACC_RD(a3, 0)
+  CHECK(18, a3, 9)
+  li      t0, 0x00020003
+  DMAC(t0, t0)                    # 4 + 9
+  j       1f
+  .align  6                       # a new I-cache line
+1:
+  ACC_RD(a4, 0)
+  CHECK(18, a4, 22)
+  MSU(t0, t0)                     # low halves: 22 - 9
+  MAC(t0, t0)                     # + 9
+  ACC_RDH(a5, 0)
+  CHECK(18, a5, 22)
 
   TEST_PASSFAIL
 

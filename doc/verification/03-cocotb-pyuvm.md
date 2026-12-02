@@ -13,7 +13,7 @@ v/bin/python tests/units/run_units.py              # six unit benches, about a m
 v/bin/python tests/units/run_units.py alu rvc      # some of them
 v/bin/python tests/pyuvm/run_dcache.py             # the D-cache environment, 4-set cache (frequent evictions)
 v/bin/python tests/pyuvm/run_dcache.py --sets 64   # the shipped size
-v/bin/python tests/units/mutate.py -j 3            # the mutation check, 108 seeded faults, about nine minutes
+v/bin/python tests/units/mutate.py -j 3            # the mutation check, 109 seeded faults, about nine minutes
 ```
 
 Put Icarus from the system on the `PATH`, not the one in oss-cad-suite (the runners strip it).
@@ -186,7 +186,7 @@ the shipped 64 sets passes with the same coverage.
 ## 4. Mutation testing
 
 A bench that passes proves less than it seems. `tests/units/mutate.py` copies an RTL file, applies one seeded fault
-from `tests/units/mutants.py` (108 of them: a sign dropped, two bits swapped, a guard removed, a priority
+from `tests/units/mutants.py` (109 of them: a sign dropped, two bits swapped, a guard removed, a priority
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
@@ -194,16 +194,16 @@ survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass fi
 |---|---|---|---|---|---|
 | alu | 12 | 12 | 0 | 0 | 100% |
 | muldiv | 14 | 13 | 1 | 0 | 93% |
-| hazard | 15 | 15 | 0 | 0 | 100% |
+| hazard | 16 | 16 | 0 | 0 | 100% |
 | decoder | 19 | 19 | 0 | 0 | 100% |
 | rvc | 14 | 14 | 0 | 0 | 100% |
 | csr | 19 | 19 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 108 | 104 | 4 | 0 | 96% |
+| all | 109 | 105 | 4 | 0 | 96% |
 
-104 of 108 killed (96%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
+105 of 109 killed (96%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
-The four survivors are not weak spots that more vectors would close; each changes nothing a user of the block can see (so the kill rate over faults that can be seen is 104 of 104):
+The four survivors are not weak spots that more vectors would close; each changes nothing a user of the block can see (so the kill rate over faults that can be seen is 105 of 105):
 
 * **muldiv, `restart_while_active`**: equivalent under the core's protocol: a start while busy restarts, but the stall holds EX so the core never starts a second division; no legal input reaches it
 * **dcache, `fill_ignores_wbuf`**: equivalent: a line fill reads memory while a store sits in the write buffer, but a fill only starts when the buffer is empty and the stalled core cannot add a store during the fill, so the guard is never false

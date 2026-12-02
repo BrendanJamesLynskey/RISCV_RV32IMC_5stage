@@ -1,4 +1,4 @@
-"""Hazard unit bench (combinational): forwarding priority and the x0 rule, the four stall causes and their priority,
+"""Hazard unit bench (combinational): forwarding priority and the x0 rule, the five stall causes and their priority,
 mispredict and trap flushes. Inputs are drawn from a small register set so that register equalities are common."""
 import cocotb
 from cocotb.triggers import Timer
@@ -11,7 +11,7 @@ REG = st.sampled_from([0, 1, 2, 3, 31])
 BIT = st.integers(0, 1)
 IN = dict(id_rs1=REG, id_rs2=REG, ex_rs1=REG, ex_rs2=REG, ex_rd=REG, ex_reg_wr=BIT, ex_mem_rd=BIT, ex_mul=BIT, ex_csr=BIT,
           ex_wb_sel=st.integers(0, 7), mem_rd=REG, mem_reg_wr=BIT, wb_rd=REG, wb_reg_wr=BIT, branch_mispredict=BIT,
-          jump_ex=BIT, trap=BIT, muldiv_busy=BIT)
+          jump_ex=BIT, trap=BIT, muldiv_busy=BIT, acc_use=st.sampled_from([0, 0, 0, 1]))
 OUT = ["fwd_rs1", "fwd_rs2", "stall_if", "stall_if_raw", "stall_id", "stall_ex", "flush_id", "flush_ex", "flush_mem"]
 
 
@@ -19,7 +19,7 @@ OUT = ["fwd_rs1", "fwd_rs2", "stall_if", "stall_if_raw", "stall_id", "stall_ex",
 async def hazard_random(dut):
     cov = Cover("hazard")
     cov.declare("fwd", [f"{rs}_{src}" for rs in ("rs1", "rs2") for src in ("none", "ex_mem", "mem_wb", "both_match_mem_wins", "x0_not_forwarded")])
-    cov.declare("stall", ["muldiv", "load_use", "mul_use", "csr_use", "muldiv_over_load", "mispredict_clears_load_stall", "none"])
+    cov.declare("stall", ["muldiv", "load_use", "mul_use", "acc_use", "csr_use", "muldiv_over_load", "mispredict_clears_load_stall", "none"])
     cov.declare("flush", ["mispredict", "trap", "both", "load_bubble"])
     vecs = draw(st.fixed_dictionaries(IN), 6000, seed=41)
     # heavier on the cases that need several conditions at once
@@ -44,6 +44,7 @@ async def hazard_random(dut):
             if v["ex_mem_rd"] and use(): cov.hit("stall", "muldiv_over_load")
         elif v["ex_mem_rd"] and use(): cov.hit("stall", "load_use")
         elif v["ex_mul"] and use(): cov.hit("stall", "mul_use")
+        elif v["acc_use"] and not (v["ex_csr"] and use()): cov.hit("stall", "acc_use")
         elif v["ex_csr"] and use(): cov.hit("stall", "csr_use")
         else: cov.hit("stall", "none")
         if v["branch_mispredict"] and not v["muldiv_busy"] and v["ex_mem_rd"] and use(): cov.hit("stall", "mispredict_clears_load_stall")

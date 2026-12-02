@@ -124,7 +124,7 @@ step `kem_dk_share` draws 512 more once per key.
 
 The leakage assessment (`doc/leakage_assessment.md`) found that the first version of this code, which is correct
 masking at the algorithm level, **fails a first-order t-test on this pipeline** (the toggle, or Hamming-distance, model):
-|t| 27 in the decode and 197 in the compare of shares, against 4.5. The reason is not a flaw in the masking algorithm. It
+|t| 18.8 in the decode and 199.3 in the compare of shares, against 4.5. The reason is not a flaw in the masking algorithm. It
 is what an in-order pipeline does to software masking, and it has five parts, each found by the test pointing at a cycle
 and the pipeline trace saying what was in the stage registers then:
 

@@ -43,6 +43,7 @@ H = "core/hazard_unit.v"
 add("hazard", "load_use_x0", H, "assign load_use_hazard = ex_mem_rd && (ex_rd != 5'd0) &&", "assign load_use_hazard = ex_mem_rd &&", "a load into x0 stalls")
 add("hazard", "load_use_rs2_missing", H, "assign load_use_hazard = ex_mem_rd && (ex_rd != 5'd0) &&\n                           ((ex_rd == id_rs1) || (ex_rd == id_rs2));", "assign load_use_hazard = ex_mem_rd && (ex_rd != 5'd0) &&\n                           ((ex_rd == id_rs1));", "load-use on rs2 not detected")
 add("hazard", "mul_use_missing", H, "load_use_hazard || mul_use_hazard || csr_use_hazard", "load_use_hazard || csr_use_hazard", "mul-use not detected")
+add("hazard", "acc_use_missing", H, "((ex_rd == id_rs1) || (ex_rd == id_rs2))) || acc_use;", "((ex_rd == id_rs1) || (ex_rd == id_rs2)));", "an acc.rd* behind a multiply-accumulate not held")
 add("hazard", "csr_use_missing", H, "load_use_hazard || mul_use_hazard || csr_use_hazard", "load_use_hazard || mul_use_hazard", "csr-use not detected")
 add("hazard", "fwd_x0", H, "if (mem_reg_wr && (mem_rd != 5'd0) && (mem_rd == ex_rs1))", "if (mem_reg_wr && (mem_rd == ex_rs1))", "x0 forwarded from MEM")
 add("hazard", "fwd_wb_x0_rs2", H, "else if (wb_reg_wr && (wb_rd != 5'd0) && (wb_rd == ex_rs2))", "else if (wb_reg_wr && (wb_rd == ex_rs2))", "x0 forwarded from WB (rs2)")

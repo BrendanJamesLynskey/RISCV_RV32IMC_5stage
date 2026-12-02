@@ -35,6 +35,9 @@ module hazard_unit (
   // MulDiv stall
   input  wire        muldiv_busy,
 
+  // An acc.rd* in ID while an accumulator update is in EX or MEM (dsp_unit.v)
+  input  wire        acc_use,
+
   // Forwarding outputs
   output reg  [1:0]  fwd_rs1,
   output reg  [1:0]  fwd_rs2,
@@ -62,8 +65,10 @@ module hazard_unit (
 
   // ── Mul-use hazard: a multiply computes in MEM, so, like a load, its
   //    result reaches EX by forwarding from WB, one cycle later ──────────
-  assign mul_use_hazard = ex_mul && (ex_rd != 5'd0) &&
-                          ((ex_rd == id_rs1) || (ex_rd == id_rs2));
+  //    The same holds an acc.rd* behind a multiply-accumulate, whose acc
+  //    changes the cycle after MEM: counted with the multiplies
+  assign mul_use_hazard = (ex_mul && (ex_rd != 5'd0) &&
+                           ((ex_rd == id_rs1) || (ex_rd == id_rs2))) || acc_use;
 
   // ── CSR-use hazard: a CSR is read in MEM; its value reaches EX from WB,
   //    one cycle later, so the CSR read stays off the forwarding path ────

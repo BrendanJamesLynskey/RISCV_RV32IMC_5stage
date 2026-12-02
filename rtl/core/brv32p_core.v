@@ -462,10 +462,12 @@ module brv32p_core #(
     .valid  (muldiv_valid)
   );
 
-  // Xbrvdsp: multiply-accumulate. An accumulator instruction updates acc as
-  // it moves from EX to MEM (not while held, and not if a trap flushes it)
+  // Xbrvdsp: multiply-accumulate. An accumulator instruction is committed as
+  // it moves from EX to MEM (not while held, and not if a trap flushes it);
+  // its products are formed in MEM and acc changes the cycle after
   wire dsp_ex = valid_ex && (raw_ex[6:0] == OP_CUSTOM0) && !ctrl_ex[`CTRL_ILLEGAL];
   wire [31:0] dsp_result;
+  wire        acc_wait;     // an accumulator update is in MEM
 
   dsp_unit u_dsp (
     .clk    (clk),
@@ -476,8 +478,18 @@ module brv32p_core #(
     .a      (rs1_fwd),
     .b      (rs2_fwd),
     .sh     (raw_ex[24:20]),
-    .result (dsp_result)
+    .result (dsp_result),
+    .hold   (mem_stall),
+    .a_mem  (rs1_data_mem),
+    .b_mem  (rs2_data_mem),
+    .acc_wait (acc_wait)
   );
+
+  // acc.rd* (funct3 001, 010, 011) read acc in EX: one in ID waits while an
+  // accumulator update (funct3 000) is in EX or MEM (dsp_unit.v)
+  wire acc_rd_id = instr_id[6:0] == OP_CUSTOM0 &&
+                   (instr_id[14:12] == 3'b001 || instr_id[14:12] == 3'b010 || instr_id[14:12] == 3'b011);
+  wire acc_use   = acc_rd_id && ((dsp_ex && raw_ex[14:12] == 3'b000) || acc_wait);
 
   // Xbrvdsp: packed GF(2^8) multiply (funct3 101); gf.cfg updates poly
   // like a MAC updates acc
@@ -1009,6 +1021,7 @@ module brv32p_core #(
     .jump_ex          (ctrl_ex[`CTRL_JAL] || ctrl_ex[`CTRL_JALR]),
     .trap             (trap_enter),
     .muldiv_busy      (muldiv_busy),
+    .acc_use          (acc_use),
     .fwd_rs1          (fwd_rs1),
     .fwd_rs2          (fwd_rs2),
     .stall_if         (stall_if),

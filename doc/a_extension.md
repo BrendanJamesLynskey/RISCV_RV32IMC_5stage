@@ -82,7 +82,7 @@ LR) or the SC status.
 - **No access-fault cause.** A misaligned access traps (mcause 4 or 6) as the base ISA does here; the specification
   would let an AMO to a region that cannot do AMOs raise an access fault instead, and the core has no such region.
 - **CPI breakdown.** The stall cycle in which an AMO holds MEM for its read is not a cache or fetch stall, and
-  `perf_events.v` (not changed) files a stall with neither cause under the second `mqmul2` cycle. Code without
+  `perf_events.v` (not changed) files a stall with neither cause under the mod-q unit's second MEM cycle (`mqmul2`, `gsmul2`). Code without
   A instructions is unaffected; for code with them, that cause (and the hardware counter for it) also counts the
   AMO read cycles. A separate event for it is future work.
 - **Not implemented:** `aq`/`rl` ordering (nothing can be reordered: in-order core, one port, write-through in order),

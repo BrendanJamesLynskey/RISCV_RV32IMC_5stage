@@ -13,27 +13,50 @@ process corner, with switching activity from simulation where stated. None is a 
 | | sky130 (130 nm) | ASAP7 (7 nm, predictive) |
 |---|---|---|
 | Kit, cells, corner | SkyWater sky130, `sky130_fd_sc_hd`, TT 25 °C 1.80 V | ASAP7 7.5-track RVT, FF corner (the flow's default for this kit) |
-| Standard-cell area | 0.703 mm² (74,074 cells; about 187,000 NAND2 equivalents) | 0.0109 mm² (87,470 cells) |
-| Die (45% / 40% utilisation) | 1.154 × 1.154 mm | 0.161 × 0.161 mm |
-| Flip-flops | 8,295 | 8,295 |
+| Standard-cell area | 0.711 mm² (76,295 cells; about 190,000 NAND2 equivalents) | 0.0111 mm² (89,880 cells) |
+| Die (45% / 40% utilisation) | 1.185 × 1.185 mm | 0.165 × 0.165 mm |
+| Flip-flops | 8,373 | 8,373 |
 | Routing | 0 DRC violations, 0 antenna violations | 0 DRC violations, 0 antenna violations |
-| Clock target, worst slack | 10 ns, −4.50 ns | 1,000 ps, −682 ps |
-| Clock rate reached | **69 MHz** | **595 MHz** |
-| Energy per cycle, reference C polynomial product | 1.06 nJ | 36.4 pJ |
-| Energy per cycle, `mq_unit` kernels | 0.91 nJ | 31.7 pJ |
-| **Energy per ML-KEM polynomial product, reference C** | **99.8 µJ** | **3.43 µJ** |
-| **Energy per product, `mq_unit` kernels** | **14.0 µJ (7.1× less)** | **0.49 µJ (7.0× less)** |
-| Leakage | 0.33 µW | 8.9 µW |
+| Clock target, worst slack | 10 ns, −1.28 ns | 1,000 ps, −280 ps |
+| Clock rate reached | **88.7 MHz** | **781 MHz** |
+| Energy per cycle, reference C polynomial product | 1.04 nJ | 35.8 pJ |
+| Energy per cycle, `mq_unit` kernels | 0.91 nJ | 32.1 pJ |
+| **Energy per ML-KEM polynomial product, reference C** | **99.4 µJ** | **3.42 µJ** |
+| **Energy per product, `mq_unit` kernels** | **14.4 µJ (6.9× less)** | **0.51 µJ (6.7× less)** |
+| Leakage | 0.34 µW | 8.8 µW |
 
-The energy per product uses the steady-state cycles per product measured in simulation and used for the FPGA result in
-[lattice_crypto.md](lattice_crypto.md) (Step 5): 94,241 cycles for the reference C and 15,443 for the kernels. Energy
+These figures are for the core after the multiplier paths were pipelined ([fmax_study.md](fmax_study.md), step 1b); the
+first build's figures are in the before/after table below. The energy per product uses the steady-state cycles per
+product of the same simulation that recorded the activity (`build/power/<program>.marks`, product start to end):
+95,337 cycles for the reference C and 15,902 for the kernels. Energy
 per cycle does not depend on the clock rate (dynamic power scales with frequency, and leakage is negligible here), so
 the per-product figures hold at the clock each kit reaches.
 
 For comparison, the FPGA (Artix-7, Vivado, simulated activity, the core's share only) gives 149 µJ and 15.6 µJ per
-product, 9.5× less with the kernels. The extension's saving carries over to silicon at about 7×; it is smaller than
-on the FPGA because a larger share of the ASIC's power is the clock tree and the registers, which the kernels do not
+product, 9.5× less with the kernels (an earlier build). The extension's saving carries over to silicon at about 7×;
+it is smaller than on the FPGA because a larger share of the ASIC's power is the clock tree and the registers, which the kernels do not
 reduce (below).
+
+### Before and after pipelining the multiplier paths
+
+The first build (PR #79) put the multiplier paths in one cycle each; step 1b of [fmax_study.md](fmax_study.md)
+moved them into MEM, with a stall or a hazard where needed. Same flow, settings and corner:
+
+| | sky130, first build | sky130, now | ASAP7, first build | ASAP7, now |
+|---|---|---|---|---|
+| Worst slack | −4.50 ns | −1.28 ns | −682 ps | −280 ps |
+| Clock rate reached | 69 MHz | **88.7 MHz (+29%)** | 595 MHz | **781 MHz (+31%)** |
+| Standard-cell area | 0.703 mm² | 0.711 mm² (+1.2%) | 0.0109 mm² | 0.0111 mm² (+2.0%) |
+| Flip-flops | 8,295 | 8,373 | 8,295 | 8,373 |
+| Cycles per product, reference C / kernels | 95,337 / 15,518 | 95,337 / 15,902 | same | same |
+| Energy per product, reference C / kernels | 101 / 14.1 µJ | 99.4 / 14.4 µJ | 3.47 / 0.49 µJ | 3.42 / 0.51 µJ |
+
+The first build's published per-product figures (99.8 and 14.0 µJ; 3.43 and 0.49 µJ) used the cycles per product of
+an earlier FPGA measurement ([lattice_crypto.md](lattice_crypto.md), Step 5: 94,241 and 15,443). The same program
+on the first build's RTL measures 95,337 and 15,518 (re-run on 2 Dec 2026), so the first-build column above uses
+those with the first build's energy per cycle. The kernels now take 384 more cycles per product (the second MEM
+cycle of `gsmul2` in the inverse NTT) and draw about the same power, so their energy per product rises 2%; the
+time per product falls, since the clock is 29% faster.
 
 ## The flow
 
@@ -66,20 +89,21 @@ running at 1 GHz by ten times. `saif_to_activity.py` converts the activity to to
 `report_ppa.tcl` applies it to each register's output pin by the register's instance name (which the flow keeps),
 and to each named net's driver.
 
-**Coverage:** 8,157 of the 8,295 flip-flops (98.3%) take their activity from the simulation on both kits; OpenSTA
+**Coverage:** 8,235 of the 8,373 flip-flops (98.4%) take their activity from the simulation on both kits; OpenSTA
 propagates it through the combinational logic. The other 138 are bits of the event-counter arrays `hpmc` and `hpme`, whose array elements the simulator names differently. On
-sky130, the first method (`read_saif` on the flattened names) and this one agree to within 1% for both programs
+sky130, in the first build, the first method (`read_saif` on the flattened names) and this one agreed to within 1% for both programs
 (106.5 and 91.6 mW against 105.9 and 90.8 mW), which is a check on the method.
 
 ## What the estimates show
 
-**The critical paths are multipliers the FPGA hides.** On sky130 the slowest path runs from the forwarding compare
-(`rd_addr_mem`) through the forwarding multiplexer into the `dmac` 16×16 multiply and the 40-bit accumulate, in one
-cycle: a ripple of full adders in standard cells, where the FPGA has a DSP48 slice. On ASAP7 it is the `mq_unit`'s
-unregistered modular multiply into the write-back register, 85 cells deep. Neither is the FPGA's worst path (the
-redirect and counter loop, [fmax_study.md](fmax_study.md)); the `mq_unit` is already item 1b in that study's plan.
-Registering the multiplier inputs, or splitting multiply and accumulate across EX and MEM as the M-extension multiply
-already is, is the first step on both kits.
+**The critical paths were multipliers the FPGA hides.** In the first build the slowest path on sky130 ran from the
+forwarding compare through the forwarding multiplexer into the `dmac` 16×16 multiply and the 40-bit accumulate, in
+one cycle: a ripple of full adders in standard cells, where the FPGA has a DSP48 slice. On ASAP7 it was the
+`mq_unit`'s unregistered modular multiply into the write-back register. Neither was the FPGA's worst path. Step 1b of
+[fmax_study.md](fmax_study.md) moved both into MEM, from registered operands. Now the worst path on both kits is the
+`mq_unit`'s MEM stage (the m · q multiply-add, then the reduce and the add or subtract), with the instruction
+address next on ASAP7 (850 MHz) and the EX result into MEM next on sky130 (96 MHz). `asic/report_endpoints.sh`
+groups the endpoints by register to show this.
 
 **A third of the core is the branch predictor's tables.** Synthesised per module on sky130 (Yosys 0.70 with the
 same liberty, keeping the hierarchy, before placement), the core is 0.566 mm² of cells:
@@ -99,9 +123,9 @@ On the FPGA the BTB costs LUTs only, so it is cheap; in standard cells it is abo
 multiplexers. A chip would hold it, and the register file, in a small SRAM or register-file macro at a fraction of the
 area.
 
-**Most of the power does not depend on the program.** With the kernels on sky130, the clock tree is 41% of the core's
+**Most of the power does not depend on the program.** With the kernels on sky130, the clock tree is 42% of the core's
 power and the registers' internal power another 38%; only the remaining fifth moves with the data. ASAP7 splits the
-same way (39% and 43%). The core has no clock gating: on the FPGA that cost is spread across the global clock network
+same way (39% and 42%). The core has no clock gating: on the FPGA that cost is spread across the global clock network
 and the DSP and RAM blocks, but in an ASIC it is the largest term. Gating the clock to the BTB, the counters, and the
 DSP and mod-q units when they are idle is the first power change a chip would make.
 
@@ -133,7 +157,8 @@ hardware counters against the pipeline trace (`tests/bench/run_hpm_mix.sh`, 9 sn
 
 ## Next
 
-- Pipeline the two multiplier paths and re-run both kits; that is also the FPGA study's plan.
+- The `mq_unit`'s MEM stage (now the worst path on both kits) and the instruction address; another stage on the
+  m · q multiply would cost a cycle per butterfly.
 - Clock gating for the idle units, and the BTB and register file as macros (OpenRAM on sky130, fake-RAM on ASAP7),
   then re-measure area and energy.
 - Slow-corner timing on sky130, and ASAP7 at its typical corner.

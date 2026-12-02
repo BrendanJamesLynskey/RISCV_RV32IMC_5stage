@@ -60,15 +60,24 @@ and 3327; ζ resets to 0.
 `rtl/core/mq_unit.v` spans EX and MEM, as the RV32M multiply does. The first version formed the products in EX
 and the whole Montgomery reduction in MEM. That put two multipliers in series (p · q′, then m · q) and three
 add-and-compare stages into the MEM-to-WB path: 21 ns, and Fmax fell from 65.3 to 47.5 MHz. The present
-version has at most one multiplier in series in each stage:
+version has at most one multiplier in series in each stage, and no adder in front of a multiplier in EX:
 
-- **The ζ instructions (`ctadd2`, `ctsub2`, `gsmul2`).** `mq.zeta` also stores ζq′ = ζ · q′ mod R. So in EX the
-  unit forms both the product ζ · b and the Montgomery quotient m = (ζq′ · b) mod R, in parallel, from the
-  forwarded operand. `gsmul2` first takes b − a mod q. In MEM it adds m · q, shifts, reduces, and adds or
-  subtracts. `mq.cfg` clears ζ (and ζq′), which would otherwise be stale for the new q′.
+- **`ctadd2` and `ctsub2`.** `mq.zeta` also stores ζq′ = ζ · q′ mod R. So in EX the unit forms both the product
+  ζ · b and the Montgomery quotient m = (ζq′ · b) mod R, in parallel, from the forwarded operand. In MEM it adds
+  m · q, shifts, reduces, and adds or subtracts. `mq.cfg` clears ζ (and ζq′), which would otherwise be stale for
+  the new q′.
 - **`mqmul2`.** A general product has no precomputed quotient, so it takes two cycles in MEM. The first forms m
   from the registered product and holds the pipeline, as a D-cache wait does. The second finishes. Only the
   base multiplication needs it: 256 of them per product of two polynomials.
+- **`gsmul2`.** Its multiplicand is a difference, b − a mod q. EX forms only that; the first of two MEM cycles
+  forms ζ · d and the quotient from the registered difference (holding the pipeline, as `mqmul2` does), and the
+  second finishes. In the version before, EX subtracted and then multiplied, behind forwarding: as a chip that
+  was one of the slowest paths (doc/asic_estimate.md).
+- **The finish in MEM** (`rtl/core/mq_finish.v`). Reducing t = (p + m · q) >> 16 and then adding or subtracting
+  put three add-and-compare stages in series after the m · q multiply, the slowest path of the core on the 7 nm
+  kit. Every possible result is a sum of a, t and 0, 1 or 2 times q, so all of them are formed at once and two
+  selects pick one. `tests/formal/sva/mq_finish.sby` proves the result equal to the series form for every t, a
+  and q (all 2⁴⁹ inputs of a lane, and the three operations); a seeded fault in one condition fails the proof.
 
 The hazard unit holds an instruction that uses a result for one cycle, as after a multiply. `mq.cfg` and
 `mq.zeta` change state at the EX-to-MEM edge, under the same condition as a MAC's update of `acc`. An older
@@ -110,14 +119,16 @@ only for an mq instruction. Step 5 replaces the default with activity from simul
 - a multiply and an `mqmul2` feeding each other;
 - an `mq.cfg` and an `mq.zeta` behind loads that trap, which must not take effect;
 - `mqmul2`'s second MEM cycle with an independent `ctadd2`, a dependent `mqmul2`, a load that misses, and a
-  store of the result straight behind it.
+  store of the result straight behind it;
+- `gsmul2`'s two MEM cycles the same way, with an `mq.zeta` straight behind that must not reach it.
 
 The expected values come from a Python model of the definitions above. The run is also compared in lockstep
 with Spike, whose model (`tools/spike_xbrvdsp/xbrvdsp.cc`) computes them directly, not as the RTL splits them.
-Three mutants each fail the test:
+Four mutants each fail the test:
 - **No `mqmul2` hold:** fails at case 3, on a wrong product.
 - **No mq hazard:** fails at case 6.
 - **A flushed `mq.cfg` taking effect:** fails at case 10.
+- **No `gsmul2` hold:** fails at case 5, on the first `gsmul2`.
 
 ## Step 2: the NTT
 
@@ -143,6 +154,14 @@ checked: against FIPS 203's NTT, its inverse (times R, as pq-crystals' `invntt` 
 | `mlkem_polymul_x` | 15,427 | | 6.1× | the same with `ntt_ct2`, `basemul_x` and `invntt_x2` |
 
 Cycles are warm (each kernel runs once before the measured run), from CI's full build.
+
+**After the multipliers were pipelined for the clock rate** (2 Dec 2026, [fmax_study.md](fmax_study.md),
+step 1b), `gsmul2` takes a second MEM cycle, and only the kernels that use it change. Measured on main before
+and after, in one run each: `mlkem_invntt_x` 7,883 → 8,331 cycles (+5.7%), `mlkem_invntt_x2` 4,169 → 4,553
+(+9.2%), `mlkem_polymul_x` 15,463 → 15,849 (+2.5%, 6.0× the reference). The forward NTTs and `basemul_x` are
+unchanged to the cycle, and so is every other kernel. In the whole of ML-KEM-512 (Xbrvdsp build, 64-bit Keccak),
+KeyGen is unchanged, Encaps takes 1,143 cycles more (+0.08%) and Decaps 1,524 more (+0.11%). The clock rate the
+core reaches as a chip rises by about 29% on both process kits, so every kernel is faster in time.
 
 ### What limits it now: stores
 

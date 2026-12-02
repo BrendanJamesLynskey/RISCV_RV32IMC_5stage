@@ -64,7 +64,7 @@ def hazard(i):
     if i["muldiv_busy"]:
         o.update(stall_if=1, stall_id=1, stall_ex=1)
     elif (i["ex_mem_rd"] and use(i["ex_rd"])) or (i["ex_mul"] and use(i["ex_rd"])) or \
-         (i["ex_csr"] and use(i["ex_rd"])):
+         (i["ex_csr"] and use(i["ex_rd"])) or i["acc_use"]:     # acc_use: an acc.rd* behind an accumulator update
         o.update(stall_if=1, stall_id=1, flush_ex=1)
     o["stall_if_raw"] = o["stall_if"]
     if i["branch_mispredict"]:

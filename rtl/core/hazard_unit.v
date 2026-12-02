@@ -46,25 +46,27 @@ module hazard_unit (
   output reg         stall_ex,
   output reg         flush_id,
   output reg         flush_ex,
-  output reg         flush_mem
+  output reg         flush_mem,
+
+  // Hazard causes, for the performance-event counters
+  output wire        load_use_hazard,
+  output wire        mul_use_hazard,
+  output wire        csr_use_hazard
 );
 
   `include "brv32p_defs.vh"
 
   // ── Load-use hazard detection ────────────────────────────────────────
-  wire load_use_hazard;
   assign load_use_hazard = ex_mem_rd && (ex_rd != 5'd0) &&
                            ((ex_rd == id_rs1) || (ex_rd == id_rs2));
 
   // ── Mul-use hazard: a multiply computes in MEM, so, like a load, its
   //    result reaches EX by forwarding from WB, one cycle later ──────────
-  wire mul_use_hazard;
   assign mul_use_hazard = ex_mul && (ex_rd != 5'd0) &&
                           ((ex_rd == id_rs1) || (ex_rd == id_rs2));
 
   // ── CSR-use hazard: a CSR is read in MEM; its value reaches EX from WB,
   //    one cycle later, so the CSR read stays off the forwarding path ────
-  wire csr_use_hazard;
   assign csr_use_hazard = ex_csr && (ex_rd != 5'd0) &&
                           ((ex_rd == id_rs1) || (ex_rd == id_rs2));
 

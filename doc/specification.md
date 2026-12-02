@@ -3,7 +3,7 @@
 This is the specification of the BRV32P core and SoC. Every requirement has an acceptance criterion, a verification
 method, a status and a row in the traceability table that points at its evidence. It is maintained alongside the design
 (the git history records each change). The board run (30 Nov to 1 Dec 2026) is complete; the remaining open targets,
-Linux on the RTL and the 100 MHz clock, are listed with their status and the plan to close them.
+Linux on the RTL, the 100 MHz clock and the ASIC clock goals, are listed with their status and the plan to close them.
 
 Status words: **Met** (a measurement or proof in this repository backs it), **Partly met** (met in part, or
 checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,
@@ -70,6 +70,14 @@ prove and do not prove is in [verification/README.md](verification/README.md).
 | REQ-FPGA-2 | Fmax goal: the 100 MHz constraint is met. | Worst negative slack is zero or better at a 10 ns constraint. | Not met |
 | REQ-FPGA-3 | Board power is at most 2.0 W. | The tool's power report for the board build is under the limit; the board measurement is separate. | Partly met |
 | REQ-FPGA-4 | On the board, the core runs a program and its cycle counts equal simulation. | A board run reports counts equal to the simulated counts. | Met |
+
+## ASIC estimate on open process kits
+
+| ID | Requirement | Acceptance criterion | Status |
+|---|---|---|---|
+| REQ-ASIC-1 | The core's RTL implements as an ASIC on two open process kits, sky130 (130 nm) and ASAP7 (7 nm, predictive), with an open-source flow run by one script per kit. | The flow completes to a routed layout with no DRC or antenna violations, and the area is reported. | Met |
+| REQ-ASIC-2 | Clock goal on silicon: 100 MHz on sky130 and 1 GHz on ASAP7. | Worst negative slack after routing, on extracted parasitics, is zero or better at 10 ns (sky130, typical corner) and at 1,000 ps (ASAP7). | Not met |
+| REQ-ASIC-3 | Energy per operation comes from simulated switching activity: the energy of one ML-KEM polynomial product, with the reference C and with the mod-q kernels, on both kits. | At least 90% of the flip-flops take their activity from the simulation; the energy per product is reported for both programs on both kits, labelled as a tool estimate. | Met |
 
 ## Software
 
@@ -172,6 +180,9 @@ that exists.
 | REQ-FPGA-2 | Vivado timing, one run, about 1.5 MHz of placement noise | 63.9 MHz: the goal is not met. A one-off 10 ns run of the board's soak build (1 Dec 2026, not committed) gave WNS -7.404 ns, about 57 MHz achievable there (`doc/fmax_study.md`, which also holds a plan, not done) | `README.md` | — (the board runs at 50 MHz; 100 MHz was not run) |
 | REQ-FPGA-3 | Vivado `report_power` at 40 C, still air, board build at 50 MHz | 0.287 W against the 2.0 W limit; a tool estimate, not a measurement | `doc/board_bringup.md` | — (no power measurement; the figures are tool estimates) |
 | REQ-FPGA-4 | Board run of the bring-up program, its UART output against the simulation's counts | Equal: crc32 32,902 cycles and 31,245 instructions, fir 17,169 and 14,860, div 4,838 and 587, on the board at 50 MHz (30 Nov 2026), the same as the simulation of the same build; the reset button, LEDs and display (rungs 3 to 5) were left to the owner's eye and are not recorded | `doc/board_bringup.md` | Yes: `doc/board_bringup.md`, `doc/board_evidence/2026-11-30/d0_board_uart_2026-11-30.log` |
+| REQ-ASIC-1 | `asic/run_orfs.sh` per kit (OpenROAD-flow-scripts in a pinned image): detailed routing's DRC count and the antenna check | Routed on both kits, 0 DRC and 0 antenna violations: sky130 0.703 mm² of standard cells (74,074 cells), ASAP7 0.0109 mm² (87,470 cells), 2 Dec 2026 | `doc/asic_estimate.md` | — |
+| REQ-ASIC-2 | OpenSTA on the extracted parasitics (`6_final.spef`), one corner per kit | Not met: sky130 69 MHz (WNS −4.50 ns at 10 ns; the `dmac` multiply-accumulate behind forwarding), ASAP7 595 MHz (WNS −682 ps; the `mq_unit` modular multiply) | `doc/asic_estimate.md` | — |
+| REQ-ASIC-3 | xsim SAIF of the polynomial-product program, converted to toggles per cycle (`asic/saif_to_activity.py`) and applied to each register; OpenSTA `report_power` | 8,157 of 8,295 flip-flops (98.3%) annotated; per product, sky130 99.8 µJ (reference C) and 14.0 µJ (kernels, 7.1× less), ASAP7 3.43 µJ and 0.49 µJ (7.0× less); tool estimates | `doc/asic_estimate.md` | — |
 | REQ-SW-1 | Benchmarks built and run in simulation | Pass | `tests/bench/run_bench.sh` | The bring-up program is bare-metal C built by the same flow (`doc/board_evidence/2026-11-30/d0_board_uart_2026-11-30.log`) |
 | REQ-SW-2 | FreeRTOS demo on the RTL and the model | Pass in simulation | `doc/rtos.md` | — |
 | REQ-SW-3 | One ELF on QEMU and RTL | Same results; cycle counts are not compared | `doc/rtos.md` | — |
@@ -328,6 +339,18 @@ The Nexys A7-100T carries an xc7a100t with 63,400 LUTs, and the core, caches, ex
 ### REQ-FPGA-4: the board's cycle counts equal simulation
 
 The core's behaviour is deterministic, so equal cycle counts on the board and in simulation show that the real hardware, the memory and the bus behave the way the model does, which is stronger than matching program output. The board runs at 50 MHz, a clean MMCM output with margin below the 64 MHz Fmax, and the check is on the counts: crc32 32,902 cycles, fir 17,169 and div 4,838 on the board equal the simulation of the same build.
+
+### REQ-ASIC-1: the same RTL on two open process kits
+
+An FPGA shows that a design works; it does not show what the design would cost as a chip, because multipliers sit in DSP slices and tables in block or LUT RAM that an ASIC does not have. Running the unchanged RTL through an open standard-cell flow answers that, and two kits a generation apart (130 nm and a predictive 7 nm) show how the result scales. Open kits and an open flow in a pinned container mean anyone can repeat the run from the repository. A routed layout with no DRC violations is the criterion because synthesis alone hides the clock tree, the timing-repair buffers and the wiring, which on this core add about a quarter to the cell area.
+
+### REQ-ASIC-2: 100 MHz on sky130, 1 GHz on ASAP7
+
+100 MHz matches the FPGA goal, and is a modest clock for a five-stage pipeline in 130 nm; 1 GHz is the equivalent modest figure at 7 nm. Neither is met, and the reason is useful: the slowest paths are the extension multipliers (the `dmac` multiply-accumulate on sky130, the `mq_unit` modular multiply on ASAP7), which the FPGA hides in DSP48 slices. Pipelining them is the plan in `doc/asic_estimate.md`, and the `mq_unit` is already in the FPGA timing study's plan.
+
+### REQ-ASIC-3: energy per polynomial product from simulated activity
+
+A vectorless power estimate assumes every signal toggles at one rate, so it cannot tell two programs apart; energy per operation needs the activity of the program itself. The polynomial product is the operation the mod-q extension exists to speed up, and the same program and cycle counts give the FPGA's figure, so the three results compare directly. The 90% annotation floor makes the coverage of the activity a checked number rather than an assumption: the first attempt, with the tool's own SAIF reader, annotated only the core's top-level nets, and the figure would have been mostly a guess.
 
 ### REQ-SW-1: standard toolchain, bare metal
 

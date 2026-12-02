@@ -18,7 +18,7 @@
 <header class="top"><div class="wrap">
   <b>BRV32P</b>
   <nav aria-label="Sections" id="nav">
-    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a>
+    <a href="#spec" class="key">Specification</a><a href="#checked" class="key">Verification</a><a href="#pipeline">Pipeline</a><a href="#bugs">Bugs found</a><a href="#cycles">Cycles</a><a href="#predict">Prediction</a><a href="#caches">Caches</a><a href="#clock">Clock</a><a href="#asic">As a chip</a><a href="#extensions">Extensions</a><a href="#security">Security</a><a href="#harness">Test harness</a><a href="#built">How built</a><a href="#next">Next</a>
   </nav>
   <button id="theme" type="button" aria-label="Toggle light and dark mode">Light / dark</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Sections menu">Menu</button>
@@ -36,6 +36,7 @@
     <li><b>Secure boot on the board.</b> A genuine image boots; the same image with one bit flipped is refused. <a href="#checked-board-side-work">Board-side work</a></li>
     <li><b>A real-time spectrogram that needs the DSP extension.</b> On the board, the Xbrvdsp build keeps real time (74 to 75% of the hop, 305 frames a second, 0 frames dropped); plain RV32IMC needs 102% and drops frames. <a href="#extensions-live-spectrogram-plain-against-xbrvdsp">STFT demo</a></li>
     <li><b>An in-FPGA test harness: the same tests run in simulation and on the board.</b> The laptop sets the switches, resets, holds and snapshots the board through a small decoder on the UART pin; it reached a hung CPU, ran a 60-program soak with no false triggers, and costs about 1,460 LUTs with no block RAM or DSP. <a href="#harness">Test harness</a></li>
+    <li><b>The same RTL as a chip, on two open process kits.</b> An open-source flow takes the core to a routed layout with no DRC violations in 130 nm (0.70 mm², 69 MHz) and 7 nm (0.011 mm², 595 MHz); with switching activity from simulation, the ML-KEM extension cuts the energy of a polynomial product about 7× on both, from 99.8 to 14.0 µJ in 130 nm. Tool estimates. <a href="#asic">As a chip</a></li>
     <li><b>A specification with evidence for each requirement.</b> {{specsummary}}; the <a href="#traceability">traceability table</a> lists the check, the result, the evidence and, in its Board column, what ran on the real board. <a href="#spec">Specification</a></li>
   </ul>
   <p class="src">Every result is labelled <span class="badge">MEASURED ON THE BOARD</span> or is a simulation or tool result, so the evidence behind a number is never in doubt.</p>
@@ -195,6 +196,29 @@
   </details>
 </div></section>
 
+<section id="asic"><div class="wrap">
+  <h2>As a chip: the same RTL on two open process kits <span class="badge">TOOL ESTIMATE</span></h2>
+  <p class="lead">The FPGA shows the core works; a standard-cell flow shows what it would cost as a chip, where there are no DSP slices or block RAMs to absorb multipliers and tables. The unchanged RTL goes through OpenROAD-flow-scripts (Yosys, OpenROAD, OpenSTA, in a pinned container) to a routed layout on SkyWater sky130 (130 nm) and ASAP7 (7 nm, predictive), with 0 DRC and 0 antenna violations on both. Energy comes from the switching activity of a real program: the ML-KEM polynomial product, with the reference C and with the mod-q kernels.</p>
+  <div class="tw" tabindex="0" role="region" aria-label="ASIC estimates, scrolls sideways"><table>
+    <thead><tr><th scope="col">Estimate</th><th scope="col">sky130, typical corner, 1.8 V</th><th scope="col">ASAP7, fast corner</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Standard-cell area</th><td>0.703 mm² (74,074 cells, 8,295 flip-flops)</td><td>0.0109 mm² (87,470 cells)</td></tr>
+      <tr><th scope="row">Clock reached (goal)</th><td>69 MHz (100 MHz)</td><td>595 MHz (1 GHz)</td></tr>
+      <tr><th scope="row">Energy per polynomial product, reference C</th><td>99.8 µJ</td><td>3.43 µJ</td></tr>
+      <tr><th scope="row">Energy per product, mod-q kernels</th><td>14.0 µJ (7.1× less)</td><td>0.49 µJ (7.0× less)</td></tr>
+      <tr><th scope="row">Flip-flops with simulated activity</th><td>8,157 of 8,295</td><td>8,157 of 8,295</td></tr>
+    </tbody>
+  </table></div>
+  <details class="dr" id="asic-findings"><summary>What the chip view shows that the FPGA does not</summary>
+    <p><b>The slowest paths are the extension multipliers.</b> On sky130 the <code>dmac</code> 16×16 multiply and 40-bit accumulate sit behind the forwarding multiplexer in one cycle; on ASAP7 it is the <code>mq_unit</code>'s modular multiply. The FPGA puts both in DSP48 slices, so neither is its worst path. Pipelining them is the next step on both kits.</p>
+    <p><b>A third of the core is the branch predictor's tables.</b> The 64-entry branch target buffer is about 3,700 flip-flops in standard cells (31.6% of the synthesised area); on a chip it would be a small SRAM macro.</p>
+    <p><b>Most of the power does not depend on the program.</b> The clock tree is about 40% of the core's power and the registers' internal power about another 40%. The core has no clock gating; gating idle units is the first power change a chip would make. It is also why the extension saves about 7× here against 9.5× on the FPGA's core.</p>
+  </details>
+  <details class="dr" id="asic-method"><summary>How the activity was applied, and what the figures do not include</summary>
+    <p>The program runs in xsim and writes its switching activity as SAIF. The flow flattens the core and ASAP7's flip-flops have only an inverted output, so the tool's own SAIF reader matched only the core's top-level nets; a short converter turns the activity into toggles per clock cycle and applies it to each register by name, the same way on both kits. On sky130 the two methods agree to within 1%. Not included: the caches' SRAM, the bus and the pins; corners other than one per kit; the analogue entropy source. Power is reported at the target clock; energy per cycle does not depend on it. Details: <a href="{{repo}}/blob/main/doc/asic_estimate.md">doc/asic_estimate.md</a>. Requirements <a href="#REQ-ASIC-1">REQ-ASIC-1</a> to <a href="#REQ-ASIC-3">REQ-ASIC-3</a>.</p>
+  </details>
+</div></section>
+
 <section id="extensions"><div class="wrap">
   <h2>The extensions: what each costs and what it gains</h2>
   <div class="tw" tabindex="0" role="region" aria-label="Extensions table, scrolls sideways"><table>
@@ -272,7 +296,7 @@
 
 <section id="harness"><div class="wrap">
   <h2>Test harness: the testbench, on the board <span class="badge">MEASURED ON THE BOARD</span></h2>
-  <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. On the board (1 Dec 2026) the three shared tests pass on three bitstreams, a 60-program soak through the harness matches Spike 60 of 60 with 0 false triggers, and board acceptance found two defects in the tests and the client, none in the RTL. The Vivado cost comparison and the LOCAL (SW15 up) run are still to be made.</p>
+  <p class="lead">A simulation testbench stimulates the design, controls it, observes it and compares it with a reference. The harness is the same idea built into the FPGA image, so one test can run in simulation and on the Nexys A7. On the board (1 Dec 2026) the three shared tests pass on three bitstreams, a 60-program soak through the harness matches Spike 60 of 60 with 0 false triggers, and board acceptance found two defects in the tests and the client, none in the RTL. Its cost on the FPGA (about 1,460 LUTs, no block RAM or DSP) and the LOCAL mode (SW15 up) are measured too, so all 19 harness requirements are met.</p>
   <details class="dr" id="harness-side-by-side" open><summary>Simulation testbench against in-FPGA harness</summary>
     <div class="tw" tabindex="0" role="region" aria-label="Testbench and harness compared, scrolls sideways"><table>
       <thead><tr><th scope="col">Role</th><th scope="col">Simulation testbench (PC)</th><th scope="col">In-FPGA harness (board)</th></tr></thead>

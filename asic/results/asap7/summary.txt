@@ -1,0 +1,10 @@
+clock_period 1000.000000
+wns -682.1642167311478
+tns -269723.8709834104
+fmax_estimate 0.0005944722816320764  (1/(period - WNS), in 1/period units)
+std_cell_area_um2 10873.44324
+std_cells 87470
+sequential_cells 8295
+die_um 161.053 x 161.053
+activity_ref nets_annotated 1361 nets_not_found 21155 one_level_back 1167 flip_flops 8157 of 8295
+activity_ext nets_annotated 1361 nets_not_found 21155 one_level_back 1167 flip_flops 8157 of 8295

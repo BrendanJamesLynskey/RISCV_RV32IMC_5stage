@@ -735,8 +735,8 @@ Artix-7 on a Digilent Nexys A7-100T; a 10 ns constraint, to measure the achievab
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| LUTs | 15,124 | 63,400 | 23.9% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
-| Registers | 10,885 | 126,800 | 8.6% |
+| LUTs | 15,534 | 63,400 | 24.5% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
+| Registers | 10,944 | 126,800 | 8.6% |
 | Block RAM (36 Kb tiles) | 11 | 135 | 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache |
 | DSP48 | 17 | 240 | the 33×33 RV32M multiplier, the DSP unit's 16×16 multipliers and the mod-q unit's |
 | **Fmax** | **58.2 MHz** | | WNS −7.20 ns at 10 ns (3 Dec 2026, the build with the B extension, call and return prediction and the 8 KB I-cache; the build before the B extension gave 60.0 MHz (57.7 MHz when re-run in the same session as this one), the 8 KB build before call and return prediction 57.2 MHz, the 2 KB build 58.7 MHz and a 16 KB build 60.1 MHz, the same worst path each time, so the spread is run-to-run noise (about ±1.5 MHz) rather than a loss; earlier builds reached 63.9 to 67.4 MHz, see the history below) |

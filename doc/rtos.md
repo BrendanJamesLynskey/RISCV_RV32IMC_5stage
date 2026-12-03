@@ -47,7 +47,7 @@ the README lists nested interrupts as not covered. A port that wants a short UAR
 need `mepc`/`mstatus` saved on the ISR stack and `MIE` set inside it: not done.
 
 **What the core does not have, and what that meant.**
-- `WFI` traps as an illegal instruction (`rtl/core/decoder.v`), so the idle task spins and there is no idle hook.
+- `WFI` retires as a no-op (`rtl/core/decoder.v`; it trapped as an illegal instruction before 3 Dec 2026), which the privileged specification allows. It does not stall the core, so the idle task still spins and there is no idle hook.
 - `mstatus` has only `MIE` and `MPIE` (no `MPP`): the port's initial `mstatus` (`0x1880`) is masked to `0x88` by the
   CSR write, which is harmless.
 - `mtvec` is direct mode only; the port's `freertos_risc_v_trap_handler` is the one vector (set in `start.S`).
@@ -242,7 +242,7 @@ the point of `hello_world`, `philosophers` and `synchronization` passing on QEMU
 | Timer driver | Zephyr's `riscv_machine_timer` needs `mtime`/`mtimecmp`; BRV32P has neither, so a `sys_clock` driver for `timer.v`: `sys_clock_set_timeout`, `sys_clock_elapsed`, `sys_clock_announce`. Tickful (auto-reload, as here) is simple; tickless needs one-shot mode (compare and count written each time) and care with the flag-clear race. `k_cycle_get_32` from `mcycle`; no `mcycleh`, so no 64-bit cycle counter | 1 to 2 |
 | Interrupt controller | There is no PLIC. The core has two lines (cause 7 and 11) and the external one is GPIO or UART. Zephyr needs an interrupt-controller node: a small driver that, on cause 11, reads the UART and GPIO status registers to find the source and dispatches (the multi-level interrupt support), plus the SoC's `soc_interrupt_init` and the dispatch table | 1 to 2 |
 | UART driver | `uart_poll_in/out`; the interrupt API (`irq_rx_enable`, callbacks) over a receiver that has no enable bit (so `irq_rx_enable` is `mie.MEIE`, shared with the GPIO), no TX interrupt (TX-ready is a poll of `STATUS`), one byte of receive buffer and an overrun that only a reset clears. The baud divider is a runtime register here (the README says elaboration time; the RTL has `CLKDIV`) | 1 to 2 |
-| Idle | `WFI` traps as illegal in this core, and Zephyr's `arch_cpu_idle` executes it: either a custom idle (`CONFIG_ARCH_HAS_CUSTOM_CPU_IDLE`, enabling interrupts and spinning) or an RTL change to make `WFI` a no-op, which is a few lines in `decoder.v` | 0.5 |
+| Idle | `WFI` retires as a no-op in this core (since 3 Dec 2026), so Zephyr's `arch_cpu_idle`, which executes it, works unchanged; it spins rather than sleeping, which a custom idle (`CONFIG_ARCH_HAS_CUSTOM_CPU_IDLE`) would not improve without a stalling `WFI` | 0.25 |
 | Context and `mstatus` | The architecture port saves `mstatus` and expects `MPP`; here it has none, and the writes are masked (harmless, to be checked in the exception return). The DSP state is the same problem as above: Zephyr's `CONFIG_RISCV_SOC_CONTEXT_SAVE` (`__soc_save_context`/`__soc_restore_context`, with the SoC's extra words in the stack frame) is the hook, and the macros of this port are the content | 1 |
 | Bring-up and tests | QEMU first (`-kernel zephyr.elf`, which needs only the ELF), then the RTL under the same harness; fix whatever the ISA subset breaks (the toolchain flag `rv32imc_zicsr_zifencei`; `fence.i` is implemented) | 1 to 2 |
 | Board (Nexys A7) | the same ELF over JTAG, a board file, a UART rate | 1 to 2 |
@@ -255,7 +255,7 @@ device, and BRV32P has a combined interrupt line and a bespoke timer; neither is
 Soft-core vendors' Zephyr support for their own cores is the fair comparison: a SoC definition, a board, a timer, an
 interrupt controller and a UART. Risks: the 32 KB SRAM is tight for Zephyr's smallest samples with a console (about
 10 to 20 KB of `.text` and 2 to 4 KB of RAM for `hello_world` on a small RISC-V target; not measured here), and the two
-irregularities worth fixing in the RTL first are `WFI` and a UART receive-enable bit.
+irregularity worth fixing in the RTL first is a UART receive-enable bit (`WFI` was the other and is now a no-op).
 
 ## For the showcase site: "Software on this core"
 

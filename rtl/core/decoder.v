@@ -66,6 +66,27 @@ module decoder (
        (funct3 == 3'b001 && (imm12 == 12'h08f || imm12 == 12'h100 || imm12 == 12'h101 ||     // zip, sha256*
                              imm12 == 12'h102 || imm12 == 12'h103))));
 
+  // ── CSR legality ─────────────────────────────────────────────────────
+  // The CSR address is in the instruction, so legality is decided here, in ID. An access to an address
+  // csr.v does not implement, or a write to a read-only CSR (address bits [11:10] = 2'b11), is an illegal
+  // instruction: no CSR access, no register write. CSRRW/CSRRWI always write; CSRRS/CSRRC and the immediate
+  // forms write only when the rs1 field (the zimm) is non-zero.
+  wire [4:0]  csr_lo5 = imm12[4:0];
+  wire        csr_hpm_lo = csr_lo5 >= 5'd3 && csr_lo5 <= 5'd16;   // counter 3..16
+  wire        csr_impl =
+    imm12 == CSR_SEED     || imm12 == CSR_MSTATUS  || imm12 == CSR_MISA     || imm12 == CSR_MIE     ||
+    imm12 == CSR_MTVEC    || imm12 == CSR_MSCRATCH || imm12 == CSR_MEPC     || imm12 == CSR_MCAUSE  ||
+    imm12 == CSR_MTVAL    || imm12 == CSR_MIP      || imm12 == CSR_MCOUNTINHIBIT ||
+    imm12 == CSR_MCYCLE   || imm12 == CSR_MINSTRET || imm12 == CSR_MCYCLEH || imm12 == CSR_MINSTRETH ||
+    imm12 == CSR_CYCLE    || imm12 == CSR_INSTRET  || imm12 == CSR_CYCLEH  || imm12 == CSR_INSTRETH ||
+    imm12 == CSR_MHARTID  || imm12 == CSR_MVENDORID || imm12 == CSR_MARCHID || imm12 == CSR_MIMPID ||
+    imm12 == CSR_MCONFIGPTR || imm12 == CSR_MSTATUSH ||
+    (csr_hpm_lo && (imm12[11:5] == 7'h58 || imm12[11:5] == 7'h5C ||    // 0xB03.. mhpmcounter, 0xB83.. high halves
+                    imm12[11:5] == 7'h60 || imm12[11:5] == 7'h64 ||    // 0xC03.. hpmcounter,  0xC83.. high halves
+                    imm12[11:5] == 7'h19));                            // 0x323.. mhpmevent
+  wire        csr_writes = funct3[1:0] == 2'b01 || instr[19:15] != 5'd0;
+  wire        csr_illegal = !csr_impl || (imm12[11:10] == 2'b11 && csr_writes);
+
   // ── Control signal generation ────────────────────────────────────────
   always @(*) begin
     // Defaults — everything off
@@ -196,6 +217,8 @@ module decoder (
             12'h000: ctrl[`CTRL_ECALL]   = 1'b1;
             12'h001: ctrl[`CTRL_EBREAK]  = 1'b1;
             12'h302: ctrl[`CTRL_MRET]    = 1'b1;
+            // WFI (rd = rs1 = 0) is a hint; the privileged spec allows it to be a NOP, and here it retires as one
+            12'h105: if (rd_addr != 5'd0 || rs1_addr != 5'd0) ctrl[`CTRL_ILLEGAL] = 1'b1;
             default: ctrl[`CTRL_ILLEGAL] = 1'b1;
           endcase
         end else begin
@@ -208,7 +231,8 @@ module decoder (
           ctrl[`CTRL_WB_SEL]   = WB_CSR;
           // Zkr: seed must be accessed with a write. CSRRS/CSRRC with rs1 = x0 and CSRRSI/CSRRCI with a
           // zero immediate are read-only accesses: illegal instruction, and no CSR access happens.
-          if (instr[31:20] == 12'h015 && funct3[1] && instr[19:15] == 5'd0) begin
+          // The same holds for an unimplemented CSR and for a write to a read-only CSR (csr_illegal above).
+          if ((instr[31:20] == 12'h015 && funct3[1] && instr[19:15] == 5'd0) || csr_illegal || funct3 == 3'b100) begin
             ctrl[`CTRL_ILLEGAL] = 1'b1;
             ctrl[`CTRL_CSR_EN]  = 1'b0;
             ctrl[`CTRL_REG_WR]  = 1'b0;

@@ -600,7 +600,7 @@ Source: `README.md`, "Bugs found and fixed"; `doc/board_soak.md`.
 
 ## Deliverables and getting the source
 
-The repository is public: `github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage`. The project site is
+The repository is public: `github.com/BrendanJamesLynskey/BRV32P_RISCV_Core`. The project site is
 `brv32p-riscv-core.vercel.app`.
 
 | Path | Contents |

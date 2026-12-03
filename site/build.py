@@ -19,7 +19,7 @@ from html import escape as html_escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-REPO_URL = "https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage"
+REPO_URL = "https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core"
 
 
 def read(rel):

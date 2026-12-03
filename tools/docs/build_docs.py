@@ -40,7 +40,7 @@ SRC = os.path.join(ROOT, "doc", "formal")
 OUT_HTML = os.path.join(ROOT, "build", "docs")
 OUT_PDF = os.path.join(ROOT, "site", "docs")
 MANIFEST = os.path.join(OUT_PDF, "manifest.json")
-REPO_URL = "https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage"
+REPO_URL = "https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core"
 AUTHOR = "Brendan Lynskey"
 
 try:

@@ -10,7 +10,7 @@ Status words: **Met** (a measurement or proof in this repository backs it), **Pa
 checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,
 not built or not run).
 
-The name BRV32P is a core name, not an ISA string: B for Brendan, RV32 for the 32-bit base, P for pipelined. The core
+The name BRV32P is a core name, not an ISA string: B for Brendan's, RV32 for the 32-bit base, P for pipelined. The core
 does not implement the B (bit-manipulation) or P (packed-SIMD) extensions; what it implements is stated by REQ-ISA-1,
 REQ-ISA-6, REQ-EXT-1 to REQ-EXT-5, REQ-SEC-5 (Zkr) and the `misa` value `0x40001105`.
 

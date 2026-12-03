@@ -2,7 +2,7 @@
 
 A synthesisable RV32IMAC RISC-V SoC implemented in Verilog-2001.
 
-**The name.** BRV32P is a core name, not an ISA string: **B** for Brendan, **RV32** for the 32-bit RISC-V base, **P** for pipelined (five stages). The core does not implement the ratified B (bit-manipulation) extension or the draft P (packed-SIMD) extension; its ISA string is `RV32IMAC_Zicsr_Zifencei_Zbkb_Zbkc_Zbkx_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`, Machine mode only, and `misa` reads `0x40001105` (I, M, A, C; the B and P bits clear). Xbrvdsp is a custom extension in the custom-0 and custom-1 opcode spaces.
+**The name.** BRV32P is a core name, not an ISA string: **B** for Brendan's, **RV32** for the 32-bit RISC-V base, **P** for pipelined (five stages). The core does not implement the ratified B (bit-manipulation) extension or the draft P (packed-SIMD) extension; its ISA string is `RV32IMAC_Zicsr_Zifencei_Zbkb_Zbkc_Zbkx_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`, Machine mode only, and `misa` reads `0x40001105` (I, M, A, C; the B and P bits clear). Xbrvdsp is a custom extension in the custom-0 and custom-1 opcode spaces.
 
 Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 

@@ -132,20 +132,26 @@ the proof is that its own outputs do.
 
 ## 7. Results
 
-All results are in `tests/formal/logs/`; the runs were on 28 Nov 2026 with oss-cad-suite 2026-11-12 (Yosys 0.70, boolector).
+All results are in `tests/formal/logs/`; the SVA-style runs were on 28 Nov 2026 and the riscv-formal run on 3 Dec 2026, with oss-cad-suite 2026-11-12 (Yosys 0.70, boolector).
 
-**riscv-formal, CI subset as of 28 Nov 2026, before the A extension: 76 of 76 checks pass** (`riscv_formal_fast_results.txt`; each check's sby last line is in
-`riscv_formal_fast_sby_last_lines.txt`). The 76 are 70 instruction checks (RV32I, M and C) and `reg`, `pc_fwd`,
-`pc_bwd`, `causal`, `unique` and `liveness`. Wall time for
-the whole subset: about 55 minutes at three parallel runs on the shared machine.
-The CI gate is now 86 checks: these 76 and the 10 specs of LR and the nine AMOs (`doc/a_extension.md`).
+**riscv-formal, CI subset as of 3 Dec 2026, with the B extension: 115 of 115 checks pass** (`riscv_formal_fast_results.txt`; each check's sby last line is in
+`riscv_formal_fast_sby_last_lines.txt`). The 115 are 109 instruction checks (the 70 of RV32I, M and C, the 10 specs of LR and the nine AMOs, and the 29 of the
+B extension: `tests/formal/insns_b.txt`, with riscv-formal's own specifications of `sh1add` ... `bseti`) and `reg`, `pc_fwd`, `pc_bwd`, `causal`, `unique` and `liveness`.
+All 29 B instructions pass at depth 12: the RVFI retire record of each (the result, the `rs1` and `rs2` reads, no memory access, `pc + 4`) equals the
+specification for every operand within the bound. The other six checks relate records to one another (a register read equals the last write, the pc chain, order numbers, liveness) and pass with the
+B instructions in the instruction list. Wall time for the whole subset: about 84 minutes
+at three parallel runs on the shared machine (the run of 28 Nov, before the A and B extensions, was 76 checks in about 55 minutes). The 76 checks of 28 Nov
+were the 70 instruction checks and the six above; the CI gate was 86 checks with the A-extension specs before this change.
 
 | Group | Depth (CI) | Result |
 |---|---|---|
-| `insn_*` (70 instructions) | 12 | pass |
+| `insn_*` (109 instructions) | 12 | pass |
 | `reg`, `pc_fwd`, `pc_bwd` | 14 | pass |
 | `causal`, `unique` | 14 | pass |
 | `liveness` (MAXWAIT 1) | 28 | pass |
+
+Limits that apply to the B checks as to the rest: the decoder does not trap on a reserved encoding next to a B instruction (a word with an unassigned `funct7` runs as the base instruction its
+`funct3` names), and the specification of riscv-formal describes only what the encodings it recognises must do, so a reserved encoding is not checked; riscv-formal has no specification for SC.W.
 
 The full-depth run (`run_subset.sh deep`: `insn` 20, `reg` 25, `pc_fwd` and `pc_bwd` 30, `liveness` 40) was **not run**
 in this stage.

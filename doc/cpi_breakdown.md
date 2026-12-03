@@ -145,6 +145,25 @@ the reference arithmetic, "ext" the Xbrvdsp kernels):
 | ML-KEM-512 ext Decaps | 792801 | 1173519 | 1.480 | 0.058 | 0.003 | - | 0.047 | 0.019 | - | 0.004 | 0.348 | 0.001 | - | D-cache miss |
 
 
+## With the B extension
+
+The B extension (Zba, Zbb, Zbs) does not change how a cycle gets its cause: a B instruction is ready at the end of EX, so it adds no bubble of its
+own, and the nine causes above are the whole list. What it changes is the program: with `-march=..._zba_zbb_zbs` the compiler emits fewer
+instructions, so the same lost cycles are shared over fewer retired ones. CoreMark, 10 iterations (the run of `CPI=1 tests/coremark/run_coremark.sh`; simulation; causes
+summed to cycles minus instructions for every row, as above), the default build and the B build side by side
+([b_extension.md](b_extension.md), [industry_benchmarks.md](industry_benchmarks.md#before-and-after-the-b-extension)):
+
+| benchmark | instrs | cycles | CPI | load-use | mul-use | csr-use | mul/div busy | mispredict | trap/mret/fence.i | I-cache miss | D-cache miss | straddle | other | largest |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| CoreMark `-O2` | 3132260 | 3765334 | 1.202 | 0.065 | 0.030 | - | - | 0.068 | - | 0.001 | 0.012 | 0.027 | - | mispredict |
+| CoreMark `-O2`, with B | 3037492 | 3655502 | 1.203 | 0.068 | 0.031 | - | - | 0.064 | - | 0.001 | 0.012 | 0.029 | - | load-use |
+| CoreMark `-O3 -funroll-loops` | 2806597 | 3327843 | 1.186 | 0.073 | - | - | - | 0.051 | - | 0.018 | 0.023 | 0.020 | - | load-use |
+| CoreMark `-O3 -funroll-loops`, with B | 2705949 | 3197047 | 1.181 | 0.077 | - | - | - | 0.047 | - | 0.016 | 0.025 | 0.017 | - | load-use |
+
+The CPI stays at 1.20 (`-O2`) and 1.18 (`-O3`): the speed-up is the 3.0% and 3.6% fewer instructions. In cycles per iteration the load-use cost is
+about the same (20,400 and 20,700 at `-O2`), the straddle cost 8,500 and 8,800, and the mispredict cost falls from about 21,300 to 19,400, because the
+rebuilt code has a different mix of branches that lose their BTB entry (the predictor is the same RTL); the 10-iteration table does not say more than that.
+
 ## The largest cause, and what it suggests
 
 * **The compute kernels lose little, and to hazards the compiler or an extension

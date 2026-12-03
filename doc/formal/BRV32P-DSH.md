@@ -34,7 +34,7 @@ abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMACB, Machine mode) with a f
 <thead><tr><th>Key figure</th><th>Value</th><th>Type</th><th>Source</th></tr></thead><tbody>
 <tr><td>Clock on the board</td><td>50 MHz, fixed; every board build meets timing, setup slack +0.220 to +1.685 ns</td><td>Board, Tool</td><td><code>doc/board_bringup.md</code>, <code>doc/specification.md</code></td></tr>
 <tr><td>FPGA, out of context</td><td>Fmax 58.2 MHz (a characteristic; 57.2 to 60.0 MHz in the builds before, the same path); 15,534 LUTs, 10,944 FFs, 17 DSP48, with the B extension</td><td>Tool</td><td><code>doc/fmax_study.md</code></td></tr>
-<tr><td>CoreMark/MHz, Embench-IoT</td><td>CoreMark 2.66 per MHz (<code>-O2</code>), 3.01 (<code>-O3 -funroll-loops</code>); Embench-IoT speed 0.78 per MHz, size 1.20 (8 KB I-cache, call and return prediction)</td><td>Sim</td><td><code>doc/industry_benchmarks.md</code></td></tr>
+<tr><td>CoreMark/MHz, Embench-IoT</td><td>CoreMark 2.66 per MHz (<code>-O2</code>), 3.01 (<code>-O3 -funroll-loops</code>); Embench-IoT speed 0.78 per MHz, size 1.20 (8 KB I-cache, call and return prediction); with the B extension in the compiler's flags 2.74 and 3.13, Embench 0.81</td><td>Sim</td><td><code>doc/industry_benchmarks.md</code></td></tr>
 <tr><td>ASIC, routed</td><td>sky130 88.7 MHz, 0.711 mm²; ASAP7 781 MHz, 0.0111 mm² (2 KB I-cache build; the 8 KB default has not been through the flow)</td><td>Tool</td><td><code>doc/asic_estimate.md</code></td></tr>
 <tr><td>ML-KEM-512 at 50 MHz</td><td>KeyGen 25.8, Encaps 26.2, Decaps 27.9 ms; Decaps equal cycles for valid and tampered input (6 keys)</td><td>Board</td><td><code>doc/kem_demo.md</code>, <code>doc/constant_time.md</code></td></tr>
 <tr><td>Random programs vs Spike</td><td>431,759, no core mismatch</td><td>Board</td><td><code>doc/board_soak.md</code></td></tr>
@@ -358,6 +358,9 @@ reference (1.0 per MHz), and all 19 programs pass their checks.
 | CoreMark 1.0, per MHz | `-O2` | **2.66** | 376,253 per iteration (100 iterations) | Sim |
 | CoreMark 1.0, per MHz | `-O3 -funroll-loops` | **3.01** | 332,283 per iteration | Sim |
 | Embench IoT 1.0, speed per MHz | `-O2`, 19 of 19 | **0.78** (geometric SD 1.51) | 39.0 at the 50 MHz board clock | Sim |
+| CoreMark 1.0, per MHz, with B | `-O2 -march=..._zba_zbb_zbs` | **2.74** | 365,268 per iteration | Sim |
+| CoreMark 1.0, per MHz, with B | `-O3 -funroll-loops`, with B | **3.13** | 319,265 per iteration | Sim |
+| Embench IoT 1.0, speed per MHz, with B | `-O2` with B, 19 of 19 | **0.81** (geometric SD 1.53) | 40.4 at the 50 MHz board clock | Sim |
 | Embench IoT 1.0, size | `-Os`, 19 of 19 | **1.20** (geometric SD 1.17) | `.text` against the reference; smaller is better | Sim |
 
 In the EEMBC reporting form (simulation, not a board run):
@@ -422,12 +425,12 @@ runs above (within 0.5%) rather than the faster benchmark table. Its reference-C
 |---|---|---|---|
 | Tool, part | Vivado 2025.2, xc7a100tcsg324-1 | — | `README.md`, FPGA results |
 | Board clock | 50 MHz, fixed (REQ-FPGA-2, met): every board build meets timing, setup slack +0.220 ns (soak with the dashboard) to +1.685 ns (bring-up); with the B extension, the 8 KB I-cache and call and return prediction the board-top build has +1.540 ns and the soak build +0.672 ns (+0.910 and +0.695 ns before the B extension), the other builds not yet rebuilt | Tool | `doc/specification.md`, `doc/board_bringup.md` |
-| Fmax, out of context (a characteristic) | 58.2 MHz (WNS −7.20 ns at a 10 ns constraint, with the B extension, 8 KB I-cache and call and return prediction, 3 Dec 2026; 60.0 MHz before the B extension, 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool | `README.md`, `doc/fmax_study.md` |
+| Fmax, out of context (a characteristic) | 58.2 MHz (WNS −7.20 ns at a 10 ns constraint, with the B extension; main re-run in the same session: 57.7 MHz; 8 KB I-cache and call and return prediction, 3 Dec 2026; 60.0 MHz before the B extension, 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool | `README.md`, `doc/fmax_study.md` |
 | LUTs | 15,534 of 63,400 (24.5%) | Tool | `doc/fmax_study.md` |
 | Registers | 10,944 of 126,800 (8.6%) | Tool | `doc/fmax_study.md` |
 | DSP48E1 | 17 of 240 | Tool | `doc/fmax_study.md` |
 | Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 for the 8 KB I-cache | Tool | `README.md`, FPGA results |
-| Power, vectorless, out of context at the 10 ns constraint | 240 mW (155 mW dynamic, 85 mW static; 285 mW before the B extension); default toggle rates | Tool | `README.md`, FPGA results |
+| Power, vectorless, out of context at the 10 ns constraint | 240 mW (155 mW dynamic, 85 mW static; 285 mW before the B extension, 266 mW for main re-run in the same session); default toggle rates | Tool | `README.md`, FPGA results |
 | Board build | 128 KB SRAM, 50 MHz: 10,580 LUTs, 34 BRAM tiles, 16 DSP48; WNS +1.685 ns | Tool | `doc/board_bringup.md` |
 | Board build power | 0.287 W (0.169 W dynamic, 0.118 W static), Tj 43.8 °C, at 40 °C still air | Tool | `doc/board_bringup.md` |
 | Dashboard build power | 0.411 W (with the VGA dashboard, 74.25 MHz pixel clock) | Tool | `doc/board_bringup.md` |
@@ -517,7 +520,7 @@ The verification plan and its status are in **BRV32P-VP**; this is the short for
 | Layer | Result | Type | Source |
 |---|---|---|---|
 | ISA and directed tests, lockstep | 147 of 147 (instruction by instruction: pc, encoding, register write, store) | Sim | `doc/fmax_study.md`, verification |
-| riscv-formal | 76 of 76 checks pass to depth 12–28; multiply and divide are stand-ins | Formal | `doc/specification.md`, REQ-ISA-4 |
+| riscv-formal | 115 of 115 checks pass to depth 12–28; multiply and divide are stand-ins | Formal | `doc/specification.md`, REQ-ISA-4 |
 | AXI and D-cache proofs | Fabric unbounded; D-cache one tracked word to a bounded depth | Formal | `doc/verification/01-formal.md` |
 | Random programs | 40 seeds on every pull request, more nightly | Sim | `doc/verification/02-random-and-coverage.md` |
 | Unit and pyuvm benches | All pass; 334 of 334 coverage bins; 168 of 174 seeded faults killed | Sim | `doc/verification/03-cocotb-pyuvm.md` |

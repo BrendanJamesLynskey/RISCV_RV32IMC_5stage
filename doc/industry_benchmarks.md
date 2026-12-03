@@ -15,6 +15,8 @@ measured on the board yet; see [Simulation and the board](#simulation-and-the-bo
 | CoreMark 1.0 | **2.66 CoreMark/MHz** (`-O2`) | 2K performance run, 100 iterations, 376,253 cycles per iteration; validation run passes (2.649). 2.56 before call and return prediction |
 | CoreMark 1.0 | 3.01 CoreMark/MHz (`-O3 -funroll-loops`) | 332,283 cycles per iteration; validation run passes (3.002). 2.91 before call and return prediction |
 | Embench IoT 1.0, speed | **0.78 per MHz** (geometric SD 1.51; one-SD range 0.52 to 1.17) | 19 of 19 benchmarks, `-O2`, relative to Embench's Cortex-M4 reference; 39.0 at the 50 MHz board clock (0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) |
+| CoreMark 1.0, with the B extension | 2.74 CoreMark/MHz (`-O2`), 3.13 (`-O3 -funroll-loops`) | the B build (`-march=rv32imac_zicsr_zba_zbb_zbs`), 365,268 and 319,265 cycles per iteration; validation passes (2.724, 3.126) and matches Spike; [below](#before-and-after-the-b-extension) |
+| Embench IoT 1.0, speed, with the B extension | 0.81 per MHz (geometric SD 1.53) | 19 of 19 benchmarks, `-O2` with B (0.78 without) |
 | Embench IoT 1.0, size | **1.20** (geometric SD 1.17) | 19 of 19, `-Os` with Embench's dummy libraries, `.text` relative to the reference (smaller is better) |
 
 In the EEMBC reporting form (simulation):
@@ -303,6 +305,59 @@ Per Embench benchmark, the timed cycles and the mispredicted jumps: `crc32` -19.
 `statemate` -1.2%, `cubic` -0.7%, `aha-mont64` and `nettle-sha256` -0.4%, `edn`, `matmult-int` and
 `nettle-aes` 0.0%, `nsichneu` +0.1%. The FPGA cost is 116 LUTs and 412 flip-flops; the board builds keep +0.910 ns
 (board top) and +0.695 ns (soak) of setup slack at 50 MHz (Vivado tool estimates).
+
+## Before and after the B extension
+
+On 3 Dec 2026 the core gained the ratified B extension (Zba, Zbb, Zbs: [b_extension.md](b_extension.md)). The compiler uses it
+when it is told the extension is there, so the programs are rebuilt: the same sources and flags with `-march=..._zba_zbb_zbs`
+added (`MARCH=` in `tests/coremark/run_coremark.sh`, `CHIP=brv32p-b` in `tests/embench/run_embench.sh`). Simulation, 8 KB I-cache, the "before" runs on `main`
+(`a169590`) with the default build and the "after" runs on this change with the B build; the "before" figures reproduce the ones above exactly.
+
+| | Before (RV32IMAC build) | **With B** | Change |
+|---|--:|--:|--:|
+| CoreMark/MHz, `-O2` (cycles per iteration) | 2.658 (376,253) | **2.738 (365,268)** | +3.0% |
+| CoreMark/MHz, `-O3 -funroll-loops` | 3.009 (332,283) | **3.132 (319,265)** | +4.1% |
+| CoreMark validation run, `-O2`; `-O3 -funroll-loops` | 2.649; 3.002 | 2.724; 3.126 | +2.8%; +4.1% |
+| CoreMark instructions in the timed region, `-O2` | 31,323,089 | 30,375,311 | -3.0% |
+| CoreMark conditional branches mispredicted, `-O2` | 601,728 of 5,826,855 | 555,680 of 5,826,855 | -7.7% |
+| CoreMark jumps redirected in EX, `-O2` | 106,486 | 88,726 | -16.7% |
+| CoreMark `.text`, `-O2` | 8,728 bytes | 8,582 | -1.7% |
+| Embench IoT speed, per MHz (geometric SD) | 0.780 (1.505) | **0.809 (1.526)** | +3.7% |
+| Embench, the 19 timed calls together (cycles) | 104,339,509 | 101,051,840 | -3.2% |
+
+The CoreMark validation builds match Spike instruction by instruction with the B extension enabled on both sides (30,509,391 instructions at `-O2`,
+27,111,838 at `-O3 -funroll-loops`), and the CRCs check. With B the compiler emits 112 B instructions in CoreMark's `-O2` code (45 `zext.h`, 29 `sh2add`,
+20 `sext.h`, 11 `sh1add`, 3 `max`, 2 `bexti`, 1 `sh3add`, 1 `bset`), which is about 3% fewer instructions at the same CPI. The mispredict and jump counts fall as well
+because the compiler's code for the branchy functions changed with the available instructions (it is not the predictor: the predictor is the same
+RTL); the conditional branches are the same 5,826,855. Per Embench benchmark (timed cycles, simulation):
+
+| Benchmark | Cycles before | Cycles with B | Cycles | Instructions | Speed before | Speed with B |
+|---|--:|--:|--:|--:|--:|--:|
+| aha-mont64 | 4,983,137 | 4,983,137 | +0.0% | +0.0% | 0.80 | 0.80 |
+| crc32 | 4,354,485 | 3,657,998 | -16.0% | -8.7% | 0.92 | 1.10 |
+| cubic | 13,352,604 | 13,413,002 | +0.5% | -0.0% | 0.29 | 0.29 |
+| edn | 4,366,599 | 4,317,338 | -1.1% | -1.1% | 0.92 | 0.93 |
+| huffbench | 3,471,623 | 3,330,615 | -4.1% | -8.2% | 1.19 | 1.24 |
+| matmult-int | 4,354,479 | 4,354,547 | +0.0% | -0.0% | 0.92 | 0.92 |
+| minver | 7,831,207 | 7,735,763 | -1.2% | -0.8% | 0.51 | 0.52 |
+| nbody | 4,605,598 | 4,662,730 | +1.2% | +0.0% | 0.61 | 0.60 |
+| nettle-aes | 9,727,883 | 8,826,702 | -9.3% | -19.3% | 0.41 | 0.46 |
+| nettle-sha256 | 4,459,452 | 3,319,932 | -25.6% | -27.4% | 0.90 | 1.20 |
+| nsichneu | 10,535,166 | 10,535,166 | +0.0% | +0.0% | 0.38 | 0.38 |
+| picojpeg | 4,940,809 | 4,819,257 | -2.5% | -5.1% | 0.82 | 0.84 |
+| qrduino | 3,377,295 | 3,203,507 | -5.1% | -4.8% | 1.26 | 1.33 |
+| sglib-combined | 3,994,510 | 3,879,347 | -2.9% | -5.8% | 1.00 | 1.03 |
+| slre | 3,582,259 | 3,576,543 | -0.2% | -0.1% | 1.12 | 1.12 |
+| st | 5,549,513 | 5,522,754 | -0.5% | -0.1% | 0.74 | 0.74 |
+| statemate | 3,291,769 | 3,291,769 | +0.0% | +0.0% | 1.22 | 1.22 |
+| ud | 5,198,275 | 5,195,319 | -0.1% | -0.1% | 0.77 | 0.77 |
+| wikisort | 2,362,846 | 2,426,414 | +2.7% | -0.2% | 1.18 | 1.15 |
+
+`nettle-sha256` (rotates and `andn`), `crc32`, `nettle-aes` and `huffbench` gain most; `wikisort` takes 2.7% and `nbody` 1.2% more cycles with the same or fewer instructions,
+a code-layout effect of the rebuilt program (instruction-cache and straddle cycles), not of the extension. The FPGA cost is about 400 LUTs (388 against a re-run of main in the same session, 410 against the earlier figure) and 12 to 59 flip-flops
+out of context; the board builds have +1.540 ns (board top) and +0.672 ns (soak) of setup slack at 50 MHz (Vivado tool estimates; [b_extension.md](b_extension.md#5-cost-and-measurements)).
+The headline figures at the top of this page, and the comparison with other cores below, stay those of the default RV32IMAC build,
+the one the other cores' published figures are for.
 
 ## Comparison with other cores
 

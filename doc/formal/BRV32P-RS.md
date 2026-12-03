@@ -4,7 +4,7 @@ docnum: BRV32P-RS
 revision: 1.0
 date: 2026-12-03
 status: Released
-abstract: The requirements of the BRV32P RISC-V core and its SoC, in the layout of ISO/IEC/IEEE 29148. Each of the 80 requirements has an identifier, an acceptance criterion, a verification method and a status, and the traceability table links each one to its evidence in the repository, including what ran on the FPGA board. The requirement, traceability and rationale tables are copied at build time from doc/specification.md, the maintained specification, so this document cannot disagree with it. Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock. 57 requirements are met, 12 partly met and 11 pending, and none is not met; each open one is listed with what comes next.
+abstract: The requirements of the BRV32P RISC-V core and its SoC, in the layout of ISO/IEC/IEEE 29148. Each of the 81 requirements has an identifier, an acceptance criterion, a verification method and a status, and the traceability table links each one to its evidence in the repository, including what ran on the FPGA board. The requirement, traceability and rationale tables are copied at build time from doc/specification.md, the maintained specification, so this document cannot disagree with it. Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock. 57 requirements are met, 12 partly met and 11 pending, and none is not met; each open one is listed with what comes next.
 ---
 
 ## Document control
@@ -416,7 +416,7 @@ Counted from the status column of the requirement tables in `doc/specification.m
 
 | Area | Met | Partly met | Not met | Pending | Total |
 |---|---|---|---|---|---|
-| ISA | 5 | 1 | 0 | 0 | 6 |
+| ISA | 6 | 1 | 0 | 0 | 7 |
 | UA | 4 | 1 | 0 | 0 | 5 |
 | PERF | 1 | 2 | 0 | 1 | 4 |
 | EXT | 5 | 0 | 0 | 0 | 5 |
@@ -429,9 +429,9 @@ Counted from the status column of the requirement tables in `doc/specification.m
 | VS | 0 | 0 | 0 | 6 | 6 |
 | TH | 19 | 0 | 0 | 0 | 19 |
 | VER | 6 | 2 | 0 | 0 | 8 |
-| **All** | **58** | **13** | **0** | **9** | **80** |
+| **All** | **59** | **13** | **0** | **9** | **81** |
 
-![Requirement status by area, counted from the status column of doc/specification.md (2 December 2026). A count of statuses, not a measurement.](fig/rs_compliance.svg)
+![Requirement status by area, counted from the status column of doc/specification.md (3 December 2026). A count of statuses, not a measurement.](fig/rs_compliance.svg)
 
 The core, its extensions, the bus, the test harness, the board clock and the board results are met, and no
 requirement is Not met. The open items fall into five groups:
@@ -454,7 +454,7 @@ the cited document; nothing below is claimed as done.
 
 | ID | Status | Position | Next |
 |---|---|---|---|
-| REQ-ISA-4 | Partly met | riscv-formal: 76 of 76 checks pass to depth 12 to 28 in CI. The multiplier and divider are stand-ins, and no full-depth run has been made | Next: the full-depth run, and the real multiplier and divider in the formal build ([R3]) |
+| REQ-ISA-4 | Partly met | riscv-formal: 115 of 115 checks pass to depth 12 to 28 in CI (3 Dec 2026). The multiplier and divider are stand-ins, and no full-depth run has been made | Next: the full-depth run, and the real multiplier and divider in the formal build ([R3]) |
 | REQ-UA-4 | Partly met | The data cache is proved for one word to a bounded depth and checked under load. The instruction cache has no proof | Next: a proof for the instruction cache, and a deeper data-cache proof |
 | REQ-PERF-1 | Partly met | 2.66 CoreMark/MHz at `-O2` (meets 2.5) and 3.01 at `-O3 -funroll-loops` (reaches 3.0), RTL simulation, validation passing, Spike lockstep, 8 KB I-cache and call and return prediction (2.56 and 2.91 before call and return prediction, 2.53 and 2.73 with the 2 KB I-cache). Lost cycles: load-use 32%, conditional-branch mispredicts 29%, multiply-use 15%, straddles 13%, jumps, calls and returns 5% (`doc/industry_benchmarks.md`) | Next: a board run of at least 10 s with the same cycle counts |
 | REQ-PERF-3 | Partly met | ML-KEM-512 Decaps 761,315 cycles (simulation, lockstep with Spike, 8 KB I-cache and call and return prediction, 3 Dec 2026; 762,812 before call and return prediction, 800,126 with the 2 KB I-cache): under the portable-C Cortex-M4 figure of 888,653, and 1.78 times the hand-optimised 428,167 | Next: Keccak, about half of Decaps on this core |

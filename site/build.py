@@ -82,7 +82,7 @@ FACTS = {
     "kem2w": ("16.61", "doc/cache_sweeps.md", "16.61"),
     "kem4w": ("26.43", "doc/cache_sweeps.md", "26.43"),
     "isa": ("181", "doc/b_extension.md", "181 of 181 ISA and directed tests"),
-    "formal": ("76 of 76", "doc/verification/01-formal.md", "76 of 76 checks pass"),
+    "formal": ("115 of 115", "doc/verification/01-formal.md", "115 of 115 checks pass"),
     "pdr": ("15 s", "doc/verification/01-formal.md", "| AXI fabric, VALID/READY and routing | `abc pdr`, unbounded | pass | 15 s |"),
     "dcbmc": ("depth 11", "doc/verification/01-formal.md", "| D-cache against a flat memory, one word | BMC, 11 | pass | 4 min 28 s |"),
     "ctx": ("368 cycles", "doc/rtos.md", "| Context switch, DSP state saved | **368**"),

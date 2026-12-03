@@ -32,8 +32,8 @@ module icache #(
 );
 
   localparam OFFSET_W = $clog2(LINE_BYTES);   // 4 bits
-  localparam SET_W    = $clog2(SETS);          // 6 bits
-  localparam TAG_W    = 32 - SET_W - OFFSET_W; // 22 bits
+  localparam SET_W    = $clog2(SETS);          // 8 bits at the SoC's 256 sets (8 KB)
+  localparam TAG_W    = 32 - SET_W - OFFSET_W; // 20 bits at 256 sets
   localparam WORDS    = LINE_BYTES / 4;        // 4
 
   // ── Storage ──────────────────────────────────────────────────────────

@@ -199,7 +199,7 @@ The core's own ports, for re-use of `brv32p_core` without the SoC:
 | `MEM_DEPTH` | `brv32p_soc`, `nexys_a7_top` | 8192 words (32 KB); 32768 (128 KB) on the board | SRAM size; the address bits above it are ignored (the SRAM aliases) |
 | `INIT_FILE` | `brv32p_soc` | `firmware.hex` | SRAM contents at configuration (`$readmemh`); the rest is filled with NOP |
 | `RESET_PC` | `brv32p_soc`, `brv32p_core` | `0x0000_0000` (`0x8000_0000` for the secure-boot build) | First fetch address |
-| `IC_SETS`, `DC_SETS` | `brv32p_soc`; macros `IC_SETS_DEFAULT`, `DC_SETS_DEFAULT` (`rtl/pkg/brv32p_cache.vh`) | 64 | Sets per cache (2 ways × 16-byte lines: 64 sets = 2 KB). Ways and line size are fixed by the RTL |
+| `IC_SETS`, `DC_SETS` | `brv32p_soc`; macros `IC_SETS_DEFAULT`, `DC_SETS_DEFAULT` (`rtl/pkg/brv32p_cache.vh`) | 256 (`IC_SETS`), 64 (`DC_SETS`) | Sets per cache (2 ways × 16-byte lines: 256 sets = 8 KB for the I-cache, 64 sets = 2 KB for the D-cache). Ways and line size are fixed by the RTL |
 | `UART_CLK_DIV` | `brv32p_soc` | 867 (433 on the board: 115200 baud at 50 MHz) | Reset value of the UART bit period − 1; software can change it |
 | `FUSE_HASH` | `brv32p_soc` | 0 | Secure-boot reference SHA-256 digest (the stand-in for one-time-programmable fuses) |
 | `SECBOOT_GATE` | `brv32p_soc` | 0 | 1: instruction fetches outside `[ROM_BASE, ROM_LIMIT)` wait for BOOTED |
@@ -649,8 +649,8 @@ the assumed min-entropy with the measured one.
 
 | Item | Value |
 |---|---|
-| Size and shape | 2 KB: 64 sets × 2 ways × 16-byte lines (4 words); `SETS` is a parameter, ways and line size are fixed |
-| Address split | tag [31:10] (22 bits), set [9:4], word [3:2] |
+| Size and shape | 8 KB: 256 sets × 2 ways × 16-byte lines (4 words), the default since 2 Dec 2026; `SETS` is a parameter, ways and line size are fixed |
+| Address split | tag [31:12] (20 bits), set [11:4], word [3:2] |
 | Storage | Tags and data in four block-RAM arrays (`tag0`, `tag1`, `data0`, `data1`), each with one registered read port; valid and LRU bits in flip-flops |
 | Lookup | Two-stage: the core presents `addr_next` (the word wanted next cycle) in IF1; the arrays are read with it; in IF2 only the tag compare and way select are left. A hit is one cycle |
 | Miss | `S_IDLE` → `S_FILL` (4 single-word reads on AXI master 0) → `S_DONE` (delivers the word the fetch asked for from `crit_word`, while the arrays are read for the next fetch) → `S_IDLE`. Clean miss: 13 cycles (simulation, [CPI]) |
@@ -879,12 +879,12 @@ Target: Artix-7 xc7a100tcsg324-1 (Nexys A7-100T), Vivado 2025.2.
 | Figure | Value | Kind | Source |
 |---|---|---|---|
 | Board clock (REQ-FPGA-2, Met) | **50 MHz**, fixed; every board build meets timing, setup slack +0.220 ns (soak build with the dashboard) to +1.685 ns (bring-up), one run per build | Tool estimate (slack); board (the runs) | [RS], [FM] |
-| Timing margin (REQ-FPGA-5, at least +0.5 ns; Partly met) | Bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; below the margin: board top +0.349 ns, soak with the dashboard +0.220 ns | Tool estimate | [RS], [TH] |
-| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **58.7 MHz** (WNS −7.05 ns; 58.5 MHz before the 2 Dec 2026 multiplier pipelining) | Tool estimate | [RM], FPGA results; [FM], step 1b |
-| LUTs / registers / DSP48 slices, same run | 14,073 (22.2%) / 9,884 (7.8%) / 17 | Tool estimate | [RM], FPGA results |
-| Block RAM (36 Kb tiles) | 10: 8 for the 32 KB SRAM, 2 (four 18 Kb halves) for the I-cache | Tool estimate | [RM], FPGA results |
-| Power, vectorless, in the out-of-context run at its 10 ns constraint | 233 mW (148 mW dynamic, 85 mW static); default toggle rates, a comparison between designs, not a program's power | Tool estimate | [RM], FPGA results |
-| Critical path, same run | 22 logic levels, 16.8 ns, 74% routing: the redirect and counter loop | Tool estimate | [RM], FPGA results |
+| Timing margin (REQ-FPGA-5, at least +0.5 ns; Partly met) | With the 8 KB I-cache (2 Dec 2026): board top +0.613 ns, soak +0.654 ns. Built with the 2 KB I-cache: bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; an earlier board top +0.349 ns and soak with the dashboard +0.220 ns. The other builds are not yet rebuilt at 8 KB | Tool estimate | [RS], [TH] |
+| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **57.2 MHz** (WNS −7.49 ns, 8 KB I-cache build, 2 Dec 2026; 58.7 MHz with the 2 KB I-cache, inside the ±1.5 MHz run-to-run noise) | Tool estimate | [RM], FPGA results; [FM], step 1b |
+| LUTs / registers / DSP48 slices, same run | 15,008 (23.7%) / 10,473 (8.3%) / 17 | Tool estimate | [RM], FPGA results |
+| Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache | Tool estimate | [RM], FPGA results |
+| Power, vectorless, in the out-of-context run at its 10 ns constraint | 255 mW (170 mW dynamic, 85 mW static); default toggle rates, a comparison between designs, not a program's power | Tool estimate | [RM], FPGA results |
+| Critical path, same run | 25 logic levels, 17.2 ns, 74% routing: the redirect and counter loop | Tool estimate | [RM], FPGA results |
 | Soak build at a 10 ns constraint (a measurement, not committed) | WNS −7.404 ns: about 57 MHz achievable | Tool estimate | [FM] |
 | Branch predictor tables; register file | 4,224 and 992 flip-flops (reset per entry, so not RAM) | Tool estimate | [FM], [BP] |
 
@@ -899,7 +899,7 @@ The core alone (`brv32p_core`, every extension, without the caches, bus and SRAM
 macros), through OpenROAD-flow-scripts to a routed layout with no DRC or antenna violations. All are **tool
 estimates** at one corner per kit, after the 2 Dec 2026 multiplier pipelining. The clock reached is reported as a
 characteristic of each kit, as an IP datasheet states it; CoreMark and ML-KEM times at these clocks are
-extrapolations (cycles measured in simulation, clock estimated; [RS], REQ-ASIC-2): about 224 CoreMark on sky130 and about
+extrapolations (cycles measured in simulation with the 2 KB I-cache, the configuration put through the chip flow, the 8 KB default not having been; clock estimated; [RS], REQ-ASIC-2): about 224 CoreMark on sky130 and about
 1,976 on ASAP7, and ML-KEM-512 Decaps in about 9.0 ms and about 1.02 ms.
 
 | | sky130 (130 nm, TT 25 °C 1.80 V) | ASAP7 (7 nm predictive, FF corner) |
@@ -912,8 +912,8 @@ extrapolations (cycles measured in simulation, clock estimated; [RS], REQ-ASIC-2
 | Flip-flops | 8,373 | 8,373 |
 | Energy per ML-KEM polynomial product, reference C | 99.4 µJ | 3.42 µJ |
 | Energy per product, `mq_unit` kernels | 14.4 µJ (6.9× less) | 0.51 µJ (6.7× less) |
-| CoreMark at that clock (extrapolation: 2.53 per MHz, simulation) | about 224 | about 1,976 |
-| ML-KEM-512 Decaps at that clock (extrapolation: 800,126 cycles, simulation) | about 9.0 ms | about 1.02 ms |
+| CoreMark at that clock (extrapolation: 2.53 per MHz, simulation, 2 KB I-cache build) | about 224 | about 1,976 |
+| ML-KEM-512 Decaps at that clock (extrapolation: 800,126 cycles, simulation, 2 KB I-cache build) | about 9.0 ms | about 1.02 ms |
 | REQ-ASIC-2 (clock, area and benchmarks per kit) | Partly met: clock, area and extrapolated benchmarks reported | Partly met: as sky130, area in mm² only |
 
 The energy per product comes from switching activity recorded in simulation (98.3% of the flip-flops annotated in the
@@ -990,8 +990,8 @@ Each open limitation, with its effect and what comes next. Requirement statuses 
 | Limitation | Effect | Next |
 |---|---|---|
 | Timing margin at the 50 MHz board clock below +0.5 ns in two builds: soak with the dashboard +0.220 ns, board top +0.349 ns (REQ-FPGA-5, **Partly met**) | Placement noise or a new feature on the critical path could cost the board clock | Next: step 1a of [FM] (the redirect and counter loop, 22 to 24 logic levels), aimed at margin; each new feature reports its effect on the slack |
-| CoreMark 2.53 per MHz at `-O2`, 2.73 at `-O3 -funroll-loops`, measured in simulation only (REQ-PERF-1, **Partly met**: the 3.0 target is not reached, no board run); Embench-IoT 0.59 per MHz speed and 1.20 size (REQ-PERF-2, **Met**); no CI gate on benchmark cycles (REQ-PERF-4, **Pending**) | Lost cycles in CoreMark are 24% jumps, calls and returns, 25% load-use, 11.5% multiply-use; in Embench 55% are instruction-cache misses; a slowdown is caught only by reading the printed cycles | Next: call and return prediction; a larger instruction cache; the CoreMark board run; a CI job comparing kernel cycles with a committed baseline |
-| ML-KEM-512 Decaps 800,126 cycles: under the portable-C Cortex-M4 figure (888,653), 1.87 times the hand-optimised one (428,167) (REQ-PERF-3, **Partly met**) | Keccak is about half of Decaps on this core | Next: Keccak acceleration (see below) |
+| CoreMark 2.56 per MHz at `-O2`, 2.91 at `-O3 -funroll-loops` (8 KB I-cache), measured in simulation only (REQ-PERF-1, **Partly met**: the 3.0 target is not reached, no board run); Embench-IoT 0.75 per MHz speed (0.59 with the 2 KB I-cache) and 1.20 size (REQ-PERF-2, **Met**); no CI gate on benchmark cycles (REQ-PERF-4, **Pending**) | Lost cycles in CoreMark are 26% load-use, 25% jumps, calls and returns, 20% conditional-branch mispredicts, 12% multiply-use; in Embench 22% are instruction-cache misses (55% with the 2 KB I-cache); a slowdown is caught only by reading the printed cycles | Next: call and return prediction; the CoreMark board run; a CI job comparing kernel cycles with a committed baseline |
+| ML-KEM-512 Decaps 762,812 cycles (8 KB I-cache; 800,126 with the 2 KB one): under the portable-C Cortex-M4 figure (888,653), 1.78 times the hand-optimised one (428,167) (REQ-PERF-3, **Partly met**) | Keccak is about half of Decaps on this core | Next: Keccak acceleration (see below) |
 | Chip estimate states the clock (88.7 MHz sky130, 781 MHz ASAP7), area and the extrapolated benchmarks, but not the ASAP7 area in kGE (REQ-ASIC-2, **Partly met**) | The extrapolations rest on simulated cycles and an estimated clock | Next: the ASAP7 area in kGE; slow-corner timing on sky130 and the typical corner on ASAP7 |
 | JAL and JALR are not predicted | Every call and return costs 3 bubbles | Next: train the BTB on JAL; add a return-address stack for JALR returns |
 | Predictor tables and register file in flip-flops | 4,224 flip-flops on the FPGA; 31.6% of the core's area on sky130 | Next: the tables in block RAM indexed from the next PC on the FPGA; SRAM or register-file macros on a chip |

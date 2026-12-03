@@ -2,8 +2,12 @@
 
 > **Note (two-stage fetch, `fmax-fetch2`).** The cycle counts here were measured before the I-cache was moved to block RAM; the miss counts and the model do not change with it, but a redirect now costs one more bubble, so absolute cycles on the current RTL are about 1.4% higher on the kernels. See [cpi_breakdown.md](cpi_breakdown.md).
 
-Both caches are write-through, 2-way, 16-byte lines, 2 KB each (64 sets). This
-document varies them and splits every miss into the three Cs (H&P 6th ed. App. B, §B.3;
+> **Default I-cache size (2 Dec 2026).** The instruction cache's default is now 8 KB (256 sets), chosen from
+> Embench IoT and CoreMark within the board's timing margin: see [the dated section below](#choosing-the-default-i-cache-size-from-embench-and-coremark-2-dec-2026-8-kb).
+> The sweeps and tables before it were measured around the earlier 2 KB default.
+
+Both caches are 2-way with 16-byte lines; the data cache is write-through. When these sweeps were made both were
+2 KB (64 sets). This document varies them and splits every miss into the three Cs (H&P 6th ed. App. B, §B.3;
 also §2.2 and §2.3 for the design space): compulsory (the first touch of a line),
 capacity (a miss that a fully associative LRU cache of the same size would also take)
 and conflict (the rest). Workloads are the benchmark set of [cpi_breakdown.md](cpi_breakdown.md):
@@ -236,6 +240,142 @@ Misses per 1,000 instructions, with the conflict share of them.
 * **The `WAYS` and `LINE_BYTES` parameters of both caches are not real parameters**: only `SETS` is. This should be noted
   in the RTL before anyone builds on it.
 * The estimated CPI is too low for a thrashing instruction cache (above).
+
+## Choosing the default I-cache size from Embench and CoreMark (2 Dec 2026): 8 KB
+
+**Decision: the instruction cache's default is now 8 KB (`IC_SETS_DEFAULT` 256); the data cache stays at 2 KB.**
+16 KB scores higher on Embench but leaves the soak board build with +0.121 ns of setup slack at 50 MHz, under
+the +0.5 ns margin; 8 KB keeps +0.654 ns (below).
+The sections above were measured around the old 2 KB default and are left as they were.
+
+**Why it was revisited.** On the industry-standard benchmarks ([industry_benchmarks.md](industry_benchmarks.md))
+the 2 KB instruction cache was the largest single cost: 55% of Embench IoT's lost cycles, from programs whose hot
+code is several KB of straight-line or library code. The DSP kernels and ML-KEM above had put the knee at 1 KB and
+4 KB; Embench and CoreMark are the workloads others can compare with, so the size was chosen on them, with the
+kernels and ML-KEM as a check that nothing gets slower.
+
+**Method.** One copy of the tree per configuration with only `rtl/pkg/brv32p_cache.vh` changed: the I-cache at
+2, 4, 8 and 16 KB (64 to 512 sets) with the D-cache at 2 KB, and the D-cache at 4 KB with the I-cache at 8 and
+16 KB. Each copy ran, in Verilator 5.055 (cycle-exact for the RTL; every figure here is **simulation**):
+Embench IoT 1.0 speed (all 19 benchmarks, `run_embench.sh speed`), CoreMark 1.0 at `-O2` (100 iterations,
+performance seeds), the kernel suite (`run_bench.sh`: 70 marker windows of the DSP benchmark program) and
+ML-KEM-512 with the Xbrvdsp arithmetic and the fastest Keccak (`KECCAK=bi_zbkb run_kem.sh ext`). The sweep ran
+without the Spike lockstep (`LOCKSTEP=0`); the 2 KB runs reproduce the published figures exactly (Embench 0.589,
+CoreMark 394,453 cycles per iteration, Decaps 800,126 cycles), and the chosen default was then checked in
+lockstep (below). The cost is from `scripts/vivado_ooc.tcl` (Vivado 2025.2, xc7a100tcsg324-1, out of context,
+10 ns constraint, one run each, **tool estimates**) and from two board builds at the 50 MHz core clock
+(`scripts/vivado_board.tcl`): the board-top build with the bring-up program, and the soak build (the loader ROM,
+`board/soak/vivado_soak.sh`'s generics), which had the least margin before this change.
+
+### Benchmarks (simulation)
+
+| I-cache / D-cache | 2 / 2 KB (old default) | 4 / 2 KB | **8 / 2 KB (new default)** | 16 / 2 KB | 8 / 4 KB | 16 / 4 KB |
+|---|--:|--:|--:|--:|--:|--:|
+| Embench IoT speed, per MHz (geometric SD) | 0.589 (1.69) | 0.689 (1.60) | **0.752 (1.49)** | 0.783 (1.41) | 0.777 (1.46) | 0.808 (1.38) |
+| Embench, the 19 timed calls together (cycles) | 144,243,747 | 120,956,554 | **107,418,423** | 100,717,592 | 103,394,390 | 96,693,559 |
+| CoreMark/MHz, `-O2` (cycles per iteration) | 2.535 (394,453) | 2.554 (391,539) | **2.564 (390,062)** | 2.564 (390,062) | 2.570 (389,126) | 2.570 (389,126) |
+| Kernel suite, the 70 windows together (cycles) | 754,316 | 753,971 | **753,971** | 753,971 | 745,265 | 745,265 |
+| DSP benchmark program, whole run (cycles) | 2,591,988 | 2,590,144 | **2,589,787** | 2,588,182 | 2,552,066 | 2,550,461 |
+| ML-KEM-512 KeyGen, Xbrvdsp + `bi_zbkb` Keccak (cycles) | 668,773 | 638,109 | **637,036** | 637,023 | 629,747 | 629,734 |
+| ML-KEM-512 Encaps | 713,517 | 685,074 | **679,080** | 677,474 | 670,174 | 668,567 |
+| ML-KEM-512 Decaps | 800,126 | 772,454 | **762,812** | 759,973 | 751,316 | 748,475 |
+| Benchmarks, kernels or operations slower than at 2 / 2 KB | | none | **none** | none | none | none |
+
+No Embench benchmark, no kernel window and no ML-KEM operation takes more cycles at any larger size: each step
+removes misses and adds none. Per Embench benchmark (cycles of the timed call, speed ratio in brackets):
+
+| Benchmark | 2 / 2 KB | 4 / 2 KB | 8 / 2 KB | 16 / 2 KB | 16 / 4 KB |
+|---|--:|--:|--:|--:|--:|
+| `aha-mont64` | 5,000,903 (0.80) | 5,000,903 (0.80) | 5,000,903 (0.80) | 5,000,903 (0.80) | 5,000,903 (0.80) |
+| `crc32` | 5,399,988 (0.74) | 5,399,988 (0.74) | 5,399,988 (0.74) | 5,399,988 (0.74) | 5,399,988 (0.74) |
+| `cubic` | 20,154,156 (0.20) | 16,677,242 (0.24) | 13,447,002 (0.29) | 11,369,475 (0.35) | 11,355,506 (0.35) |
+| `edn` | 4,368,156 (0.92) | 4,368,156 (0.92) | 4,368,156 (0.92) | 4,368,156 (0.92) | 4,187,040 (0.96) |
+| `huffbench` | 3,617,747 (1.14) | 3,615,734 (1.14) | 3,615,734 (1.14) | 3,615,734 (1.14) | 3,597,027 (1.15) |
+| `matmult-int` | 4,354,755 (0.92) | 4,354,755 (0.92) | 4,354,755 (0.92) | 4,354,755 (0.92) | 4,013,993 (0.99) |
+| `minver` | 11,072,767 (0.36) | 8,418,521 (0.47) | 8,120,356 (0.49) | 8,120,356 (0.49) | 8,120,356 (0.49) |
+| `nbody` | 8,480,763 (0.33) | 6,190,935 (0.45) | 4,667,184 (0.60) | 4,667,184 (0.60) | 4,667,184 (0.60) |
+| `nettle-aes` | 9,869,886 (0.41) | 9,730,454 (0.41) | 9,730,454 (0.41) | 9,730,454 (0.41) | 6,559,676 (0.61) |
+| `nettle-sha256` | 14,621,729 (0.27) | 7,785,288 (0.51) | 4,478,440 (0.89) | 4,478,440 (0.89) | 4,478,440 (0.89) |
+| `nsichneu` | 14,636,751 (0.27) | 14,604,745 (0.27) | 10,524,084 (0.38) | 5,915,141 (0.68) | 5,915,141 (0.68) |
+| `picojpeg` | 5,991,652 (0.67) | 5,217,283 (0.77) | 5,069,440 (0.79) | 5,065,330 (0.80) | 5,008,960 (0.80) |
+| `qrduino` | 3,468,283 (1.23) | 3,462,733 (1.23) | 3,437,235 (1.24) | 3,428,038 (1.24) | 3,427,778 (1.24) |
+| `sglib-combined` | 4,365,861 (0.91) | 4,340,883 (0.92) | 4,340,883 (0.92) | 4,340,883 (0.92) | 4,210,081 (0.95) |
+| `slre` | 4,092,267 (0.98) | 3,853,736 (1.04) | 3,853,736 (1.04) | 3,853,736 (1.04) | 3,853,736 (1.04) |
+| `st` | 8,496,171 (0.48) | 6,374,178 (0.64) | 5,725,215 (0.71) | 5,725,215 (0.71) | 5,718,949 (0.71) |
+| `statemate` | 5,852,991 (0.68) | 3,333,007 (1.20) | 3,333,007 (1.20) | 3,333,007 (1.20) | 3,333,007 (1.20) |
+| `ud` | 6,368,924 (0.63) | 5,419,972 (0.74) | 5,419,972 (0.74) | 5,419,972 (0.74) | 5,419,972 (0.74) |
+| `wikisort` | 4,029,997 (0.69) | 2,808,041 (0.99) | 2,531,879 (1.10) | 2,530,825 (1.10) | 2,425,822 (1.15) |
+
+The I-cache buys most on the programs [industry_benchmarks.md](industry_benchmarks.md) found missing:
+`nettle-sha256` 3.3 times faster at 8 KB (its unrolled 5 KB compression function now fits), `statemate` 1.76
+times at 4 KB, `nbody` 1.82 times and `cubic` 1.50 times at 8 KB, `wikisort` 1.59 times. Only `nsichneu` (a 17.8 KB
+function of straight-line code that runs through once per pass) needs 16 KB: 14.6 million cycles at 2 and 4 KB,
+10.5 million at 8 KB, 5.9 million at 16 KB. That one program is the whole difference between 8 and 16 KB in
+Embench (0.752 against 0.783). CoreMark's hot code fits 2 KB at `-O2`, so it gains only 1.1% (2.535 to 2.564),
+all of it by 8 KB. The DSP kernels are at the knee already at 2 KB (three windows gain 345 cycles between them).
+ML-KEM Decaps gains 4.7% at 8 KB (5.0% at 16 KB).
+
+The 4 KB data cache (the last two columns) helps a different set: `nettle-aes` 1.48 times (its tables no longer
+thrash a 2 KB cache), `matmult-int` 8%, the DSP kernels 1.2%, Decaps a further 1.5%. It was measured, not adopted
+here: its cost (the D-cache's arrays are LUT RAM, not block RAM) and its effect on the board's timing were not
+measured in this round, and this change was the instruction cache.
+
+### Cost (Vivado 2025.2, tool estimates)
+
+| I-cache (D-cache 2 KB) | 2 KB | 4 KB | **8 KB** | 16 KB |
+|---|--:|--:|--:|--:|
+| Whole SoC, LUTs (of 63,400) | 14,073 | 14,382 | **15,008** (23.7%) | 16,076 (25.4%) |
+| Whole SoC, flip-flops (of 126,800) | 9,884 | 10,073 | **10,473** | 11,256 |
+| Whole SoC, block-RAM tiles (of 135) | 10 | 10 | **11** (8.1%) | 13 (9.6%) |
+| I-cache alone: LUTs / flip-flops | 470 / 339 | 770 / 478 | **1,338 / 910** | 2,468 / 1,678 |
+| I-cache alone: RAMB36 + RAMB18 | 0 + 4 | 0 + 4 | **2 + 2** | 4 + 2 |
+| Out of context at 10 ns: WNS (Fmax) | −7.046 ns (58.7 MHz) | −6.608 ns (60.2 MHz) | **−7.494 ns (57.2 MHz)** | −6.650 ns (60.1 MHz) |
+| Worst path | redirect and counter loop | the same | **the same** | the same |
+| Vectorless power at 10 ns | 233 mW | 207 mW | **255 mW** | 212 mW |
+| Board-top build (bring-up program, dashboard): core clock 50 MHz, setup WNS | +1.047 ns | not built | **+0.613 ns** | +1.095 ns |
+| Board-top build: pixel clock 74.25 MHz, setup WNS / hold WHS | +1.190 ns / +0.056 ns | | **+1.243 ns / +0.051 ns** | +1.634 ns / +0.033 ns |
+| Board-top build: LUTs, block-RAM tiles (128 KB SRAM), tool power at 40 C | 15,716, 34, 0.417 W | | **16,542, 35, 0.440 W** | 17,705, 37, 0.434 W |
+| Soak build (loader ROM, dashboard): core clock 50 MHz, setup WNS | +1.200 ns | not built | **+0.654 ns** | +0.121 ns |
+| Soak build: pixel clock setup WNS; LUTs, block-RAM tiles, tool power | +1.986 ns; 15,717, 34, 0.420 W | | **+1.096 ns; 16,553, 35, 0.434 W** | +1.373 ns; 17,699, 37, 0.431 W |
+
+* **Block RAM is not the constraint**: 11 of 135 tiles out of context at 8 KB (13 at 16 KB), and the board
+  builds that already carry the 128 KB SRAM and the audio buffers (34 to 51 tiles) gain 1 (3 at 16 KB).
+* **The LUTs and flip-flops are the valid and replacement bits.** The data and tags are in block RAM, but the
+  valid bits (2 per set) and the LRU bit (1 per set) stay in flip-flops, because reset and FENCE.I clear them all
+  in one cycle; at 256 sets that is 768 flip-flops (1,536 at 512 sets) and the multiplexers that read them in
+  IF2. A valid-bit RAM cleared by a counter after FENCE.I would remove most of these LUTs at the cost of a
+  multi-cycle invalidate; not done here, and it is what would make 16 KB affordable (below).
+* **Out of context, timing does not move outside the noise.** Every size's worst path is the same redirect and
+  counter loop ([fmax_study.md](fmax_study.md)), not the cache; the four WNS figures spread over 0.9 ns, inside the
+  run-to-run placement noise of about 1.5 MHz (one run each).
+* **On the board the margin does move, in the soak build.** REQ-FPGA-5 asks every board build to keep at least +0.5 ns of setup
+  slack at 50 MHz. The board-top build keeps it at every size built (+1.047 ns at 2 KB, +0.613 ns at 8 KB, +1.095 ns
+  at 16 KB). The soak build, the same commit and flow with the loader ROM, loses it as the cache grows: +1.200 ns
+  at 2 KB, +0.654 ns at 8 KB, **+0.121 ns at 16 KB**. Its worst path is not in the cache at any size: it is the
+  same redirect and counter loop (23 logic levels, 78% routing at 16 KB), which gets longer as the larger cache
+  takes placement room near the core. Each figure is one run, and the board-top builds show how large the
+  run-to-run spread is (8 KB came out 0.48 ns below 16 KB there): so the soak figures do not prove that 16 KB
+  costs 1.1 ns. They do show that the one 16 KB soak build made is 0.38 ns under the margin, and that 8 KB met
+  it in both builds (+0.613 and +0.654 ns, the smallest margins of any build made at 8 KB).
+* Only the board-top and soak builds were rebuilt; the STFT, ML-KEM and secure-boot board builds were not.
+
+### Why 8 KB
+
+The aim was the best balanced result: Embench and CoreMark both up, nothing slower, inside the timing margin.
+8 KB gives Embench 0.752 per MHz (+28% over 2 KB; geometric SD down from 1.69 to 1.49, so the programs are also
+more even), the best CoreMark at `-O2` (2.564, the same as 16 KB), ML-KEM Decaps 4.7% faster, and no workload
+slower, and both board builds made at 8 KB keep more than +0.5 ns at 50 MHz (+0.613 and +0.654 ns). That is
+only about 0.1 ns to spare, less than the run-to-run spread, so the STFT, ML-KEM and secure-boot board builds
+should be rebuilt at 8 KB before the next board session. 16 KB would add 4% to Embench (0.783),
+all of it from one program (`nsichneu`), but its soak build is at +0.121 ns, so taking it would trade the margin
+for that 4%; it is not the default. Two things could change that: the step 1a fix of the redirect and counter
+loop in [fmax_study.md](fmax_study.md) (the path that loses the slack), or a cheaper valid-bit store (above).
+Either should be followed by the soak build at 16 KB again. The 4 KB data cache is the next step for the D-side,
+with the same board check.
+
+Reproducing: `VERILOG_DEFINES="IC_SETS_DEFAULT=<sets>"` selects the size for both Vivado scripts (`vivado_ooc.tcl`,
+`vivado_board.tcl`), and `-DIC_SETS_DEFAULT=<sets>` for the simulators; the benchmark runners use the default from
+`rtl/pkg/brv32p_cache.vh`.
 
 ## Reproducing
 

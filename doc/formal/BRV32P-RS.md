@@ -69,7 +69,7 @@ BRV32P is a 32-bit RISC-V core built from an original design, in Verilog-2001, w
 | Instruction set | RV32IMAC (Machine mode only), with the ratified scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne, Zknh, the data-independent-timing set Zkt and the entropy source Zkr |
 | Custom extensions | Xbrvdsp (40-bit multiply-accumulate, address generators, hardware loops, saturating and packed operations); finite-field operations for GF(2^8) and GF(2); packed arithmetic mod q for ML-KEM |
 | Pipeline | Five stages, in order, full forwarding, stalls for load-use, mul-use and csr-use; selectable branch predictor (five kinds) |
-| Caches | 2 KB two-way instruction cache; 2 KB two-way write-through data cache; peripheral window uncached |
+| Caches | 8 KB two-way instruction cache; 2 KB two-way write-through data cache; peripheral window uncached |
 | SoC | AXI4-Lite fabric with two masters and two slaves, 32 KB SRAM, GPIO, UART, timer, secure-boot ROM and fuse block |
 | FPGA | Artix-7 xc7a100t on the Nexys A7-100T; every build runs at the fixed 50 MHz board clock |
 | Performance | Specified by CoreMark/MHz, Embench-IoT and ML-KEM-512 cycles at the board clock |
@@ -313,11 +313,11 @@ shipped were chosen from measured sweeps.
 Performance is specified by the benchmarks a reader can compare with other cores, at the fixed 50 MHz board clock:
 CoreMark per MHz, Embench-IoT speed and size, and ML-KEM-512 Decaps cycles against the published Cortex-M4 figures.
 Cycles, not clock rate, are the measure, because the clock is fixed (REQ-FPGA-2). Both industry benchmarks have been
-run, in RTL simulation (`doc/industry_benchmarks.md`): CoreMark 2.53 CoreMark/MHz at `-O2` and 2.73 at
+run, in RTL simulation (`doc/industry_benchmarks.md`): CoreMark 2.56 CoreMark/MHz at `-O2` and 2.91 at
 `-O3 -funroll-loops` (REQ-PERF-1, Partly met: the default target of 2.5 is met, the 3.0 target for the fastest
-configuration is not, and no board run of at least 10 s has been made), and Embench IoT 1.0 at 0.59 per MHz for speed
-and 1.20 for size, all 19 programs passing their checks (REQ-PERF-2, Met). ML-KEM Decaps takes 800,126 cycles
-(simulation in lockstep with Spike, 2 Dec 2026), under the portable-C Cortex-M4 figure.
+configuration is not, and no board run of at least 10 s has been made), and Embench IoT 1.0 at 0.75 per MHz for speed
+and 1.20 for size, all 19 programs passing their checks (REQ-PERF-2, Met). ML-KEM Decaps takes 762,812 cycles
+(simulation in lockstep with Spike, 8 KB I-cache, 2 Dec 2026), under the portable-C Cortex-M4 figure.
 
 @@table doc/specification.md "Performance on standard benchmarks" 1@@
 
@@ -346,9 +346,9 @@ cycle by cycle against a software replay of the trace.
 ### FPGA implementation
 
 The SoC on the Nexys A7-100T, at the fixed 50 MHz board clock. Every board build meets timing there (REQ-FPGA-2), with
-setup slack from +0.220 ns to +1.685 ns (Vivado, one run per build). REQ-FPGA-5 asks for at least +0.5 ns and is Partly
-met: two builds are below it. Every build has run on the project's own board (REQ-FPGA-6). The out-of-context Fmax of the
-SoC without the board's top level, 58.7 MHz ([R5], 2 Dec 2026, tool estimate), is reported as a characteristic. REQ-FPGA-3 rests on
+setup slack from +0.220 ns to +1.685 ns (Vivado, one run per build; with the 8 KB I-cache of 2 Dec 2026 the board-top build has +0.613 ns and the soak build +0.654 ns, and the other builds are still to be rebuilt at 8 KB). REQ-FPGA-5 asks for at least +0.5 ns and is Partly
+met: the two builds that were below it (board top and soak) have +0.613 ns and +0.654 ns with the 8 KB I-cache, and the other builds are still to be rebuilt at that size. Every build has run on the project's own board (REQ-FPGA-6). The out-of-context Fmax of the
+SoC without the board's top level, 57.2 MHz ([R5], 2 Dec 2026, 8 KB I-cache; 58.7 MHz with the 2 KB one, inside the run-to-run noise; tool estimate), is reported as a characteristic. REQ-FPGA-3 rests on
 a tool estimate and is therefore Partly met.
 
 @@table doc/specification.md "FPGA implementation" 1@@
@@ -364,7 +364,7 @@ the clock, the area and the extrapolated benchmarks are reported, and the ASAP7 
 - sky130: 88.7 MHz (WNS −1.28 ns at a 10 ns constraint), 0.711 mm² of standard cells, about 190 kGE;
 - ASAP7: 781 MHz (WNS −280 ps at a 1,000 ps constraint), 0.0111 mm².
 
-Extrapolated from the simulated cycles (an extrapolation, not a measurement of silicon): about 224 CoreMark and
+Extrapolated from the simulated cycles of the same build, which has the 2 KB I-cache (the configuration put through the chip flow; the 8 KB default has not been; an extrapolation, not a measurement of silicon): about 224 CoreMark and
 ML-KEM-512 Decaps in about 9.0 ms on sky130, and about 1,976 CoreMark and Decaps in about 1.02 ms on ASAP7.
 
 @@table doc/specification.md "ASIC estimate on open process kits" 1@@
@@ -436,11 +436,11 @@ Counted from the status column of the requirement tables in `doc/specification.m
 The core, its extensions, the bus, the test harness, the board clock and the board results are met, and no
 requirement is Not met. The open items fall into five groups:
 
-- **Benchmarks.** CoreMark reaches 2.53 per MHz and meets its default target but not the 3.0 for the fastest
+- **Benchmarks.** CoreMark reaches 2.56 per MHz and meets its default target but not the 3.0 for the fastest
   configuration, and has not been run on the board (REQ-PERF-1); the benchmark slowdown gate is not yet in CI
   (REQ-PERF-4). ML-KEM Decaps meets its minimum and is short of its target (REQ-PERF-3). Embench-IoT is reported
   (REQ-PERF-2, Met).
-- **Timing margin.** Two board builds have less than the +0.5 ns margin (REQ-FPGA-5).
+- **Timing margin.** The 8 KB I-cache builds made so far (board top, soak) have the +0.5 ns margin (REQ-FPGA-5); the other board builds are still to be rebuilt at that size.
 - **Bounded proofs.** Some proofs are bounded, or replace the multiplier and divider with stand-ins (REQ-ISA-4,
   REQ-UA-4, REQ-VER-2).
 - **Board measurements not yet made.** Power, entropy, leakage, the voltage sensor and the FIR audio path.
@@ -456,13 +456,13 @@ the cited document; nothing below is claimed as done.
 |---|---|---|---|
 | REQ-ISA-4 | Partly met | riscv-formal: 76 of 76 checks pass to depth 12 to 28 in CI. The multiplier and divider are stand-ins, and no full-depth run has been made | Next: the full-depth run, and the real multiplier and divider in the formal build ([R3]) |
 | REQ-UA-4 | Partly met | The data cache is proved for one word to a bounded depth and checked under load. The instruction cache has no proof | Next: a proof for the instruction cache, and a deeper data-cache proof |
-| REQ-PERF-1 | Partly met | 2.53 CoreMark/MHz at `-O2` (meets 2.5) and 2.73 at `-O3 -funroll-loops` (short of 3.0), RTL simulation, validation passing, Spike lockstep. Lost cycles: jumps, calls and returns 24%, load-use 25%, multiply-use 11.5% (`doc/industry_benchmarks.md`) | Next: call and return prediction; a board run of at least 10 s with the same cycle counts |
-| REQ-PERF-3 | Partly met | ML-KEM-512 Decaps 800,126 cycles (simulation, lockstep with Spike, 2 Dec 2026): under the portable-C Cortex-M4 figure of 888,653, and 1.87 times the hand-optimised 428,167 | Next: Keccak, about half of Decaps on this core |
+| REQ-PERF-1 | Partly met | 2.56 CoreMark/MHz at `-O2` (meets 2.5) and 2.91 at `-O3 -funroll-loops` (short of 3.0), RTL simulation, validation passing, Spike lockstep, 8 KB I-cache (2.53 and 2.73 with the 2 KB one). Lost cycles: load-use 26%, jumps, calls and returns 25%, conditional-branch mispredicts 20%, multiply-use 12% (`doc/industry_benchmarks.md`) | Next: call and return prediction; a board run of at least 10 s with the same cycle counts |
+| REQ-PERF-3 | Partly met | ML-KEM-512 Decaps 762,812 cycles (simulation, lockstep with Spike, 8 KB I-cache, 2 Dec 2026; 800,126 with the 2 KB one): under the portable-C Cortex-M4 figure of 888,653, and 1.78 times the hand-optimised 428,167 | Next: Keccak, about half of Decaps on this core |
 | REQ-PERF-4 | Pending | Every benchmark run prints its cycles; no CI job compares them with a baseline | Next: a CI job that compares kernel cycles with a committed baseline and fails on an increase the pull request does not record as accepted |
 | REQ-INT-4 | Pending | The GPIO interrupt has no test | Next: a directed test that drives the GPIO interrupt line, with a handler that re-enables interrupts to show nesting |
 | REQ-FPGA-3 | Partly met | 0.287 W against the 2.0 W limit, a Vivado estimate | Next: a measurement of the board's power, which the criterion keeps separate from the estimate |
-| REQ-FPGA-5 | Partly met | Setup slack at 50 MHz (Vivado, one run per build): bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; below +0.5 ns, the soak build with the dashboard +0.220 ns and the board-top build +0.349 ns | Next: the redirect and counter path, the core's longest (step 1a of [R5]), aimed at margin rather than a higher clock; each new feature reports its effect on the slack |
-| REQ-ASIC-2 | Partly met | Clock and area reported, tool estimates: sky130 88.7 MHz, 0.711 mm², about 190 kGE; ASAP7 781 MHz, 0.0111 mm² ([R6]); extrapolated CoreMark about 224 and 1,976, Decaps about 9.0 ms and 1.02 ms | Next: the ASAP7 area in kGE |
+| REQ-FPGA-5 | Partly met | Setup slack at 50 MHz (Vivado, one run per build): with the 8 KB I-cache default (2 Dec 2026) the board-top build +0.613 ns and the soak build +0.654 ns; built before that change, with the 2 KB I-cache: bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns, and an earlier soak build with the dashboard +0.220 ns; the other builds are still to be rebuilt at 8 KB | Next: the redirect and counter path, the core's longest (step 1a of [R5]), aimed at margin rather than a higher clock; each new feature reports its effect on the slack |
+| REQ-ASIC-2 | Partly met | Clock and area reported, tool estimates, for the 2 KB I-cache build put through the chip flow (the 8 KB default has not been): sky130 88.7 MHz, 0.711 mm², about 190 kGE; ASAP7 781 MHz, 0.0111 mm² ([R6]); extrapolated CoreMark about 224 and 1,976, Decaps about 9.0 ms and 1.02 ms | Next: the ASAP7 area in kGE |
 | REQ-SW-4 | Pending | Linux boots on the QEMU model only. The A extension it needs is built | Next: an MMU, Supervisor mode and firmware to start the kernel |
 | REQ-SEC-2 | Partly met | The audio path passes in simulation (FIR 287.2 cycles per sample plain, 89.7 with Xbrvdsp). The microphone path ran on the board in the STFT demonstration | Next: the FIR audio path on the board |
 | REQ-SEC-5 | Partly met | The Zkr interface, the state machine and the health tests pass in simulation, and the access rules are proved. The ring-oscillator source is not yet on a board | Next: raw bits from the board, measured with the NIST SP 800-90B estimators, and the min-entropy per bit reported |
@@ -521,9 +521,9 @@ when the document is built.
 
 @@include doc/specification.md "REQ-UA-3: selectable branch predictors, measured"@@
 
-#### REQ-UA-4: 2 KB two-way caches, write-through, peripherals uncached
+#### REQ-UA-4: an 8 KB instruction cache and a 2 KB data cache, two-way, write-through, peripherals uncached
 
-@@include doc/specification.md "REQ-UA-4: 2 KB two-way caches, write-through, peripherals uncached"@@
+@@include doc/specification.md "REQ-UA-4: an 8 KB instruction cache and a 2 KB data cache, two-way, write-through, peripherals uncached"@@
 
 #### REQ-UA-5: stores seen by later fetches after FENCE.I
 

@@ -6,6 +6,8 @@
 # Extra arguments after out_dir are top-level generics passed to synth_design (-generic), for example the
 # secure-boot build: SECBOOT_GATE=1 "FUSE_HASH=256'h..." "RESET_PC=32'h80000000" (fpga/secboot/vivado_secboot.sh).
 # With none the build is the same as before.
+# VERILOG_DEFINES="IC_SETS_DEFAULT=64 ..." (environment) sets macros for synthesis, as in vivado_ooc.tcl: for
+# example the cache sizes of rtl/pkg/brv32p_cache.vh, to build another size without editing the RTL.
 # <program.hex> is the SRAM's initial image (board/sw/build.sh <name>); the bitstream carries it.
 # To run another program without re-implementing, swap the image into the bitstream with
 # board/make_bit.sh (updatemem, using the .mmi that board/make_mmi.py writes from sram_cells.txt).
@@ -17,6 +19,8 @@ set gens [list USE_MMCM=1]
 foreach g [lrange $argv 2 end] { lappend gens $g }
 set gargs {}
 foreach g $gens { lappend gargs -generic $g }
+set vdef {}
+if {[info exists ::env(VERILOG_DEFINES)]} { foreach d $::env(VERILOG_DEFINES) { lappend vdef -verilog_define $d } }
 set_param general.maxThreads 1
 file mkdir $out
 set root [pwd]
@@ -31,7 +35,7 @@ read_xdc $root/board/nexys_a7/nexys_a7.xdc
 # The SRAM's initial image is read by $readmemh relative to the run directory
 cd $out
 file copy -force $hex firmware.hex
-synth_design -top nexys_a7_top -part xc7a100tcsg324-1 {*}$gargs
+synth_design -top nexys_a7_top -part xc7a100tcsg324-1 {*}$gargs {*}$vdef
 # The core clock (50 MHz) and the pixel clock (74.25 MHz) are unrelated: the dashboard's numbers cross
 # between them held still for 2^22 core cycles (dash_core.v), copied after a 2-flip-flop synchroniser
 # (the generated clocks are named after the nets at the MMCM outputs: g_mmcm.clk0 core, g_mmcm.c0 pixel)

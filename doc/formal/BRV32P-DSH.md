@@ -4,7 +4,7 @@ docnum: BRV32P-DSH
 revision: 1.0
 date: 2026-12-03
 status: Released
-abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a five-stage in-order pipeline, branch prediction, 2 KB instruction and data caches, an AXI4-Lite fabric and a small peripheral set. It adds the ratified scalar-cryptography extensions (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd), a Zkr entropy source, and its own Xbrvdsp extension for signal processing, finite fields and ML-KEM arithmetic. This datasheet gives the features, interfaces, parameters, memory map, performance, FPGA and ASIC implementation results, security features, software support, verification status and known limitations. Every number names its source document and whether it was measured on the board, came from simulation or is a tool estimate.
+abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a five-stage in-order pipeline, branch prediction, an 8 KB instruction cache and a 2 KB data cache, an AXI4-Lite fabric and a small peripheral set. It adds the ratified scalar-cryptography extensions (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd), a Zkr entropy source, and its own Xbrvdsp extension for signal processing, finite fields and ML-KEM arithmetic. This datasheet gives the features, interfaces, parameters, memory map, performance, FPGA and ASIC implementation results, security features, software support, verification status and known limitations. Every number names its source document and whether it was measured on the board, came from simulation or is a tool estimate.
 ---
 
 ## Product summary
@@ -17,7 +17,7 @@ abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a fi
 <li><b>Xbrvdsp</b> custom extension: 40-bit MAC, address generators, hardware loop, saturating and packed SIMD, GF(2<sup>8</sup>) multiply, mod-q arithmetic and NTT butterflies for ML-KEM</li>
 <li><b>Five-stage in-order pipeline</b>, full forwarding, one-bubble interlocks</li>
 <li><b>Branch prediction:</b> 2-bit BHT (256) and BTB (64); five kinds selectable</li>
-<li><b>Caches:</b> 2 KB 2-way I-cache, 2 KB 2-way write-through D-cache</li>
+<li><b>Caches:</b> 8 KB 2-way I-cache, 2 KB 2-way write-through D-cache</li>
 <li><b>AXI4-Lite</b> 2 × 2 fabric; VALID/READY rules proved</li>
 <li><b>Counters:</b> 64-bit cycle and instret; 14 event counters (Zihpm)</li>
 <li><b>Peripherals:</b> GPIO, UART, timer, secure-boot fuse block and fetch gate</li>
@@ -33,12 +33,12 @@ abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a fi
 <colgroup><col style="width:23%"><col style="width:43%"><col style="width:7%"><col style="width:27%"></colgroup>
 <thead><tr><th>Key figure</th><th>Value</th><th>Type</th><th>Source</th></tr></thead><tbody>
 <tr><td>Clock on the board</td><td>50 MHz, fixed; every board build meets timing, setup slack +0.220 to +1.685 ns</td><td>Board, Tool</td><td><code>doc/board_bringup.md</code>, <code>doc/specification.md</code></td></tr>
-<tr><td>FPGA, out of context</td><td>Fmax 58.7 MHz (a characteristic); 14,073 LUTs, 9,884 FFs, 17 DSP48</td><td>Tool</td><td><code>doc/fmax_study.md</code></td></tr>
-<tr><td>CoreMark/MHz, Embench-IoT</td><td>CoreMark 2.53 per MHz (<code>-O2</code>), 2.73 (<code>-O3 -funroll-loops</code>); Embench-IoT speed 0.59 per MHz, size 1.20</td><td>Sim</td><td><code>doc/industry_benchmarks.md</code></td></tr>
-<tr><td>ASIC, routed</td><td>sky130 88.7 MHz, 0.711 mm²; ASAP7 781 MHz, 0.0111 mm²</td><td>Tool</td><td><code>doc/asic_estimate.md</code></td></tr>
+<tr><td>FPGA, out of context</td><td>Fmax 57.2 MHz (a characteristic; 58.7 MHz with the 2 KB I-cache); 15,008 LUTs, 10,473 FFs, 17 DSP48</td><td>Tool</td><td><code>doc/fmax_study.md</code></td></tr>
+<tr><td>CoreMark/MHz, Embench-IoT</td><td>CoreMark 2.56 per MHz (<code>-O2</code>), 2.91 (<code>-O3 -funroll-loops</code>); Embench-IoT speed 0.75 per MHz, size 1.20 (8 KB I-cache)</td><td>Sim</td><td><code>doc/industry_benchmarks.md</code></td></tr>
+<tr><td>ASIC, routed</td><td>sky130 88.7 MHz, 0.711 mm²; ASAP7 781 MHz, 0.0111 mm² (2 KB I-cache build; the 8 KB default has not been through the flow)</td><td>Tool</td><td><code>doc/asic_estimate.md</code></td></tr>
 <tr><td>ML-KEM-512 at 50 MHz</td><td>KeyGen 25.8, Encaps 26.2, Decaps 27.9 ms; Decaps equal cycles for valid and tampered input (6 keys)</td><td>Board</td><td><code>doc/kem_demo.md</code>, <code>doc/constant_time.md</code></td></tr>
 <tr><td>Random programs vs Spike</td><td>431,759, no core mismatch</td><td>Board</td><td><code>doc/board_soak.md</code></td></tr>
-<tr><td>Extension speed-ups</td><td>up to 14.5× (kernels); 1.22–1.40× (whole ML-KEM); Decaps 800,126 cycles, under the Cortex-M4 portable-C 888,653</td><td>Sim</td><td><code>README.md</code></td></tr>
+<tr><td>Extension speed-ups</td><td>up to 14.5× (kernels); 1.23–1.42× (whole ML-KEM); Decaps 762,812 cycles (8 KB I-cache), under the Cortex-M4 portable-C 888,653</td><td>Sim</td><td><code>README.md</code></td></tr>
 <tr><td>Board build power</td><td>0.287 W at 50 MHz</td><td>Tool</td><td><code>doc/board_bringup.md</code></td></tr>
 </tbody></table>
 
@@ -150,12 +150,12 @@ each cost three bubbles (`doc/cpi_breakdown.md`).
 
 | | I-cache | D-cache |
 |---|---|---|
-| Capacity, ways, line | 2 KB, 2-way, 16-byte lines (64 sets) | 2 KB, 2-way, 16-byte lines (64 sets) |
+| Capacity, ways, line | 8 KB, 2-way, 16-byte lines (256 sets) | 2 KB, 2-way, 16-byte lines (64 sets) |
 | Implementation | Block RAM (`ram_style = "block"`), read a cycle ahead | LUT RAM arrays |
 | Write policy | Read-only, filled on a miss | Write-through, write-allocate, write buffer |
 | Replacement | One bit per set | One bit per set |
 | Coherence | FENCE.I invalidates | Peripheral window (`addr[31:28]` = `0x2`) bypasses the cache |
-| Size options | `IC_SETS` 16–256 (512 B–8 KB) | `DC_SETS` 16–256 |
+| Size options | `IC_SETS` 16–256 (512 B–8 KB; default 256) | `DC_SETS` 16–256 |
 
 Sources: `README.md` (features, cache coherence), `rtl/cache/icache.v`, `doc/cache_sweeps.md`. Ways and line size are
 fixed in the cache logic; other organisations were studied in a model only (`doc/cache_sweeps.md`).
@@ -288,7 +288,7 @@ whole-program run, plain-C Keccak).
 ![CPI by cause (stall cycles per instruction above the ideal 1.0). Simulation; data from doc/cpi_breakdown.md, the table above.](fig/dsh_cpi.svg)
 
 Compute kernels lose little, and to hazards an extension or the compiler removes. Once the arithmetic is fast, the
-2 KB caches set the pace: ML-KEM-512 runs at CPI 1.65 to 1.77 with 0.30 to 0.41 stall cycles per instruction on the
+caches set the pace: measured with the 2 KB I-cache (the default has since become 8 KB), ML-KEM-512 runs at CPI 1.65 to 1.77 with 0.30 to 0.41 stall cycles per instruction on the
 D side (`doc/cpi_breakdown.md`). The kernel windows here differ from the benchmark table below by up to 9%
 (`fft_bitrev`) because the two documents come from different builds and data layouts.
 
@@ -324,9 +324,9 @@ rows are whole operations with the fastest Keccak (bit-interleaved lanes with Zb
 
 ![Speed-up of the extension build over plain RV32IMC (plain cycles / extension cycles). Simulation; computed from the table above.](fig/dsh_speedup.svg)
 
-Whole operations gain less than kernels because Keccak (SHA-3) takes 54% to 67% of the time in the extension
-build (`README.md`). The whole of ML-KEM-512 (four operations) takes 2,982,301 cycles with Xbrvdsp and the Zbkb
-Keccak, 2.15× fewer than the original reference build's 6,406,500 (simulation, `README.md`).
+Whole operations gain less than kernels because Keccak (SHA-3) takes 55% to 67% of the time in the extension
+build (`README.md`). The whole of ML-KEM-512 (four operations) takes 2,840,519 cycles with Xbrvdsp and the Zbkb
+Keccak (8 KB I-cache, simulation, `README.md`). With the 2 KB I-cache it took 2,982,301, 2.15× fewer than the original reference build's 6,406,500 measured with the same cache.
 
 ### Standard benchmarks
 
@@ -336,29 +336,29 @@ Performance is specified by industry-standard benchmarks at the fixed 50 MHz boa
 <!-- data:std -->
 | Benchmark | Requirement | Result | Type | Source |
 |---|---|---|---|---|
-| CoreMark/MHz | At least 2.5 (default build); 3.0 should be reached (fastest build) | Partly met: 2.53 (`-O2`, meets 2.5); 2.73 (`-O3 -funroll-loops`, short of 3.0) | Sim | `doc/industry_benchmarks.md`, REQ-PERF-1 |
-| Embench-IoT | Speed and size scores reported (default build) | Met: speed 0.59 per MHz, size 1.20 (19 of 19 programs) | Sim | `doc/industry_benchmarks.md`, REQ-PERF-2 |
-| ML-KEM-512 Decaps, fastest build | No more than pqm4's Cortex-M4 portable C (888,653 cycles); approach the hand-optimised 428,167 | 800,126 cycles: under the portable-C figure, 1.87 times the hand-optimised one (Partly met) | Sim | `tests/bench/run_kem.sh`, REQ-PERF-3 |
+| CoreMark/MHz | At least 2.5 (default build); 3.0 should be reached (fastest build) | Partly met: 2.56 (`-O2`, meets 2.5); 2.91 (`-O3 -funroll-loops`, short of 3.0); 8 KB I-cache (2.53 and 2.73 with the 2 KB one) | Sim | `doc/industry_benchmarks.md`, REQ-PERF-1 |
+| Embench-IoT | Speed and size scores reported (default build) | Met: speed 0.75 per MHz, size 1.20 (19 of 19 programs; 8 KB I-cache, 0.59 with the 2 KB one) | Sim | `doc/industry_benchmarks.md`, REQ-PERF-2 |
+| ML-KEM-512 Decaps, fastest build | No more than pqm4's Cortex-M4 portable C (888,653 cycles); approach the hand-optimised 428,167 | 762,812 cycles (8 KB I-cache; 800,126 with the 2 KB one): under the portable-C figure, 1.78 times the hand-optimised one (Partly met) | Sim | `tests/bench/run_kem.sh`, REQ-PERF-3 |
 | Slowdown gate | CI fails on an unrecorded increase in any kernel's cycles | Pending: cycles printed by every run, no gate yet | — | `doc/specification.md`, REQ-PERF-4 |
 
 The CoreMark and Embench figures are **simulation** (Verilator, cycle-exact for the RTL; `doc/industry_benchmarks.md`);
 neither has been run on the board, and the run rules ask CoreMark for at least 10 s, which takes about 1,300
 iterations at 50 MHz. CoreMark's validation run passes, and a lockstep comparison with Spike matches every
-instruction of the program (3,156,321 at `-O2`). Embench is scored with its own scripts, relative to its Cortex-M4
+instruction of the program (3,156,537 at `-O2`). Embench is scored with its own scripts, relative to its Cortex-M4
 reference (1.0 per MHz), and all 19 programs pass their checks.
 
 <!-- data:results -->
 | Benchmark | Build | Result | Cycles | Type |
 |---|---|--:|---|---|
-| CoreMark 1.0, per MHz | `-O2` | **2.53** | 394,453 per iteration (100 iterations) | Sim |
-| CoreMark 1.0, per MHz | `-O3 -funroll-loops` | **2.73** | 365,654 per iteration | Sim |
-| Embench IoT 1.0, speed per MHz | `-O2`, 19 of 19 | **0.59** (geometric SD 1.69) | 29.4 at the 50 MHz board clock | Sim |
+| CoreMark 1.0, per MHz | `-O2` | **2.56** | 390,062 per iteration (100 iterations) | Sim |
+| CoreMark 1.0, per MHz | `-O3 -funroll-loops` | **2.91** | 343,784 per iteration | Sim |
+| Embench IoT 1.0, speed per MHz | `-O2`, 19 of 19 | **0.75** (geometric SD 1.49) | 37.6 at the 50 MHz board clock | Sim |
 | Embench IoT 1.0, size | `-Os`, 19 of 19 | **1.20** (geometric SD 1.17) | `.text` against the reference; smaller is better | Sim |
 
 In the EEMBC reporting form (simulation, not a board run):
 
-    CoreMark/MHz 1.0 : 2.53 / GCC 13.2.0 -O2 -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 2 KB 2-way I- and D-caches 1:1
-    CoreMark/MHz 1.0 : 2.73 / GCC 13.2.0 -O3 -funroll-loops -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 2 KB 2-way I- and D-caches 1:1
+    CoreMark/MHz 1.0 : 2.56 / GCC 13.2.0 -O2 -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
+    CoreMark/MHz 1.0 : 2.91 / GCC 13.2.0 -O3 -funroll-loops -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
 
 Where the cycles go. Every lost cycle (cycles minus instructions) is charged to one cause by the core's event counters
 (`doc/industry_benchmarks.md`, per CoreMark iteration, simulation):
@@ -371,25 +371,27 @@ Where the cycles go. Every lost cycle (cycles minus instructions) is charged to 
 | Conditional-branch mispredicts | 15,598 | 11,703 |
 | Multiply-use | 9,396 | 72 |
 | Straddle | 8,457 | 5,750 |
-| I-cache misses | 4,246 | 25,543 |
-| D-cache misses and write-buffer waits | 3,836 | 7,459 |
+| I-cache misses | 237 | 4,992 |
+| D-cache misses and write-buffer waits | 3,590 | 6,433 |
 
-![CoreMark lost cycles per iteration by cause (simulation). CPI is 1.260 at -O2 and 1.304 at -O3 -funroll-loops. Data from doc/industry_benchmarks.md, the table above.](fig/dsh_coremark.svg)
+![CoreMark lost cycles per iteration by cause (simulation). CPI is 1.246 at -O2 and 1.227 at -O3 -funroll-loops (8 KB I-cache). Data from doc/industry_benchmarks.md, the table above.](fig/dsh_coremark.svg)
 
-At `-O2` the lost cycles are 81,373 per iteration: jumps, calls and returns 24%, load-use 25%, conditional-branch
-mispredicts 19%, multiply-use 11.5%. JAL and JALR never train the branch predictor, so every call and return costs three
-bubbles. Embench scores lower (0.59) than CoreMark suggests because 55% of its lost cycles are instruction-cache
-misses on a 2 KB cache, worst in the soft-float and straight-line programs. Next: call and return prediction (jumps
-train the BTB, a return-address stack), and a larger instruction cache.
+At `-O2` the lost cycles are 77,118 per iteration: load-use 26%, jumps, calls and returns 25%, conditional-branch
+mispredicts 20%, multiply-use 12%. JAL and JALR never train the branch predictor, so every call and return costs three
+bubbles. Embench scored lower (0.59) than CoreMark suggests with the 2 KB I-cache, because 55% of its lost cycles were
+instruction-cache misses, worst in the soft-float and straight-line programs; the 8 KB I-cache, now the default, gives
+0.75, with misses at 22% of the lost cycles. Next: call and return prediction (jumps
+train the BTB, a return-address stack).
 
 The same cycle counts, extrapolated to the clocks of the ASIC estimate (an **extrapolation**: simulated cycles at a
-tool-estimated clock, not a measurement; see ASIC estimates below):
+tool-estimated clock, not a measurement; see ASIC estimates below). The cycles are those of the 2 KB I-cache build,
+the configuration put through the chip flow; the 8 KB default has not been:
 
 <!-- data:extrap -->
 | Quantity | sky130 (88.7 MHz) | ASAP7 (781 MHz) | Type |
 |---|--:|--:|---|
-| CoreMark per second (2.53 per MHz) | about 224 | about 1,976 | Extrapolation |
-| ML-KEM-512 Decaps (800,126 cycles) | about 9.0 ms | about 1.02 ms | Extrapolation |
+| CoreMark per second (2.53 per MHz, 2 KB I-cache) | about 224 | about 1,976 | Extrapolation |
+| ML-KEM-512 Decaps (800,126 cycles, 2 KB I-cache) | about 9.0 ms | about 1.02 ms | Extrapolation |
 
 ### Measured on the board
 
@@ -415,13 +417,13 @@ runs above (within 0.5%) rather than the faster benchmark table. Its reference-C
 | Item | Value | Type | Source |
 |---|---|---|---|
 | Tool, part | Vivado 2025.2, xc7a100tcsg324-1 | — | `README.md`, FPGA results |
-| Board clock | 50 MHz, fixed (REQ-FPGA-2, met): every board build meets timing, setup slack +0.220 ns (soak with the dashboard) to +1.685 ns (bring-up) | Tool | `doc/specification.md`, `doc/board_bringup.md` |
-| Fmax, out of context (a characteristic) | 58.7 MHz (WNS −7.05 ns at a 10 ns constraint; 58.5 MHz before step 1b) | Tool | `README.md`, `doc/fmax_study.md` |
-| LUTs | 14,073 of 63,400 (22.2%) | Tool | `doc/fmax_study.md` |
-| Registers | 9,884 of 126,800 (7.8%) | Tool | `doc/fmax_study.md` |
+| Board clock | 50 MHz, fixed (REQ-FPGA-2, met): every board build meets timing, setup slack +0.220 ns (soak with the dashboard) to +1.685 ns (bring-up); with the 8 KB I-cache the board-top build has +0.613 ns and the soak build +0.654 ns, the other builds not yet rebuilt | Tool | `doc/specification.md`, `doc/board_bringup.md` |
+| Fmax, out of context (a characteristic) | 57.2 MHz (WNS −7.49 ns at a 10 ns constraint, 8 KB I-cache, 2 Dec 2026; 58.7 MHz with the 2 KB I-cache, inside the ±1.5 MHz run-to-run noise) | Tool | `README.md`, `doc/fmax_study.md` |
+| LUTs | 15,008 of 63,400 (23.7%) | Tool | `doc/fmax_study.md` |
+| Registers | 10,473 of 126,800 (8.3%) | Tool | `doc/fmax_study.md` |
 | DSP48E1 | 17 of 240 | Tool | `doc/fmax_study.md` |
-| Block RAM (36 Kb tiles) | 10: 8 for the 32 KB SRAM, 2 for the I-cache | Tool | `README.md`, FPGA results |
-| Power, vectorless, out of context at the 10 ns constraint | 233 mW (148 mW dynamic, 85 mW static); default toggle rates | Tool | `README.md`, FPGA results |
+| Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 for the 8 KB I-cache | Tool | `README.md`, FPGA results |
+| Power, vectorless, out of context at the 10 ns constraint | 255 mW (170 mW dynamic, 85 mW static); default toggle rates | Tool | `README.md`, FPGA results |
 | Board build | 128 KB SRAM, 50 MHz: 10,580 LUTs, 34 BRAM tiles, 16 DSP48; WNS +1.685 ns | Tool | `doc/board_bringup.md` |
 | Board build power | 0.287 W (0.169 W dynamic, 0.118 W static), Tj 43.8 °C, at 40 °C still air | Tool | `doc/board_bringup.md` |
 | Dashboard build power | 0.411 W (with the VGA dashboard, 74.25 MHz pixel clock) | Tool | `doc/board_bringup.md` |
@@ -546,8 +548,8 @@ and fixed"); notable ones are in the Errata section below.
 | E2 | `mtval` is 0 for an illegal instruction (Spike reports the encoding); lockstep does not compare CSRs | Open | Write the encoding to `mtval` |
 | E3 | The UART receive interrupt has no enable bit (it is `rx_valid` itself) | Open | Add an enable (`doc/rtos.md`) |
 | E4 | GPIO interrupt untested (REQ-INT-4) | Pending | A directed test |
-| E5 | Timing margin at 50 MHz below +0.5 ns in two board builds: +0.220 ns and +0.349 ns (REQ-FPGA-5) | Partly met | Step 1a of `doc/fmax_study.md`, aimed at margin |
-| E6 | CoreMark 2.53 per MHz (3.0 target not reached) and Embench-IoT measured in simulation only, no board run; no CI gate on benchmark cycles (REQ-PERF-1, 4) | Partly met, Pending | The CoreMark board run, call and return prediction, then a CI job against a committed baseline |
+| E5 | Timing margin at 50 MHz was below +0.5 ns in two board builds (+0.220 ns and +0.349 ns); with the 8 KB I-cache the board-top build has +0.613 ns and the soak build +0.654 ns, and the other builds are still to be rebuilt at 8 KB (REQ-FPGA-5) | Partly met | Step 1a of `doc/fmax_study.md`, aimed at margin |
+| E6 | CoreMark 2.56 per MHz (3.0 target not reached) and Embench-IoT measured in simulation only, no board run; no CI gate on benchmark cycles (REQ-PERF-1, 4) | Partly met, Pending | The CoreMark board run, call and return prediction, then a CI job against a committed baseline |
 | E7 | STFT demo: 74–75% CPU on the board against the 60% budget (`doc/stft_demo.md`, R5) | Not met | A real-input FFT, one interleaved twiddle table (`doc/stft_demo.md`) |
 | E8 | riscv-formal bounded at depth 12–28; SC.W has no formal spec; no I-cache proof | Partly met | `doc/verification/01-formal.md` |
 | E9 | The directed-test mutant claim cannot be reproduced from the repository (REQ-VER-4) | Partly met | Commit the mutant list and log |

@@ -134,7 +134,7 @@ the proof is that its own outputs do.
 
 All results are in `tests/formal/logs/`; the SVA-style runs were on 28 Nov 2026 and the riscv-formal run on 3 Dec 2026, with oss-cad-suite 2026-11-12 (Yosys 0.70, boolector).
 
-**riscv-formal, CI subset as of 3 Dec 2026, with the B extension: 115 of 115 checks pass** (`riscv_formal_fast_results.txt`; each check's sby last line is in
+**riscv-formal, CI subset as of 3 Dec 2026, with the B extension, Zcb and Zicond: 115 of 115 checks pass** (run again after Zcb and Zicond changed the RV32C expander, `zk_unit` and added `insn_ex`: the same 115 pass; riscv-formal has no specification for Zcb or Zicond, so the list is unchanged) (`riscv_formal_fast_results.txt`; each check's sby last line is in
 `riscv_formal_fast_sby_last_lines.txt`). The 115 are 109 instruction checks (the 70 of RV32I, M and C, the 10 specs of LR and the nine AMOs, and the 29 of the
 B extension: `tests/formal/insns_b.txt`, with riscv-formal's own specifications of `sh1add` ... `bseti`) and `reg`, `pc_fwd`, `pc_bwd`, `causal`, `unique` and `liveness`.
 All 29 B instructions pass at depth 12: the RVFI retire record of each (the result, the `rs1` and `rs2` reads, no memory access, `pc + 4`) equals the

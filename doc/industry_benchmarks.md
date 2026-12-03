@@ -17,6 +17,7 @@ measured on the board yet; see [Simulation and the board](#simulation-and-the-bo
 | Embench IoT 1.0, speed | **0.78 per MHz** (geometric SD 1.51; one-SD range 0.52 to 1.17) | 19 of 19 benchmarks, `-O2`, relative to Embench's Cortex-M4 reference; 39.0 at the 50 MHz board clock (0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) |
 | CoreMark 1.0, with the B extension | 2.74 CoreMark/MHz (`-O2`), 3.13 (`-O3 -funroll-loops`) | the B build (`-march=rv32imac_zicsr_zba_zbb_zbs`), 365,268 and 319,265 cycles per iteration; validation passes (2.724, 3.126) and matches Spike; [below](#before-and-after-the-b-extension) |
 | Embench IoT 1.0, speed, with the B extension | 0.81 per MHz (geometric SD 1.53) | 19 of 19 benchmarks, `-O2` with B (0.78 without) |
+| CoreMark 1.0 and Embench IoT, with Zcb and Zicond added to the B build | 2.76 and 3.09 CoreMark/MHz, Embench 0.81 | Zcb is a size feature: `.text` -3.3% (`-O2`); speed +1.0% at `-O2`, -1.4% at `-O3 -funroll-loops`, a layout effect; [below](#before-and-after-zcb-and-zicond) |
 | Embench IoT 1.0, size | **1.20** (geometric SD 1.17) | 19 of 19, `-Os` with Embench's dummy libraries, `.text` relative to the reference (smaller is better) |
 
 In the EEMBC reporting form (simulation):
@@ -358,6 +359,51 @@ a code-layout effect of the rebuilt program (instruction-cache and straddle cycl
 out of context; the board builds have +1.540 ns (board top) and +0.672 ns (soak) of setup slack at 50 MHz (Vivado tool estimates; [b_extension.md](b_extension.md#5-cost-and-measurements)).
 The headline figures at the top of this page, and the comparison with other cores below, stay those of the default RV32IMAC build,
 the one the other cores' published figures are for.
+
+## Before and after Zcb and Zicond
+
+Zcb (the 16-bit forms of byte and halfword loads and stores, zero and sign extensions, `not` and `mul`) and Zicond ([zcb_zicond.md](zcb_zicond.md)) were added on top of the B extension on 3 Dec 2026. The programs are rebuilt with `_zcb_zicond` added to the B build's `-march`
+(`MARCH=` in `tests/coremark/run_coremark.sh`, `CHIP=brv32p-bz` in `tests/embench/run_embench.sh`); the "before" is the B build of the section above, which gives the same cycles on the new RTL. Simulation, 8 KB I-cache.
+
+| | B build | **With Zcb and Zicond** | Change |
+|---|--:|--:|--:|
+| CoreMark/MHz, `-O2` (cycles per iteration) | 2.738 (365,268) | **2.764 (361,765)** | +1.0% |
+| CoreMark/MHz, `-O3 -funroll-loops` | 3.132 (319,265) | **3.090 (323,653)** | -1.4% |
+| CoreMark validation run, `-O2`; `-O3 -funroll-loops` | 2.724; 3.126 | 2.751; 3.083 | +1.0%; -1.4% |
+| CoreMark instructions in the timed region, `-O2` | 30,375,311 | 30,375,311 | 0 |
+| CoreMark conditional branches mispredicted, `-O2`; `-O3 -funroll-loops` | 555,680; 386,453 | 569,505; 520,644 | +2.5%; +34.7% |
+| CoreMark `.text`, `-O2`; `-O3 -funroll-loops` | 8,582; 22,778 bytes | 8,298; 22,510 | -3.3%; -1.2% |
+| Embench IoT speed, per MHz (geometric SD) | 0.809 (1.526) | **0.814 (1.528)** | +0.6% |
+| Embench, the 19 timed calls together (cycles) | 101,051,840 | 100,492,439 | -0.6% |
+
+The CoreMark validation builds match Spike with Zcb and Zicond enabled on both sides (30,509,589 instructions at `-O2`, 27,111,974 at `-O3 -funroll-loops`), and the CRCs check. The compiler emits 140 Zcb instructions in CoreMark's `-O2` code (34 `c.lbu`, 28 `c.lh`, 25 `c.zext.b`, 23 `c.zext.h`, 9 `c.sext.h`,
+8 `c.mul`, 7 `c.sh`, 3 `c.lhu`, 2 `c.sb`, 1 `c.not`) and no `czero.eqz` or `czero.nez` (GCC 13.2 does not generate Zicond). Zcb removes no instruction: it makes 140 of them 2 bytes instead of 4, so the speed change is code layout, and it goes both ways (`-O2` faster, `-O3 -funroll-loops` slower with
+the same instruction count and 134,000 more conditional branches mispredicted per 100 iterations). Per Embench benchmark (timed cycles, simulation; instruction counts are unchanged in all 19):
+
+| Benchmark | Cycles B build | Cycles with Zcb, Zicond | Cycles | Speed B build | Speed with Zcb, Zicond |
+|---|--:|--:|--:|--:|--:|
+| aha-mont64 | 4,983,137 | 4,951,411 | -0.6% | 0.80 | 0.81 |
+| crc32 | 3,657,998 | 3,832,066 | +4.8% | 1.10 | 1.05 |
+| cubic | 13,413,002 | 13,353,900 | -0.4% | 0.29 | 0.29 |
+| edn | 4,317,338 | 4,022,157 | -6.8% | 0.93 | 1.00 |
+| huffbench | 3,330,615 | 3,303,719 | -0.8% | 1.24 | 1.25 |
+| matmult-int | 4,354,547 | 4,336,052 | -0.4% | 0.92 | 0.92 |
+| minver | 7,735,763 | 7,754,111 | +0.2% | 0.52 | 0.52 |
+| nbody | 4,662,730 | 4,596,927 | -1.4% | 0.60 | 0.61 |
+| nettle-aes | 8,826,702 | 8,821,365 | -0.1% | 0.46 | 0.46 |
+| nettle-sha256 | 3,319,932 | 3,266,272 | -1.6% | 1.20 | 1.22 |
+| nsichneu | 10,535,166 | 10,535,163 | -0.0% | 0.38 | 0.38 |
+| picojpeg | 4,819,257 | 4,719,379 | -2.1% | 0.84 | 0.85 |
+| qrduino | 3,203,507 | 3,172,096 | -1.0% | 1.33 | 1.34 |
+| sglib-combined | 3,879,347 | 3,822,316 | -1.5% | 1.03 | 1.04 |
+| slre | 3,576,543 | 3,534,090 | -1.2% | 1.12 | 1.13 |
+| st | 5,522,754 | 5,522,455 | -0.0% | 0.74 | 0.74 |
+| statemate | 3,291,769 | 3,319,242 | +0.8% | 1.22 | 1.21 |
+| ud | 5,195,319 | 5,207,133 | +0.2% | 0.77 | 0.77 |
+| wikisort | 2,426,414 | 2,422,585 | -0.2% | 1.15 | 1.15 |
+
+`edn` gains 6.8% and `crc32` takes 4.8% more cycles with no change in instructions; the rest are within 2%. Zcb is a code-size feature (CoreMark `.text` -3.3% at `-O2`) with a small, layout-dependent effect on speed; it costs 310 LUTs out of context (a tool estimate), and the soak board build has +0.263 ns of setup slack,
+below the +0.5 ns of REQ-FPGA-5 (one run; [zcb_zicond.md](zcb_zicond.md#4-cost-and-measurements)).
 
 ## Comparison with other cores
 

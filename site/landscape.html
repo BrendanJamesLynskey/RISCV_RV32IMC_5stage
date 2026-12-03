@@ -168,7 +168,7 @@
   <div class="uses">
     <p><b>Where BRV32P uses these</b> (details in <a href="index.html#checked">Verification</a> on the main page):</p>
     <ul class="eras">
-      <li><b>Spike lockstep:</b> every retired instruction of the <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/b_extension.md" title="source: doc/b_extension.md">181</a> ISA tests and of whole ML-KEM runs is compared with Spike.</li>
+      <li><b>Spike lockstep:</b> every retired instruction of the <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/zcb_zicond.md" title="source: doc/zcb_zicond.md">185</a> ISA tests and of whole ML-KEM runs is compared with Spike.</li>
       <li><b>riscv-formal:</b> <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/verification/01-formal.md" title="source: doc/verification/01-formal.md">115 of 115</a> checks on the retire stream, through RVFI.</li>
       <li><b>Its own random generators:</b> random instruction streams in lockstep with Spike, and <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/board_soak.md" title="source: doc/board_soak.md">431,759 programs</a> of random code run on the FPGA board, each compared with Spike.</li>
       <li><b>Compatibility tests:</b> a published pass of the RISC-V architectural tests is planned, not done.</li>
@@ -207,7 +207,7 @@
   <h2>Where BRV32P sits</h2>
   <p class="lead">An educational and portfolio core in the microcontroller class: deeply verified for a single-developer project, and some way from a product.</p>
   <ul class="eras">
-    <li><b>Class and ISA.</b> A 32-bit, five-stage, in-order RV32IMAC core in the microcontroller segment of the map, with the ratified bit-manipulation extension B (Zba, Zbb, Zbs) and the scalar-cryptography extensions Zbkb, Zbkc, Zbkx, Zkne, Zknd and Zknh. <a href="index.html#pipeline">The pipeline</a>.</li>
+    <li><b>Class and ISA.</b> A 32-bit, five-stage, in-order RV32IMAC core in the microcontroller segment of the map, with the ratified bit-manipulation extension B (Zba, Zbb, Zbs), Zcb, Zicond and the scalar-cryptography extensions Zbkb, Zbkc, Zbkx, Zkne, Zknd and Zknh. <a href="index.html#pipeline">The pipeline</a>.</li>
     <li><b>Its own extensions.</b> Xbrvdsp in custom-0 and custom-1: DSP (multiply-accumulate, address generators, a hardware loop), finite-field arithmetic and ML-KEM butterflies. <a href="index.html#extensions">Extensions</a>.</li>
     <li><b>Verification depth.</b> Spike lockstep, riscv-formal and random programs on the board, as listed <a href="#verification">above</a>; four real bugs found that way are on the <a href="index.html#bugs">main page</a>.</li>
     <li><b>Not a profile target.</b> RVA23 and RVB23 are 64-bit application profiles; no microcontroller profile is ratified yet <span class="cite">[<a href="#src-rva23">7</a>, <a href="#src-annual25">11</a>]</span>, so BRV32P claims none.</li>

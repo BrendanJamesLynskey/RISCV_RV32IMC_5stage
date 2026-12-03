@@ -60,6 +60,7 @@ scripts, except where they fix a design parameter.
 | [ZK] | `doc/crypto_extensions.md` | Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd and the Zkt check |
 | [AX] | `doc/a_extension.md` | The A extension |
 | [BX] | `doc/b_extension.md` | The B extension: Zba, Zbb, Zbs |
+| [ZB2] | `doc/zcb_zicond.md` | Zcb and Zicond |
 | [ES] | `doc/entropy_source.md` | The Zkr entropy source |
 | [PC] | `doc/performance_counters.md` | Zicntr and Zihpm counters |
 | [CPI] | `doc/cpi_breakdown.md` | Where the cycles go; the cost of each hazard, measured |
@@ -137,7 +138,7 @@ nexys_a7_top                rtl/board/nexys_a7_top.v (board top level)
 │   │   ├── muldiv [u_muldiv]             divider (multiply is in MEM)
 │   │   ├── dsp_unit [u_dsp]              acc, MAC, saturating, packed
 │   │   ├── gf_unit [u_gf]                packed GF(2^8) multiply
-│   │   ├── zk_unit [u_zk]                Zba, Zbb, Zbs, Zbkb, Zbkc, Zbkx, Zkn*
+│   │   ├── zk_unit [u_zk]                Zba, Zbb, Zbs, Zicond, Zbkb, Zbkc, Zbkx, Zkn*
 │   │   ├── agu [u_agu]                   address registers ar0..ar3
 │   │   ├── loop_unit [u_loop]            hardware loop
 │   │   ├── mq_unit [u_mq]                mod-q arithmetic
@@ -489,7 +490,7 @@ branch-resolution path off about 140 operand-register enables (64.3 → 65.7 MHz
 
 `compressed_decoder.v` is combinational and sits in IF2, between the alignment logic and the IF/ID register, so ID
 only ever sees 32-bit instructions. It expands every standard RV32C encoding, maps the compressed register fields to
-x8–x15, and flags reserved encodings (`illegal_c`); HINT encodings are not illegal. An illegal compressed
+x8–x15, and flags reserved encodings (`illegal_c`); HINT encodings are not illegal. It also expands the eleven Zcb instructions (`c.lbu`, `c.lhu`, `c.lh`, `c.sb`, `c.sh`, `c.zext.b`, `c.sext.b`, `c.zext.h`, `c.sext.h`, `c.not`, `c.mul`), taken from encodings that were reserved; the rest of those spaces stays illegal ([ZB2]). An illegal compressed
 instruction has its control bundle cleared to "illegal" in ID, so the expansion it produced cannot write anything.
 `pc_inc` (2 or 4) comes from bits [1:0] of the fetched half and travels with the instruction for the link value and
 the fall-through address.
@@ -561,7 +562,7 @@ an `acc.rd*` directly behind a MAC ([FM], step 1b).
 
 ### B and Zk scalar cryptography
 
-`zk_unit.v` implements the ratified B extension, Zba (`sh1add`, `sh2add`, `sh3add`), Zbb (`clz`, `ctz`, `cpop`, `max`, `maxu`,
+`zk_unit.v` implements Zicond (`czero.eqz`, `czero.nez`: `rs1` masked to zero when `rs2` is zero or non-zero, [ZB2]) and the ratified B extension, Zba (`sh1add`, `sh2add`, `sh3add`), Zbb (`clz`, `ctz`, `cpop`, `max`, `maxu`,
 `min`, `minu`, `sext.b`, `sext.h`, `zext.h`, `orc.b`, with `andn`, `orn`, `xnor`, `rol`, `ror`, `rori` and `rev8` shared with
 Zbkb) and Zbs (`bclr`, `bclri`, `bext`, `bexti`, `binv`, `binvi`, `bset`, `bseti`), described in [BX], and the scalar
 cryptography extensions. It implements Zbkb (`ror`, `rol`, `rori`, `andn`, `orn`, `xnor`, `pack`, `packh`, `brev8`, `rev8`, `zip`,
@@ -832,7 +833,7 @@ Hardware loop, copied from [DSP], step 4:
 
 ### Standard extensions beside the custom ones
 
-The B, scalar-crypto and atomic instructions use the ratified encodings ([SCR], [ISA], [BX]); their fields as decoded in
+The B, Zicond, scalar-crypto and atomic instructions use the ratified encodings ([SCR], [ISA], [BX], [ZB2]); their fields as decoded in
 `rtl/core/decoder.v`:
 
 | Instructions | Opcode | funct3 | funct7 / imm[11:0] |
@@ -852,6 +853,7 @@ The B, scalar-crypto and atomic instructions use the ratified encodings ([SCR], 
 | `bclri`, `bexti`, `binvi`, `bseti` (Zbs) | OP-IMM | 001, 101, 001, 001 | 0100100, 0100100, 0110100, 0010100 (funct7), shamt in [24:20] |
 | `clz`, `ctz`, `cpop`, `sext.b`, `sext.h` (Zbb) | OP-IMM | 001 | `0x600`, `0x601`, `0x602`, `0x604`, `0x605` |
 | `orc.b` (Zbb) | OP-IMM | 101 | `0x287` |
+| `czero.eqz`, `czero.nez` (Zicond) | OP | 101, 111 | 0000111 |
 | `brev8`, `rev8` (Zbb and Zbkb), `unzip` | OP-IMM | 101 | `0x687`, `0x698`, `0x08F` |
 | `zip`, `sha256sum0`, `sha256sum1`, `sha256sig0`, `sha256sig1` | OP-IMM | 001 | `0x08F`, `0x100`, `0x101`, `0x102`, `0x103` |
 | `lr.w`, `sc.w`, `amoswap.w`, `amoadd.w`, `amoxor.w`, `amoand.w`, `amoor.w`, `amomin.w`, `amomax.w`, `amominu.w`, `amomaxu.w` | AMO (`0101111`) | 010 | funct5 [31:27]: 00010 (rs2 = 0), 00011, 00001, 00000, 00100, 01100, 01000, 10000, 10100, 11000, 11100 |
@@ -1030,13 +1032,12 @@ measured; none is claimed as done.
 
 | Order | Improvement | Why |
 |---|---|---|
-| 1 | Compact code (Zcb) and conditional operations (Zicond), after the bit manipulation (Zba, Zbb, Zbs) now built | Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zba, Zbb and Zbs (B) are built, on the Zbkb logic ([BX]); Zcb and Zicond are next |
-| 2 | WFI legal in Machine mode and unimplemented CSRs trapping, then the RISC-V architectural tests (RISCOF) as a pass table | What the privileged specification requires; compliance evidence beside the riscv-formal proofs and the Spike lockstep |
-| 3 | Keccak acceleration | Keccak is about half of ML-KEM Decaps on this core; a Keccak unit is estimated at about 2.4× on the whole ML-KEM build (an estimate in [LC]; no RTL written) |
-| 4 | Memory protection and User mode (PMP or ePMP, `mseccfg`), the standard `mtime` timer and a standard interrupt controller | Isolation of untrusted code; the platform pieces operating systems expect |
-| 5 | A RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace over the board's Ethernet | Breakpoints and register inspection on the board; the Ethernet PHY's 50 MHz reference is the core clock, so trace needs no clock crossing |
-| 6 | Security evidence to standard methods: the leakage test scaled to 100,000 traces, the SP 800-90B assessment of the entropy source on board samples, a simulated fault-injection campaign on the secure-boot and Decaps compares | Moves the security results from self-assessment towards standard evidence |
-| 7 | Linux in stages (it already boots on the QEMU model), and a measured comparison with a vendor soft core | REQ-SW-4; a reference point for the benchmarks |
+| 1 | WFI legal in Machine mode and unimplemented CSRs trapping, then the RISC-V architectural tests (RISCOF) as a pass table | What the privileged specification requires; compliance evidence beside the riscv-formal proofs and the Spike lockstep |
+| 2 | Keccak acceleration | Keccak is about half of ML-KEM Decaps on this core; a Keccak unit is estimated at about 2.4× on the whole ML-KEM build (an estimate in [LC]; no RTL written) |
+| 3 | Memory protection and User mode (PMP or ePMP, `mseccfg`), the standard `mtime` timer and a standard interrupt controller | Isolation of untrusted code; the platform pieces operating systems expect |
+| 4 | A RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace over the board's Ethernet | Breakpoints and register inspection on the board; the Ethernet PHY's 50 MHz reference is the core clock, so trace needs no clock crossing |
+| 5 | Security evidence to standard methods: the leakage test scaled to 100,000 traces, the SP 800-90B assessment of the entropy source on board samples, a simulated fault-injection campaign on the secure-boot and Decaps compares | Moves the security results from self-assessment towards standard evidence |
+| 6 | Linux in stages (it already boots on the QEMU model), and a measured comparison with a vendor soft core | REQ-SW-4; a reference point for the benchmarks |
 
 ### What it would take to use this core in a real product
 

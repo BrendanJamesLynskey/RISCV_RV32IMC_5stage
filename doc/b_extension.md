@@ -17,7 +17,7 @@ implement them, so lockstep and the formal checks need no model of this project'
 
 That is the 29 instructions of the three extensions on RV32. `zext.h` is `pack rd, rs1, x0` (the RV32 encoding), and the
 64-bit forms (`.uw`, `.w`, `slli.uw`, `add.uw`) do not exist on RV32. `misa` reads `0x40001107`: bit 1 (B) is set, with I,
-M, A and C. The ISA string is `RV32IMACB_Zicsr_Zifencei_Zba_Zbb_Zbkb_Zbkc_Zbkx_Zbs_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`
+M, A and C. The ISA string, with Zcb and Zicond ([zcb_zicond.md](zcb_zicond.md)), is `RV32IMACB_Zicond_Zicsr_Zifencei_Zcb_Zba_Zbb_Zbkb_Zbkc_Zbkx_Zbs_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`
 (single-letter extensions in the canonical order I, M, A, C, B; the multi-letter ones in the alphabetical order the
 specification asks for).
 

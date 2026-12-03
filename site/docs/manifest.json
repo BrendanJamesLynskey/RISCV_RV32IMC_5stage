@@ -30,7 +30,7 @@
   "date": "2026-12-03",
   "status": "Released",
   "pdf": "docs/BRV32P-DSH.pdf",
-  "sha256": "e2156eaa41eb524309f230242633c195eacf13ae573664d1b51514c332e0342b",
+  "sha256": "73cbbd38a5af0a5452aa48bb889e7c079868a790cd3c4d7f164b28b600f34eab",
   "deps": [
    "doc/formal/BRV32P-DSH.md",
    "doc/formal/fig/dsh_block.svg",
@@ -49,7 +49,7 @@
   "date": "2026-12-03",
   "status": "Released",
   "pdf": "docs/BRV32P-RS.pdf",
-  "sha256": "0381f6eb21f9bcc9310437e987da6c14c32718d82498356df0f8c0b1152bbda9",
+  "sha256": "5364379a5618e89c7ea253d7c4e2c8316d25c47e434e7e0353f72e3ac1b0f19e",
   "deps": [
    "doc/formal/BRV32P-RS.md",
    "doc/formal/fig/rs_compliance.svg",
@@ -64,7 +64,7 @@
   "date": "2026-12-03",
   "status": "Released",
   "pdf": "docs/BRV32P-VP.pdf",
-  "sha256": "76731c67fa0b35aa12840784e8bccee099f1fff238bd05c5b9a7912668e41856",
+  "sha256": "5503f8f54de8109ff08cdfaf64d49fc110636f3cba09cfbbdf31d40cb014b3f8",
   "deps": [
    "doc/formal/BRV32P-VP.md",
    "doc/formal/fig/vp_bugs.svg",

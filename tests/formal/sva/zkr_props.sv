@@ -48,7 +48,7 @@ module zkr_props (input clk, input rst_n);
 	(* anyseq *) wire [31:0] instr;
 	wire [4:0] rs1, rs2, rd; wire [31:0] imm; wire [43:0] ctrl;
 	decoder dec (.instr(instr), .rs1_addr(rs1), .rs2_addr(rs2), .rd_addr(rd), .imm(imm), .ctrl(ctrl));
-	wire is_seed_csr = instr[6:0] == 7'b1110011 && instr[14:12] != 3'b000 && instr[31:20] == 12'h015;
+	wire is_seed_csr = instr[6:0] == 7'b1110011 && instr[14:12] != 3'b000 && instr[14:12] != 3'b100 && instr[31:20] == 12'h015;   // funct3 = 100 is reserved: illegal for every address
 	wire read_only   = instr[13] && instr[19:15] == 5'd0;      // CSRRS/CSRRC(I) with rs1 / uimm = 0
 	always @* begin
 		if (is_seed_csr && read_only) begin

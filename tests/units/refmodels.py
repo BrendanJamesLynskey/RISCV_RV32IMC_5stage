@@ -76,6 +76,13 @@ def hazard(i):
     return o
 
 
+# The CSR addresses the core implements (privileged spec names; csr.v and decoder.v must agree with this list)
+IMPLEMENTED_CSRS = ({0x015, 0x300, 0x301, 0x304, 0x305, 0x310, 0x320, 0x340, 0x341, 0x342, 0x343, 0x344, 0xB00, 0xB02, 0xB80, 0xB82,
+                     0xC00, 0xC02, 0xC80, 0xC82, 0xF11, 0xF12, 0xF13, 0xF14, 0xF15}
+                    | {0x320 + n for n in range(3, 17)} | {base + n for base in (0xB00, 0xB80, 0xC00, 0xC80) for n in range(3, 17)})
+def csr_implemented(a): return a in IMPLEMENTED_CSRS
+
+
 # ── Decoder (RV32I + M + Zicsr; the extension opcodes are checked by property) ───────────────────
 (OP_LUI, OP_AUIPC, OP_JAL, OP_JALR, OP_BRANCH, OP_LOAD, OP_STORE, OP_IMM, OP_REG, OP_FENCE, OP_SYSTEM,
  OP_CUSTOM0, OP_CUSTOM1) = (0x37, 0x17, 0x6F, 0x67, 0x63, 0x03, 0x23, 0x13, 0x33, 0x0F, 0x73, 0x0B, 0x2B)
@@ -162,11 +169,15 @@ def decode(x):
             if e == 0: d["ecall"] = 1
             elif e == 1: d["ebreak"] = 1
             elif e == 0x302: d["mret"] = 1
+            elif e == 0x105 and bits(x, 11, 7) == 0 and bits(x, 19, 15) == 0: pass   # WFI: a hint, retires as a NOP
             else: d["illegal"] = 1
         else:
             d.update(csr_en=1, csr_op=f3, alu_src=1, alu_op=(ALU_PASS_B if f3 >> 2 else ALU_ADD),
                      csr_addr=bits(x, 31, 20), reg_wr=1, wb_sel=WB_CSR)
-            if bits(x, 31, 20) == 0x015 and (f3 & 2) and bits(x, 19, 15) == 0:   # Zkr: seed needs a write
+            a = bits(x, 31, 20)
+            writes = (f3 & 3) == 1 or bits(x, 19, 15) != 0      # CSRRW/CSRRWI always write; CSRRS/CSRRC only with rs1 (zimm) != 0
+            if (a == 0x015 and (f3 & 2) and bits(x, 19, 15) == 0) \
+               or not csr_implemented(a) or (a >> 10 == 3 and writes) or f3 == 4:   # Zkr: seed needs a write; unimplemented; read-only write; reserved funct3
                 d.update(illegal=1, csr_en=0, reg_wr=0)
     elif op == OP_FENCE: d["fence"] = 1
     elif op == OP_AMO:       # LR.W, SC.W, AMO*.W: decoded as a word load (aq and rl, bits 26:25, are ignored); LR needs rs2 = x0

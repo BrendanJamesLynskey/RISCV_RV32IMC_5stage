@@ -21,7 +21,7 @@ fires only when a read lands exactly on a carry.
 **Why aliases.** The privileged architecture has the machine-level counters (`mcycle`) and read-only user-level
 ones (`cycle`). User code, such as a C library's `clock()` or a benchmark compiled for user mode, reads the
 aliases. This core has machine mode only, so the aliases are the same registers under a second address. A write
-to an alias is ignored (a core with user mode would trap).
+to an alias is an illegal-instruction trap (mcause 2), as for any read-only CSR; a read, or a CSRRS/CSRRC with rs1 = x0, does not trap.
 
 **What is writable.** The machine-level counters can be written, and a write replaces that cycle's increment.
 That is how `tests/directed/csr_counters.S` reaches the carry without running for 4 billion cycles: it writes
@@ -30,7 +30,7 @@ carry into the high half in the same cycle (the increment runs first and only th
 nothing relies on it.
 
 **Not implemented.** `time` (0xC01) and `mcounteren`. With no user mode there is nothing to enable, and the
-timer peripheral is memory-mapped.
+timer peripheral is memory-mapped. An access to either, or to `mhpmcounter17` and up, raises illegal instruction.
 
 ## How it is verified
 

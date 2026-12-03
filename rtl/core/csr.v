@@ -89,7 +89,8 @@ module csr (
       CSR_MINSTRET, CSR_INSTRET:  csr_rdata = minstret[31:0];
       CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];
       CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = minstret[63:32];
-      CSR_MHARTID:  csr_rdata = 32'd0;
+      CSR_MHARTID, CSR_MVENDORID, CSR_MARCHID, CSR_MIMPID, CSR_MCONFIGPTR, CSR_MSTATUSH:
+                    csr_rdata = 32'd0;   // read-only zeros (mstatush: a write is ignored); the decoder traps other addresses
       CSR_SEED:     csr_rdata = seed_val;   // Zkr; the decoder traps a read without a write (CSRRS/CSRRC with rs1 = x0)
       CSR_MCOUNTINHIBIT: csr_rdata = mcountinhibit;
       default: begin

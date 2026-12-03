@@ -76,6 +76,9 @@ add("decoder", "lha_imm_range", V, "rs1_addr == 5'd0 && instr[31:22] == 10'd0) b
 add("decoder", "no_illegal_default", V, "      default: begin\n        ctrl[`CTRL_ILLEGAL] = 1'b1;\n      end\n    endcase\n  end\n\nendmodule", "      default: begin\n      end\n    endcase\n  end\n\nendmodule", "unknown opcode is not illegal")
 add("decoder", "fence_dropped", V, "ctrl[`CTRL_FENCE] = 1'b1;", "ctrl[`CTRL_FENCE] = 1'b0;", "FENCE not recognised")
 add("decoder", "csr_imm_passb", V, "ctrl[`CTRL_ALU_OP]   = funct3[2] ? ALU_PASS_B : ALU_ADD;", "ctrl[`CTRL_ALU_OP]   = ALU_ADD;", "CSRR*I adds rs1 instead of passing the immediate")
+add("decoder", "csr_unimpl_allowed", V, "|| csr_illegal || funct3 == 3'b100)", "|| funct3 == 3'b100)", "an access to an unimplemented CSR, or a write to a read-only one, no longer illegal")
+add("decoder", "csr_ro_write_allowed", V, "(imm12[11:10] == 2'b11 && csr_writes)", "1'b0", "a write to a read-only CSR (0xC00 ...) no longer illegal")
+add("decoder", "wfi_illegal", V, "12'h105: if (rd_addr != 5'd0 || rs1_addr != 5'd0) ctrl[`CTRL_ILLEGAL] = 1'b1;", "12'h105: ctrl[`CTRL_ILLEGAL] = 1'b1;", "WFI decoded as illegal")
 add("decoder", "zk_rori_missing", V, "(funct3 == 3'b101 && (funct7 == 7'b0110000 ||", "(funct3 == 3'b101 && (funct7 == 7'b0110001 ||", "rori not routed to the extension unit")
 
 C = "core/compressed_decoder.v"

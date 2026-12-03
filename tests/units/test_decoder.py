@@ -42,7 +42,7 @@ async def base_formats(dut):
     cov = Cover("decoder")
     cov.declare("opcode", BASE_OPS)
     cov.declare("branch_f3", range(8))
-    cov.declare("system", ["ecall", "ebreak", "mret", "illegal_f3_0", "csrrw", "csrrs", "csrrc", "csrrwi", "csrrsi", "csrrci", "seed_read_only"])
+    cov.declare("system", ["ecall", "ebreak", "mret", "illegal_f3_0", "csrrw", "csrrs", "csrrc", "csrrwi", "csrrsi", "csrrci", "seed_read_only", "wfi", "csr_unimplemented", "csr_readonly_write", "csr_readonly_read"])
     cov.declare("m_ext", range(8))
     cov.declare("imm_sign", ["neg", "pos"])
     cov.declare("zk", ["reg", "imm"])
@@ -68,6 +68,13 @@ async def base_formats(dut):
             vecs.append((0x015 << 20) | (rs1 << 15) | (f3 << 12) | (5 << 7) | ref.OP_SYSTEM)
     for e in (0, 1, 0x302, 0x105, 0x002, 0x300):
         vecs.append((e << 20) | ref.OP_SYSTEM)
+    vecs += [(0x105 << 20) | (rs1 << 15) | (rd << 7) | ref.OP_SYSTEM for rs1, rd in ((1, 0), (0, 1))]   # WFI needs rd = rs1 = 0
+    # every CSR address against every CSR funct3 with rs1 (zimm) zero and non-zero: implemented, unimplemented, read-only
+    for a in range(0x1000):
+        for f3 in range(1, 8):
+            vecs.append((a << 20) | (0 << 15) | (f3 << 12) | (5 << 7) | ref.OP_SYSTEM)
+            if a in ref.IMPLEMENTED_CSRS or a & 0xFF == 0x00 or a >> 10 == 3 and a & 0xFF < 0x20:
+                vecs.append((a << 20) | (7 << 15) | (f3 << 12) | (5 << 7) | ref.OP_SYSTEM)
     for x in vecs:
         got = await dec(dut, x)
         check_base(x, got, None)
@@ -87,8 +94,11 @@ async def base_formats(dut):
                 if (x >> 25) & 3: cov.hit("amo", "aqrl")
         if op == ref.OP_SYSTEM:
             e = x >> 20
-            if f3 == 0: cov.hit("system", {0: "ecall", 1: "ebreak", 0x302: "mret"}.get(e, "illegal_f3_0"))
+            if f3 == 0:
+                cov.hit("system", {0: "ecall", 1: "ebreak", 0x302: "mret", 0x105: "wfi"}.get(e, "illegal_f3_0") if e != 0x105 or (x >> 7) & 0x1FFF == 0 else "illegal_f3_0")
             elif f3 != 4:
+                if e not in ref.IMPLEMENTED_CSRS: cov.hit("system", "csr_unimplemented")
+                elif e >> 10 == 3: cov.hit("system", "csr_readonly_write" if ((f3 & 3) == 1 or (x >> 15) & 31) else "csr_readonly_read")
                 cov.hit("system", ["", "csrrw", "csrrs", "csrrc", "", "csrrwi", "csrrsi", "csrrci"][f3])
                 if e == 0x015 and f3 & 2 and (x >> 15) & 31 == 0: cov.hit("system", "seed_read_only")
     # extension encodings: every documented rule accepts (and writes rd or not, as the table says) ...

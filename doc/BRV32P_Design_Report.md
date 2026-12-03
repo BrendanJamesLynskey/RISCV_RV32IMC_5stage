@@ -22,7 +22,7 @@ The SoC integrates the processor core with 2-way set-associative instruction and
 | RV32M | `MUL`, `MULH`, `MULHU`, `MULHSU`, `DIV`, `DIVU`, `REM`, `REMU` |
 | RV32C | All standard 16-bit compressed encodings, expanded to 32-bit in the second fetch stage (IF2) |
 
-Machine-mode CSRs implemented: `mstatus`, `misa`, `mie`, `mip`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`, `mcycle`, `minstret` (with their high halves and user aliases), `mcountinhibit`, the `mhpmcounter`/`mhpmevent` registers and the Zkr `seed`. CSRs that are not implemented read as 0.
+Machine-mode CSRs implemented: `mstatus`, `misa`, `mie`, `mip`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`, `mcycle`, `minstret` (with their high halves and user aliases), `mcountinhibit`, the `mhpmcounter`/`mhpmevent` registers and the Zkr `seed`. `mvendorid`, `marchid`, `mimpid` and `mconfigptr` read 0 and `mstatush` reads 0 with writes ignored. An access to any other CSR address raises illegal instruction (mcause 2), and so does a write to a read-only CSR (address bits [11:10] = `0b11`); the decoder makes both decisions, from the address in the instruction. `WFI` retires as a no-op.
 
 ---
 

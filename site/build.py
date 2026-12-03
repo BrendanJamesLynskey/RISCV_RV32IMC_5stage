@@ -95,7 +95,7 @@ FACTS = {
     "uvminsn": ("72,086", "doc/verification/04-uvm.md", "| Compared with Spike, instruction by instruction | 72,086 |"),
     "unitbins": ("244", "doc/verification/testplan.md", "244 of 244 bins"),
     "evict": ("483 evictions in one run", "doc/verification/03-cocotb-pyuvm.md", "483 evictions in 622 accesses"),
-    "kill": ("105 of 109", "doc/verification/03-cocotb-pyuvm.md", "105 of 109 killed (96%)"),
+    "kill": ("108 of 112", "doc/verification/03-cocotb-pyuvm.md", "108 of 112 killed (96%)"),
     "hpm": ("cycle for cycle", "doc/performance_counters.md", "cycle for cycle"),
     "boardpwr": ("0.287 W", "doc/board_bringup.md", "0.287 W total"),
     "kemmasked": ("2,222,757 cycles", "doc/masked_mlkem.md", "| Reference C | 1,717,973 | 2,224,027 (+29.5%) | 2,222,757 | +29.4% (1.29x) |"),

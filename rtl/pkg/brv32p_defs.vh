@@ -122,6 +122,11 @@ localparam [11:0] CSR_INSTRET   = 12'hC02;
 localparam [11:0] CSR_CYCLEH    = 12'hC80;
 localparam [11:0] CSR_INSTRETH  = 12'hC82;
 localparam [11:0] CSR_MHARTID  = 12'hF14;
+localparam [11:0] CSR_MVENDORID = 12'hF11;   // mvendorid, marchid, mimpid, mconfigptr: read-only, 0 (not implemented / not allocated)
+localparam [11:0] CSR_MARCHID   = 12'hF12;
+localparam [11:0] CSR_MIMPID    = 12'hF13;
+localparam [11:0] CSR_MCONFIGPTR = 12'hF15;
+localparam [11:0] CSR_MSTATUSH  = 12'h310;   // RV32 upper half of mstatus: 0, writes ignored (no S/U mode, little-endian only)
 
 // ── Memory Map ───────────────────────────────────────────────────────
 // Unused: nothing in the RTL references these constants. The peripheral bridge decodes the address

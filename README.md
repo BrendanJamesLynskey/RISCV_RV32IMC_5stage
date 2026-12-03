@@ -1,6 +1,10 @@
 # BRV32P — 5-Stage Pipelined RV32IMAC RISC-V SoC
 
-A synthesisable RV32IMC RISC-V SoC implemented in Verilog-2001. The name: **B** for Brendan, **RV32** for the 32-bit RISC-V base ISA, **P** for pipelined. Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
+A synthesisable RV32IMAC RISC-V SoC implemented in Verilog-2001.
+
+**The name.** BRV32P is a core name, not an ISA string: **B** for Brendan, **RV32** for the 32-bit RISC-V base, **P** for pipelined (five stages). The core does not implement the ratified B (bit-manipulation) extension or the draft P (packed-SIMD) extension; its ISA string is `RV32IMAC_Zicsr_Zifencei_Zbkb_Zbkc_Zbkx_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`, Machine mode only, and `misa` reads `0x40001105` (I, M, A, C; the B and P bits clear). Xbrvdsp is a custom extension in the custom-0 and custom-1 opcode spaces.
+
+Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
 
 ### Results at a glance
@@ -88,7 +92,7 @@ the program.
 ## Directory Structure
 
 ```
-RISCV_RV32IMC_5stage/
+BRV32P_RISCV_Core/
 ├── rtl/
 │   ├── pkg/
 │   │   ├── brv32p_defs.vh            # Shared definitions (`include file)
@@ -609,7 +613,7 @@ new directed test, with the failing run's pipeline diagram in [doc/pipeline_trac
 |---|---|---|
 | A CSR write immediately before `mret` was lost | Seed 1: a trap handler doing `csrw mepc, x; mret` returned to the old `mepc`, trapped again, and looped for ever; Spike returned to the new one. `tests/directed/csrw_mret.S` fails on the old core | The CSR file's priority chain (trap, else `mret`, else CSR write) dropped the write when `mret` was in EX in the same cycle as the write in MEM. Now both take effect and `mepc_out` forwards the value being written |
 
-**Found by the unit benches** (V3, [PR #56](https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/pull/56)): two differences from the specification, now fixed on branch `rvc-mpp-compliance`.
+**Found by the unit benches** (V3, [PR #56](https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/pull/56)): two differences from the specification, now fixed on branch `rvc-mpp-compliance`.
 
 | Bug | Symptom | Root cause |
 |---|---|---|

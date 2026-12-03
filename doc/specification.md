@@ -10,6 +10,10 @@ Status words: **Met** (a measurement or proof in this repository backs it), **Pa
 checked to a bound, the gap is stated), **Not met** (the design does not meet it today), **Pending** (specified,
 not built or not run).
 
+The name BRV32P is a core name, not an ISA string: B for Brendan, RV32 for the 32-bit base, P for pipelined. The core
+does not implement the B (bit-manipulation) or P (packed-SIMD) extensions; what it implements is stated by REQ-ISA-1,
+REQ-ISA-6, REQ-EXT-1 to REQ-EXT-5, REQ-SEC-5 (Zkr) and the `misa` value `0x40001105`.
+
 How each requirement is checked, and the evidence, is in the traceability table at the end, which has a **Board** column: what
 ran on the real board for that requirement, with the document and log that show it, or a dash if nothing did (the logs are in
 [board_evidence/](board_evidence/README.md)). What the checks

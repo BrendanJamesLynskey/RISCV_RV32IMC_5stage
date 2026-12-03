@@ -269,7 +269,7 @@ Packed SIMD Task Group approved the Development Milestone on 28 September 2026, 
 confirmed it on 4 October 2026, and the specification is in the Stabilization phase (an internal-review build was
 released on 28 October 2026; the last commits are from 22 November 2026). The release notes say that changes are
 still expected and that "an implementation of this version will likely not conform to the ratified standard". It
-is **not ratified**. GCC and LLVM carry experimental support for earlier drafts.
+is **not ratified**. GCC and LLVM carry experimental support for earlier drafts. BRV32P does not implement P (the "P" in the core's name stands for pipelined), and its `misa` P bit is clear.
 
 Where P (v0.6) covers what Xbrvdsp does:
 

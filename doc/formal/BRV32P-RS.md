@@ -12,7 +12,7 @@ abstract: The requirements of the BRV32P RISC-V core and its SoC, in the layout 
 | Item | Value |
 |---|---|
 | Document | BRV32P-RS, Requirements Specification |
-| Product | BRV32P core and SoC, repository `RISCV_RV32IMC_5stage` |
+| Product | BRV32P core and SoC, repository `BRV32P_RISCV_Core` |
 | Owner | Brendan Lynskey |
 | Source | `doc/formal/BRV32P-RS.md`; the requirement, traceability and rationale content is copied from `doc/specification.md` when the document is built |
 | Build | `tools/docs/build_docs.py`; `site/docs/manifest.json` holds a hash of every source, so CI detects a PDF that was not rebuilt after its sources changed |

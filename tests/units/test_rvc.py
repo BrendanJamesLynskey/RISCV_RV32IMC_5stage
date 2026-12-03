@@ -21,15 +21,23 @@ async def exhaustive_16bit(dut):
     cov = Cover("rvc")
     names = ["c.addi4spn", "c.lw", "c.sw", "c.addi", "c.jal", "c.li", "c.addi16sp", "c.lui", "c.srli", "c.srai", "c.andi",
              "c.sub", "c.xor", "c.or", "c.and", "c.j", "c.beqz", "c.bnez", "c.slli", "c.lwsp", "c.jr", "c.mv", "c.ebreak",
-             "c.jalr", "c.add", "c.swsp"]
+             "c.jalr", "c.add", "c.swsp",
+             "c.lbu", "c.lhu", "c.lh", "c.sb", "c.sh", "c.zext.b", "c.sext.b", "c.zext.h", "c.sext.h", "c.not", "c.mul"]   # the last eleven: Zcb
     cov.declare("insn", names)
     cov.declare("flag", ["illegal_c", "reserved_trapped"])
 
     def name_of(c):
         q, f3, b12, rs2, rd = c & 3, (c >> 13) & 7, (c >> 12) & 1, (c >> 2) & 31, (c >> 7) & 31
-        if q == 0: return {0: "c.addi4spn", 2: "c.lw", 6: "c.sw"}.get(f3)
+        if q == 0:
+            if f3 == 4:                                              # Zcb loads and stores
+                sel, b6 = (c >> 10) & 7, (c >> 6) & 1
+                return {0: "c.lbu", 1: "c.lh" if b6 else "c.lhu", 2: "c.sb", 3: None if b6 else "c.sh"}.get(sel)
+            return {0: "c.addi4spn", 2: "c.lw", 6: "c.sw"}.get(f3)
         if q == 1:
-            if f3 == 4: return ["c.srli", "c.srai", "c.andi", ["c.sub", "c.xor", "c.or", "c.and"][(c >> 5) & 3] if not b12 else None][(c >> 10) & 3]
+            if f3 == 4:
+                if (c >> 10) & 3 == 3 and b12:                       # Zcb: c.mul and the one-operand forms
+                    return {2: "c.mul"}.get((c >> 5) & 3) if (c >> 5) & 3 != 3 else {0: "c.zext.b", 1: "c.sext.b", 2: "c.zext.h", 3: "c.sext.h", 5: "c.not"}.get((c >> 2) & 7)
+                return ["c.srli", "c.srai", "c.andi", ["c.sub", "c.xor", "c.or", "c.and"][(c >> 5) & 3] if not b12 else None][(c >> 10) & 3]
             if f3 == 3: return "c.addi16sp" if rd == 2 else "c.lui"
             return {0: "c.addi", 1: "c.jal", 2: "c.li", 5: "c.j", 6: "c.beqz", 7: "c.bnez"}[f3]
         if f3 == 4:

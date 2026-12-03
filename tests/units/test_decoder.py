@@ -23,7 +23,7 @@ async def dec(dut, x):
 
 def word(op):
     """A Hypothesis strategy for words with major opcode `op`, with the funct fields drawn from the values that matter."""
-    f7 = st.sampled_from([0, 1, 0x20, 0x30, 0x04, 0x05, 0x10, 0x14, 0x24, 0x28, 0x2A, 0x34, 0x7F]) | st.integers(0, 127)
+    f7 = st.sampled_from([0, 1, 0x20, 0x30, 0x04, 0x05, 0x07, 0x10, 0x14, 0x24, 0x28, 0x2A, 0x34, 0x7F]) | st.integers(0, 127)
     return st.builds(lambda hi, f3, lo, rd, rs1: ((hi << 25) | (lo << 20) | (rs1 << 15) | (f3 << 12) | (rd << 7) | op),
                      f7, st.integers(0, 7), st.integers(0, 31), st.integers(0, 31), st.integers(0, 31))
 
@@ -63,7 +63,7 @@ async def base_formats(dut):
     for n in range(32):
         vecs.append((0x30 << 25) | (n << 20) | (4 << 15) | (1 << 12) | (5 << 7) | ref.OP_IMM)
         vecs.append((0x14 << 25) | (n << 20) | (4 << 15) | (5 << 12) | (5 << 7) | ref.OP_IMM)
-    for f7 in (0x10, 0x05, 0x24, 0x34, 0x14):
+    for f7 in (0x10, 0x05, 0x24, 0x34, 0x14, 0x07):   # the B extension's OP funct7 values, and Zicond's (czero.eqz, czero.nez)
         for f3 in range(8): vecs.append((f7 << 25) | (3 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_REG)
     for f3 in range(8): vecs.append((1 << 25) | (3 << 20) | (4 << 15) | (f3 << 12) | (5 << 7) | ref.OP_REG)   # the M extension
     # the A extension: every funct5 with every aq/rl pair, and the near misses (funct3, funct5, LR with rs2 != 0)

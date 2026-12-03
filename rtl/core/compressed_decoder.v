@@ -69,6 +69,24 @@ module compressed_decoder (
               c_off7 = {ci[5], ci[12:10], ci[6], 2'b00};
               instr_out = {5'b0, c_off7[6:5], cr(ci[4:2]), cr(ci[9:7]), 3'b010, c_off7[4:0], 7'b0100011};
             end
+            // Zcb byte and halfword loads and stores: offset uimm[1:0] in ci[5], ci[6] (C.LBU, C.SB) or uimm[1] in ci[5] (C.LHU, C.LH, C.SH)
+            3'b100: begin
+              c_off7 = {5'b0, ci[5], ci[6]};
+              case (ci[12:10])
+                3'b000: instr_out = {5'b0, c_off7, cr(ci[9:7]), 3'b100, cr(ci[4:2]), 7'b0000011};   // C.LBU -> lbu rd', uimm(rs1')
+                3'b001: begin
+                  c_off7 = {5'b0, ci[5], 1'b0};
+                  instr_out = {5'b0, c_off7, cr(ci[9:7]), (ci[6] ? 3'b001 : 3'b101), cr(ci[4:2]), 7'b0000011};   // C.LH (bit 6 set) -> lh, C.LHU -> lhu
+                end
+                3'b010: instr_out = {5'b0, c_off7[6:5], cr(ci[4:2]), cr(ci[9:7]), 3'b000, c_off7[4:0], 7'b0100011};   // C.SB -> sb rs2', uimm(rs1')
+                3'b011: begin
+                  c_off7 = {5'b0, ci[5], 1'b0};
+                  if (ci[6]) illegal_c = 1'b1;                                                                     // bit 6 set is reserved
+                  instr_out = {5'b0, c_off7[6:5], cr(ci[4:2]), cr(ci[9:7]), 3'b001, c_off7[4:0], 7'b0100011};      // C.SH -> sh rs2', uimm(rs1')
+                end
+                default: illegal_c = 1'b1;
+              endcase
+            end
             default: illegal_c = 1'b1;
           endcase
         end
@@ -118,6 +136,17 @@ module compressed_decoder (
                     3'b001: instr_out = {7'b0000000, cr(ci[4:2]), cr(ci[9:7]), 3'b100, cr(ci[9:7]), 7'b0110011}; // C.XOR
                     3'b010: instr_out = {7'b0000000, cr(ci[4:2]), cr(ci[9:7]), 3'b110, cr(ci[9:7]), 7'b0110011}; // C.OR
                     3'b011: instr_out = {7'b0000000, cr(ci[4:2]), cr(ci[9:7]), 3'b111, cr(ci[9:7]), 7'b0110011}; // C.AND
+                    3'b110: instr_out = {7'b0000001, cr(ci[4:2]), cr(ci[9:7]), 3'b000, cr(ci[9:7]), 7'b0110011}; // C.MUL (Zcb) -> mul rd', rd', rs2'
+                    3'b111: begin                                                                                  // Zcb: one operand, rd' = rd'
+                      case (ci[4:2])
+                        3'b000: instr_out = {12'h0ff, cr(ci[9:7]), 3'b111, cr(ci[9:7]), 7'b0010011};              // C.ZEXT.B -> andi rd', rd', 255
+                        3'b001: instr_out = {12'h604, cr(ci[9:7]), 3'b001, cr(ci[9:7]), 7'b0010011};              // C.SEXT.B -> sext.b
+                        3'b010: instr_out = {7'b0000100, 5'd0, cr(ci[9:7]), 3'b100, cr(ci[9:7]), 7'b0110011};     // C.ZEXT.H -> zext.h (pack rd', rd', x0)
+                        3'b011: instr_out = {12'h605, cr(ci[9:7]), 3'b001, cr(ci[9:7]), 7'b0010011};              // C.SEXT.H -> sext.h
+                        3'b101: instr_out = {12'hfff, cr(ci[9:7]), 3'b100, cr(ci[9:7]), 7'b0010011};              // C.NOT -> xori rd', rd', -1
+                        default: illegal_c = 1'b1;                                                                 // 100 is C.ZEXT.W (RV64 only); 110 and 111 are reserved
+                      endcase
+                    end
                     default: illegal_c = 1'b1;
                   endcase
                 end

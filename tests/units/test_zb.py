@@ -1,4 +1,4 @@
-"""B-extension bench (zk_unit): every Zba, Zbb and Zbs instruction, and the Zbkb ones Zbb shares, against the
+"""B-extension and Zicond bench (zk_unit): every Zba, Zbb and Zbs instruction, the Zbkb ones Zbb shares, and czero.eqz and czero.nez, against the
 Python model of the RISC-V bit-manipulation specification, with Hypothesis stimulus and operand-corner coverage."""
 import random
 
@@ -24,7 +24,7 @@ def i(f7, f3, shamt=0):   # an OP-IMM word with funct7 (the top seven immediate 
 REG = {"sh1add": r(0x10, 2), "sh2add": r(0x10, 4), "sh3add": r(0x10, 6), "min": r(0x05, 4), "minu": r(0x05, 5),
        "max": r(0x05, 6), "maxu": r(0x05, 7), "bclr": r(0x24, 1), "bext": r(0x24, 5), "binv": r(0x34, 1),
        "bset": r(0x14, 1), "andn": r(0x20, 7), "orn": r(0x20, 6), "xnor": r(0x20, 4), "ror": r(0x30, 5),
-       "rol": r(0x30, 1), "zext.h": r(0x04, 4)}
+       "rol": r(0x30, 1), "zext.h": r(0x04, 4), "czero.eqz": r(0x07, 5), "czero.nez": r(0x07, 7)}
 IMM = {"bclri": (0x24, 1), "bexti": (0x24, 5), "binvi": (0x34, 1), "bseti": (0x14, 1), "rori": (0x30, 5)}
 UNARY = {"clz": i(0x30, 1, 0), "ctz": i(0x30, 1, 1), "cpop": i(0x30, 1, 2), "sext.b": i(0x30, 1, 4),
          "sext.h": i(0x30, 1, 5), "orc.b": i(0x14, 5, 7), "rev8": i(0x34, 5, 24)}
@@ -49,7 +49,7 @@ async def b_extension_all(dut):
     cov = Cover("zb")
     names = list(REG) + list(IMM) + list(UNARY)
     cov.declare("insn", names)
-    cov.declare("operand", ["a0", "a_ones", "a_msb", "b_sh0", "b_sh31", "b_sh_over31", "a_lt_b_signed", "a_lt_b_unsigned",
+    cov.declare("operand", ["b0_czero", "bnz_czero", "a0", "a_ones", "a_msb", "b_sh0", "b_sh31", "b_sh_over31", "a_lt_b_signed", "a_lt_b_unsigned",
                             "a_gt_b_signed_lt_unsigned", "a_eq_b", "cpop_32", "clz_32", "ctz_32", "sext_neg", "sext_pos",
                             "sum_wraps"])
     cov.declare("result", ["zero", "msb_set"])
@@ -90,6 +90,8 @@ async def b_extension_all(dut):
                 if ref.sgn(a) < ref.sgn(b) and a > b or ref.sgn(a) > ref.sgn(b) and a < b: cov.hit("operand", "a_gt_b_signed_lt_unsigned")
                 if a == b: cov.hit("operand", "a_eq_b")
             if name.startswith("sh") and name.endswith("add") and (a << int(name[2]) & M32) + b > M32: cov.hit("operand", "sum_wraps")
+        if name.startswith("czero"):
+            cov.hit("operand", "b0_czero" if b == 0 else "bnz_czero")
         if name == "cpop" and a == M32: cov.hit("operand", "cpop_32")
         if name == "clz" and a == 0: cov.hit("operand", "clz_32")
         if name == "ctz" and a == 0: cov.hit("operand", "ctz_32")

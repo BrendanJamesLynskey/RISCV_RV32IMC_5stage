@@ -58,6 +58,11 @@ add("zb", "rol_amount", Z, "wire [31:0] rot    = rotr(a, is_rol ? (5'd0 - sh) : 
 add("zb", "andn_is_and", Z, "3'b111:  result = a & ~b;", "3'b111:  result = a & b;", "andn computes and")
 add("zb", "orn_is_or", Z, "3'b110:  result = a | ~b;", "3'b110:  result = a | b;", "orn computes or")
 add("zb", "xnor_is_xor", Z, "default: result = ~(a ^ b);", "default: result = (a ^ b);", "xnor computes xor")
+add("zb", "czero_eqz_inverted", Z, "wire [31:0] czero_res    = ((b == 32'd0) ^ funct3[1]) ? 32'd0 : a;", "wire [31:0] czero_res    = ((b != 32'd0) ^ funct3[1]) ? 32'd0 : a;", "czero.eqz clears when rs2 is not zero")
+add("zb", "czero_nez_is_eqz", Z, "((b == 32'd0) ^ funct3[1]) ? 32'd0 : a;", "((b == 32'd0) ^ 1'b0) ? 32'd0 : a;", "czero.nez behaves as czero.eqz")
+add("zb", "czero_passes_b", Z, "((b == 32'd0) ^ funct3[1]) ? 32'd0 : a;", "((b == 32'd0) ^ funct3[1]) ? 32'd0 : b;", "czero passes rs2, not rs1, when it does not clear")
+add("zb", "czero_funct7", Z, "wire        sel_czero = !is_imm && funct7 == 7'b0000111", "wire        sel_czero = !is_imm && funct7 == 7'b0000110", "czero funct7 wrong: not routed")
+add("zb", "czero_nez_unrouted", Z, "(funct3 == 3'b101 || funct3 == 3'b111);   // czero.eqz, czero.nez", "(funct3 == 3'b101);   // czero.eqz, czero.nez", "czero.nez not routed in the unit")
 add("zb", "rev8_order", Z, "result = {a[7:0], a[15:8], a[23:16], a[31:24]};  // rev8", "result = {a[7:0], a[23:16], a[15:8], a[31:24]};  // rev8", "rev8 swaps the wrong bytes")
 
 D = "core/muldiv.v"
@@ -125,7 +130,10 @@ add("decoder", "zb_sexth_missing", V, "imm12[4:0] == 5'd5)))) ||", "imm12[4:0] =
 add("decoder", "zb_orcb_missing", V, "imm12 == 12'h287))));", "imm12 == 12'h288))));", "orc.b not routed to the extension unit")
 add("decoder", "zb_bexti_missing", V, "(funct3 == 3'b101 && (funct7 == 7'b0100100 || imm12 == 12'h287))", "(funct3 == 3'b101 && (imm12 == 12'h287))", "bexti not routed to the extension unit")
 add("decoder", "zb_imm_wb_missing", V, "if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select", "if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select", "an OP-IMM B-extension instruction writes the ALU result")
-add("decoder", "zb_reg_wb_missing", V, "if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "an OP B-extension instruction writes the ALU result")
+add("decoder", "zb_reg_wb_missing", V, "if (is_zk || is_zb || is_zicond) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "if (is_zk || is_zicond) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "an OP B-extension instruction writes the ALU result")
+add("decoder", "zicond_nez_missing", V, "wire is_zicond = opcode == OP_REG && funct7 == 7'b0000111 && (funct3 == 3'b101 || funct3 == 3'b111);", "wire is_zicond = opcode == OP_REG && funct7 == 7'b0000111 && (funct3 == 3'b101);", "czero.nez not routed to the extension unit")
+add("decoder", "zicond_wb_missing", V, "if (is_zk || is_zb || is_zicond) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select", "a Zicond instruction writes the ALU result")
+add("decoder", "zicond_funct7", V, "wire is_zicond = opcode == OP_REG && funct7 == 7'b0000111", "wire is_zicond = opcode == OP_REG && funct7 == 7'b0000011", "Zicond funct7 wrong: czero not routed")
 
 C = "core/compressed_decoder.v"
 add("rvc", "addi_imm_unsigned", C, "instr_out = {{6{c_imm6[5]}}, c_imm6, ci[11:7], 3'b000, ci[11:7], 7'b0010011};", "instr_out = {6'b0, c_imm6, ci[11:7], 3'b000, ci[11:7], 7'b0010011};", "C.ADDI immediate not sign-extended")
@@ -142,6 +150,18 @@ add("rvc", "addi4spn_illegal", C, "if (ci[12:5] == 8'b0) begin", "if (ci[12:6] =
 add("rvc", "is_compressed_wrong", C, "assign is_compressed = (ci[1:0] != 2'b11);", "assign is_compressed = (ci[1:0] == 2'b00) || (ci[1:0] == 2'b01);", "quadrant 2 not recognised as compressed")
 add("rvc", "swsp_offset", C, "c_off8 = {ci[8:7], ci[12:9], 2'b00};", "c_off8 = {ci[12:9], ci[8:7], 2'b00};", "C.SWSP offset fields swapped")
 add("rvc", "andi_funct3", C, "cr(ci[9:7]), 3'b111, cr(ci[9:7]), 7'b0010011};", "cr(ci[9:7]), 3'b110, cr(ci[9:7]), 7'b0010011};", "C.ANDI expands to ORI")
+add("rvc", "zcb_lbu_offset", C, "c_off7 = {5'b0, ci[5], ci[6]};\n              case (ci[12:10])", "c_off7 = {5'b0, ci[6], ci[5]};\n              case (ci[12:10])", "C.LBU and C.SB offset bits 0 and 1 swapped")
+add("rvc", "zcb_lh_lhu_swapped", C, "(ci[6] ? 3'b001 : 3'b101)", "(ci[6] ? 3'b101 : 3'b001)", "C.LH expands to lhu and C.LHU to lh")
+add("rvc", "zcb_sb_is_sh", C, "3'b000, c_off7[4:0], 7'b0100011};   // C.SB", "3'b001, c_off7[4:0], 7'b0100011};   // C.SB", "C.SB expands to sh")
+add("rvc", "zcb_sh_bit6_accepted", C, "if (ci[6]) illegal_c = 1'b1;                                                                     // bit 6 set is reserved", "                                                                                                         // bit 6 set is reserved", "C.SH with bit 6 set (reserved) accepted")
+add("rvc", "zcb_lhu_offset", C, "c_off7 = {5'b0, ci[5], 1'b0};\n                  instr_out = {5'b0, c_off7, cr(ci[9:7]), (ci[6]", "c_off7 = {5'b0, 1'b0, ci[5]};\n                  instr_out = {5'b0, c_off7, cr(ci[9:7]), (ci[6]", "C.LHU and C.LH offset bit 1 placed at bit 0")
+add("rvc", "zcb_mul_is_add", C, "3'b110: instr_out = {7'b0000001,", "3'b110: instr_out = {7'b0000000,", "C.MUL expands to add")
+add("rvc", "zcb_sext_b_imm", C, "3'b001: instr_out = {12'h604,", "3'b001: instr_out = {12'h605,", "C.SEXT.B expands to sext.h")
+add("rvc", "zcb_zext_b_mask", C, "3'b000: instr_out = {12'h0ff,", "3'b000: instr_out = {12'h07f,", "C.ZEXT.B masks 7 bits")
+add("rvc", "zcb_not_imm", C, "3'b101: instr_out = {12'hfff,", "3'b101: instr_out = {12'h0ff,", "C.NOT xors with 255, not all ones")
+add("rvc", "zcb_zext_h_funct3", C, "3'b010: instr_out = {7'b0000100, 5'd0, cr(ci[9:7]), 3'b100,", "3'b010: instr_out = {7'b0000100, 5'd0, cr(ci[9:7]), 3'b111,", "C.ZEXT.H expands to packh")
+add("rvc", "zcb_zext_w_accepted", C, "3'b101: instr_out = {12'hfff,", "3'b101, 3'b100: instr_out = {12'hfff,", "C.ZEXT.W (RV64 only, reserved here) accepted as C.NOT")
+add("rvc", "zcb_q0_unrouted", C, "// Zcb byte and halfword loads and stores: offset uimm[1:0] in ci[5], ci[6] (C.LBU, C.SB) or uimm[1] in ci[5] (C.LHU, C.LH, C.SH)\n            3'b100: begin", "// Zcb byte and halfword loads and stores: offset uimm[1:0] in ci[5], ci[6] (C.LBU, C.SB) or uimm[1] in ci[5] (C.LHU, C.LH, C.SH)\n            3'b111: begin", "the Zcb loads and stores not decoded")
 
 R = "core/csr.v"
 add("csr", "mstatus_mask", R, "mstatus  <= nv & 32'h88;", "mstatus  <= nv & 32'h8C;", "mstatus keeps an extra writable bit")

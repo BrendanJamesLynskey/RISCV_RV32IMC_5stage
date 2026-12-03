@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compare compressed_decoder's illegal_c, for every 16-bit compressed encoding, with the
-RV32C tables of the RISC-V unprivileged spec (RV32IMC, no F/D). Usage: check_rvc_reserved.py <dump>
+RV32C tables of the RISC-V unprivileged spec (RV32IMC, no F/D) with Zcb. Usage: check_rvc_reserved.py <dump>
 HINTs (rd = x0 forms, shamt = 0 forms) are legal; reserved encodings are illegal."""
 import sys
 
@@ -11,13 +11,20 @@ def illegal(c):
     imm6 = (b12 << 5) | rs2
     if op == 0:
         if f3 == 0: return ((c >> 5) & 0xff) == 0          # c.addi4spn, nzuimm = 0
+        if f3 == 4:                                        # Zcb: c.lbu, c.lhu, c.lh, c.sb, c.sh; the rest reserved
+            sel = (c >> 10) & 7
+            return sel > 3 or (sel == 3 and (c >> 6) & 1)
         return f3 not in (2, 6)                            # c.lw, c.sw; the rest are FP/reserved
     if op == 1:
         if f3 == 3: return imm6 == 0                       # c.addi16sp / c.lui, nzimm = 0
         if f3 == 4:
             sub = (c >> 10) & 3
             if sub in (0, 1): return b12 == 1              # c.srli / c.srai, shamt[5] = 1
-            if sub == 3: return b12 == 1                   # c.subw/c.addw and reserved
+            if sub == 3 and b12 == 0: return False         # c.sub, c.xor, c.or, c.and
+            if sub == 3:                                   # c.subw/c.addw (RV64) reserved; Zcb c.mul and the one-operand forms
+                sel = (c >> 5) & 3
+                if sel < 2: return True
+                return sel == 3 and ((c >> 2) & 7) in (4, 6, 7)   # c.zext.w (RV64 only), and the two reserved
         return False
     if op == 2:
         if f3 == 0: return b12 == 1                        # c.slli, shamt[5] = 1

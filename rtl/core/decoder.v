@@ -81,6 +81,9 @@ module decoder (
                                                        imm12[4:0] == 5'd5)))) ||                      // sext.h
        (funct3 == 3'b101 && (funct7 == 7'b0100100 || imm12 == 12'h287))));                            // bexti, orc.b
 
+  // ── Zicond: czero.eqz and czero.nez (OP, funct7 0000111, funct3 101 and 111), handled in zk_unit.v
+  wire is_zicond = opcode == OP_REG && funct7 == 7'b0000111 && (funct3 == 3'b101 || funct3 == 3'b111);
+
   // ── CSR legality ─────────────────────────────────────────────────────
   // The CSR address is in the instruction, so legality is decided here, in ID. An access to an address
   // csr.v does not implement, or a write to a read-only CSR (address bits [11:10] = 2'b11), is an illegal
@@ -222,7 +225,7 @@ module decoder (
             3'b110: ctrl[`CTRL_ALU_OP] = ALU_OR;
             3'b111: ctrl[`CTRL_ALU_OP] = ALU_AND;
           endcase
-          if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select
+          if (is_zk || is_zb || is_zicond) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select
         end
       end
 

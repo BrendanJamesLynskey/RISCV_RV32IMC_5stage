@@ -40,14 +40,17 @@ declare -A MARCH=( [rv32ui]=rv32i_zicsr_zifencei [rv32um]=rv32im_zicsr_zifencei 
 # "directed" holds this repo's own tests (tests/directed): behaviour the
 # upstream user-level suites cannot see (FENCE.I on cached code, misaligned
 # access traps, interrupts).
-MARCH[directed]=rv32imac_zicsr_zifencei_zba_zbb_zbs_zbkb_zbkc_zbkx_zknh_zkne_zknd
+MARCH[directed]=rv32imac_zicsr_zifencei_zba_zbb_zbs_zbkb_zbkc_zbkx_zcb_zicond_zknh_zkne_zknd
 # The B extension's riscv-tests: rv32uzba, rv32uzbb and rv32uzbs (Zba, Zbb, Zbs), each assembled for its extension
 MARCH[rv32uzba]=rv32i_zicsr_zifencei_zba; MARCH[rv32uzbb]=rv32i_zicsr_zifencei_zbb; MARCH[rv32uzbs]=rv32i_zicsr_zifencei_zbs
+# Zicond's riscv-tests (czero.eqz, czero.nez)
+MARCH[rv32uzicond]=rv32i_zicsr_zifencei_zicond
 declare -A SRC=( [rv32ui]="$RISCV_TESTS/isa/rv32ui" [rv32um]="$RISCV_TESTS/isa/rv32um" [rv32uc]="$RISCV_TESTS/isa/rv32uc"
                  [rv32ua]="$RISCV_TESTS/isa/rv32ua" [rv32ua-c]="$RISCV_TESTS/isa/rv32ua"
                  [rv32ui-c]="$RISCV_TESTS/isa/rv32ui" [rv32um-c]="$RISCV_TESTS/isa/rv32um" [directed]="$ROOT/tests/directed"
-                 [rv32uzba]="$RISCV_TESTS/isa/rv32uzba" [rv32uzbb]="$RISCV_TESTS/isa/rv32uzbb" [rv32uzbs]="$RISCV_TESTS/isa/rv32uzbs" )
-SUITES=(rv32ui rv32um rv32uc rv32ua rv32ui-c rv32um-c rv32ua-c rv32uzba rv32uzbb rv32uzbs directed)
+                 [rv32uzba]="$RISCV_TESTS/isa/rv32uzba" [rv32uzbb]="$RISCV_TESTS/isa/rv32uzbb" [rv32uzbs]="$RISCV_TESTS/isa/rv32uzbs"
+                 [rv32uzicond]="$RISCV_TESTS/isa/rv32uzicond" )
+SUITES=(rv32ui rv32um rv32uc rv32ua rv32ui-c rv32um-c rv32ua-c rv32uzba rv32uzbb rv32uzbs rv32uzicond directed)
 
 # Tests that use the SoC's own peripherals, which Spike does not model
 # (directed/amo_resv_trap: the core clears the LR/SC reservation on a trap, Spike keeps it;

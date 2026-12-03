@@ -178,7 +178,7 @@ BRV32P_RISCV_Core/
 │   │   └── insn_mix.py               # Calls, returns, jumps, branches, loads, multiplies in a timed window, from a Spike commit log
 │   └── embench/                      # Embench IoT 1.0 board and chip configurations (GPL Embench sources are fetched into build/, never copied here)
 │       ├── run_embench.sh            # Fetch, build with Embench's build_all.py, speed and size scores with its own scripts, CPI per benchmark
-│       ├── config/riscv32/           # chips/brv32p (-O2), chips/brv32p-b (-O2 with Zba, Zbb, Zbs), chips/brv32p-size (-Os, dummy libraries), boards/brv32p (mcycle triggers, crt0, CPU_MHZ 1)
+│       ├── config/riscv32/           # chips/brv32p (-O2), chips/brv32p-b (-O2 with Zba, Zbb, Zbs), chips/brv32p-bz (and Zcb, Zicond), chips/brv32p-size (-Os, dummy libraries), boards/brv32p (mcycle triggers, crt0, CPU_MHZ 1)
 │       ├── run_brv32p.py, run_one.sh # Embench target module: one benchmark on the testbench, time from mcycle
 │       ├── embench_report.py         # Per-benchmark table, geometric mean and SD (speed and size)
 │       └── link.ld                   # 64 KB layout, start-up first

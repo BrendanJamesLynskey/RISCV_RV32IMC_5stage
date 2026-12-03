@@ -20,6 +20,7 @@ RTL = os.path.join(ROOT, "rtl")
 
 UNITS = {
     "alu":        (["core/alu.v"], "alu", "test_alu"),
+    "zb":         (["core/zk_unit.v"], "zk_unit", "test_zb"),
     "muldiv":     (["core/muldiv.v"], "muldiv", "test_muldiv"),
     "decoder":    (["core/decoder.v"], "decoder", "test_decoder"),
     "rvc":        (["core/compressed_decoder.v"], "compressed_decoder", "test_rvc"),

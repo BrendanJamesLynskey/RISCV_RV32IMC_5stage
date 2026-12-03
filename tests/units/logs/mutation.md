@@ -1,19 +1,22 @@
 | Unit | Mutants | Killed | Survived | Invalid | Kill rate |
 |---|---|---|---|---|---|
 | alu | 12 | 12 | 0 | 0 | 100% |
+| zb | 35 | 33 | 2 | 0 | 94% |
 | muldiv | 14 | 13 | 1 | 0 | 93% |
 | hazard | 16 | 16 | 0 | 0 | 100% |
-| decoder | 22 | 22 | 0 | 0 | 100% |
+| decoder | 31 | 31 | 0 | 0 | 100% |
 | rvc | 14 | 14 | 0 | 0 | 100% |
-| csr | 19 | 19 | 0 | 0 | 100% |
+| csr | 20 | 20 | 0 | 0 | 100% |
 | bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 129 | 125 | 4 | 0 | 97% |
+| all | 174 | 168 | 6 | 0 | 97% |
 
 Survivors and invalid mutants:
 
 | Unit | Mutant | What it changes | Result |
 |---|---|---|---|
+| zb | mm_le | equivalent: the unsigned compare is <= , so equal operands pick the other operand, which holds the same value | survived |
+| zb | clz_step16 | equivalent: a stray one shifted in at the 16-bit step only shows when the operand is zero, which the zero test overrides | survived |
 | muldiv | restart_while_active | equivalent under the core's protocol: a start while busy restarts, but the stall holds EX so the core never starts a second division; no legal input reaches it | survived |
 | dcache | fill_ignores_wbuf | equivalent: a line fill reads memory while a store sits in the write buffer, but a fill only starts when the buffer is empty and the stalled core cannot add a store during the fill, so the guard is never false | survived |
 | dcache | tag_early | equivalent: the tag is written one word before the fill ends; the way stays invalid until the last word and the core is stalled meanwhile | survived |

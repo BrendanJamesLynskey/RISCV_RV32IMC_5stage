@@ -30,6 +30,7 @@ A program is a sequence of blocks, each of one category, chosen with weights:
 | `csr` | `csrrw/s/c` and the immediate forms on `mscratch` |
 | `trap` | `ecall`, `ebreak`, a misaligned load or store, an illegal word; the handler skips the instruction |
 | `call` | only with `calls` (`CALLS=1 run_random.sh`, added 2 Dec 2026; the seeds without it are unchanged): subroutines nested up to seven deep, called by `jal`, `c.jal`, `jalr`, `c.jalr` through x1 or x5 and returning by `ret`, `c.jr`, `jr x5`; coroutine swaps; calls in loops and on a skipped path; an ECALL inside a subroutine; tail jumps. 200 seeds pass in lockstep with Spike |
+| `bitmanip` | only with `zb` (`ZB=1 run_random.sh`, added 3 Dec 2026; the seeds without it are unchanged): every Zba, Zbb and Zbs instruction on corner-value registers, in chains whose results feed the next instruction, as a branch operand, as the address of a load (through `sh2add` or `add`), behind a load, a multiply and a divide, with shift amounts 0 to 31; combines with `amo` and `calls` (CI: seeds 1 to 40 of each of the three, 120 programs, and a nightly batch of 100) |
 
 Control flow is forward-only apart from loops with a dedicated counter register, so every program stops. The
 program installs its own trap handler (`rnd_trap`: `mepc += 4; mret`) and ends with the environment's pass

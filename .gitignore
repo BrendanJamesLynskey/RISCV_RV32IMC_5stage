@@ -25,3 +25,4 @@ fpga/audio/test/results.xml
 fpga/audio/test/__pycache__/
 tests/coremark/build/
 tests/embench/build/
+tests/embench/build_*/

@@ -66,6 +66,21 @@ module decoder (
        (funct3 == 3'b001 && (imm12 == 12'h08f || imm12 == 12'h100 || imm12 == 12'h101 ||     // zip, sha256*
                              imm12 == 12'h102 || imm12 == 12'h103))));
 
+  // ── Zba, Zbb, Zbs (the B extension): the encodings Zbkb does not already cover, handled in zk_unit.v
+  wire is_zb =
+    (opcode == OP_REG &&
+      ((funct7 == 7'b0010000 && (funct3 == 3'b010 || funct3 == 3'b100 || funct3 == 3'b110)) ||   // sh1add, sh2add, sh3add
+       (funct7 == 7'b0000101 && funct3[2]) ||                                                    // min, minu, max, maxu
+       (funct7 == 7'b0100100 && (funct3 == 3'b001 || funct3 == 3'b101)) ||                       // bclr, bext
+       (funct7 == 7'b0110100 && funct3 == 3'b001) ||                                             // binv
+       (funct7 == 7'b0010100 && funct3 == 3'b001))) ||                                           // bset
+    (opcode == OP_IMM &&
+      ((funct3 == 3'b001 && (funct7 == 7'b0100100 || funct7 == 7'b0110100 || funct7 == 7'b0010100 ||   // bclri, binvi, bseti
+                             (funct7 == 7'b0110000 && (imm12[4:0] == 5'd0 || imm12[4:0] == 5'd1 ||    // clz, ctz
+                                                       imm12[4:0] == 5'd2 || imm12[4:0] == 5'd4 ||    // cpop, sext.b
+                                                       imm12[4:0] == 5'd5)))) ||                      // sext.h
+       (funct3 == 3'b101 && (funct7 == 7'b0100100 || imm12 == 12'h287))));                            // bexti, orc.b
+
   // ── CSR legality ─────────────────────────────────────────────────────
   // The CSR address is in the instruction, so legality is decided here, in ID. An access to an address
   // csr.v does not implement, or a write to a read-only CSR (address bits [11:10] = 2'b11), is an illegal
@@ -185,7 +200,7 @@ module decoder (
           3'b110: ctrl[`CTRL_ALU_OP] = ALU_OR;
           3'b111: ctrl[`CTRL_ALU_OP] = ALU_AND;
         endcase
-        if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select
+        if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select
       end
 
       OP_REG: begin
@@ -207,7 +222,7 @@ module decoder (
             3'b110: ctrl[`CTRL_ALU_OP] = ALU_OR;
             3'b111: ctrl[`CTRL_ALU_OP] = ALU_AND;
           endcase
-          if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select
+          if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select
         end
       end
 

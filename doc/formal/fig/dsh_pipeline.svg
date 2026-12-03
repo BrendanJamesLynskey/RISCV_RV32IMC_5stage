@@ -25,7 +25,7 @@
 <text x="338" y="66" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">ALU</text>
 <text x="338" y="84" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Branch resolve</text>
 <text x="338" y="102" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Divider, 32 steps</text>
-<text x="338" y="120" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">Zk, GF units</text>
+<text x="338" y="120" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">B, Zk, GF units</text>
 <text x="338" y="138" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">AGU, loop unit</text>
 <text x="338" y="156" font-size="13" text-anchor="middle" font-weight="bold" fill="#E69F00">mod-q stage 1</text>
 <path d="M398,24 L412,24" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>

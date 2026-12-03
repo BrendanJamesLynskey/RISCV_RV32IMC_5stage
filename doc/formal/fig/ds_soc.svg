@@ -17,7 +17,7 @@
 <text x="632.5" y="163.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
 <rect x="50" y="197" width="342" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
 <text x="221.0" y="231.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">execute (EX): ALU, divider,</text>
-<text x="221.0" y="255.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">Zk, GF, AGU, loop, branch</text>
+<text x="221.0" y="255.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">B, Zk, GF, AGU, loop, branch</text>
 <rect x="403" y="197" width="342" height="80" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
 <text x="574.0" y="231.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">memory (MEM): multiply,</text>
 <text x="574.0" y="255.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">mod-q finish, AMO, CSR, trap</text>

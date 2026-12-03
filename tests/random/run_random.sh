@@ -12,6 +12,8 @@
 # the seeds of a run without AMO=1 are unchanged. Use another TAG for it (the CI uses "rnda").
 # CALLS=1 adds the call/return block (nested calls deeper than the return-address stack, x5 links, coroutine
 # swaps, calls on a skipped path, ECALL in a subroutine); the seeds without it are unchanged too (TAG "rndc").
+# ZB=1 adds the bitmanip block (Zba, Zbb, Zbs: chains, branch operands, addresses, behind M and loads) and the B extension
+# to the assembler and Spike; it combines with AMO=1 and CALLS=1 (the CI uses TAG "rndb", "rndba" and "rndbc").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -27,6 +29,7 @@ MARCH=rv32imc_zicsr_zifencei
 GENARG=""
 if [ "${AMO:-0}" = 1 ]; then MARCH=rv32imac_zicsr_zifencei; GENARG=amo; fi
 if [ "${CALLS:-0}" = 1 ]; then GENARG="$GENARG calls"; fi
+if [ "${ZB:-0}" = 1 ]; then MARCH="${MARCH}_zba_zbb_zbs"; GENARG="$GENARG zb"; fi
 [ -x "$SPIKE" ] || { echo "spike not found (set SPIKE)"; exit 2; }
 
 iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl/core" \

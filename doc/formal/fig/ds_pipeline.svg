@@ -35,7 +35,7 @@
 <text x="583.0" y="216.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">forwarding</text>
 <text x="583.0" y="240.7" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">muxes A, B</text>
 <rect x="514" y="273" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
-<text x="583.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ALU, Zk, GF,</text>
+<text x="583.0" y="301.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">ALU, B, Zk, GF,</text>
 <text x="583.0" y="325.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">AGU, acc.rd</text>
 <rect x="514" y="358" width="138" height="68" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
 <text x="583.0" y="386.6" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="middle" font-weight="normal" fill="#141414">divider</text>

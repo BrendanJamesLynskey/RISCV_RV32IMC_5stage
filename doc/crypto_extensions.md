@@ -15,6 +15,8 @@ custom. The standard encodings bring three benefits:
 
 ## Step 1: Zbkb and Zknh
 
+Zbkb overlaps the ratified B extension: `andn`, `orn`, `xnor`, `rol`, `ror`, `rori`, `rev8` and `zext.h` (as `pack` with `x0`) are Zbb instructions too. The core now implements the whole of B (Zba, Zbb, Zbs), on this same unit, with those instructions kept as they were: [b_extension.md](b_extension.md).
+
 | Instruction | Operation (RV32) |
 |---|---|
 | `ror`, `rol`, `rori` | rotate right/left by rs2[4:0] or an immediate |

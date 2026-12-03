@@ -1,6 +1,12 @@
 // ============================================================================
-// zk_unit.v — ratified scalar cryptography for RV32: Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd
+// zk_unit.v — ratified scalar cryptography for RV32 (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd) and the
+// ratified B extension (Zba, Zbb, Zbs)
 // ============================================================================
+// B extension (Zba + Zbb + Zbs), on the Zbkb datapath: Zbb's andn, orn, xnor, rol, ror, rori, rev8
+// and zext.h are Zbkb's, and run on the same logic below.
+//   Zba: sh1add, sh2add, sh3add
+//   Zbb: clz, ctz, cpop; max, maxu, min, minu; sext.b, sext.h; orc.b (the rest are Zbkb's)
+//   Zbs: bclr, bclri, bext, bexti, binv, binvi, bset, bseti
 // Zbkb (bit manipulation for cryptography):
 //   ror, rol, rori; andn, orn, xnor; pack, packh; brev8, rev8; zip, unzip
 // Zknh (SHA-2):
@@ -36,6 +42,79 @@ module zk_unit (
 
   function [31:0] rotr(input [31:0] v, input [4:0] n);
     rotr = (v >> n) | (v << (6'd32 - {1'b0, n}));
+  endfunction
+
+  // ── B extension (Zba, Zbb, Zbs): the operations Zbkb does not already have ──
+  wire        sel_shadd = !is_imm && funct7 == 7'b0010000 && funct3[0] == 1'b0 && funct3[2:1] != 2'b00;
+  wire        sel_mm    = !is_imm && funct7 == 7'b0000101 && funct3[2];                        // min, minu, max, maxu
+  wire        sel_bit   = (funct7 == 7'b0010100 || funct7 == 7'b0100100 || funct7 == 7'b0110100) &&
+                          ((funct3 == 3'b001) || (funct3 == 3'b101 && funct7 == 7'b0100100));  // bset, bclr, binv, bext
+  wire        sel_cnt   = is_imm && funct3 == 3'b001 && funct7 == 7'b0110000;                  // clz, ctz, cpop, sext.b, sext.h
+  wire        sel_orcb  = is_imm && funct3 == 3'b101 && imm == 12'h287;
+  wire        sel_b     = sel_shadd || sel_mm || sel_bit || sel_cnt || sel_orcb;
+
+  // sh1add, sh2add, sh3add: (rs1 << n) + rs2, n = 1, 2, 3 for funct3 = 010, 100, 110
+  wire [31:0] shadd_res = ((funct3[2:1] == 2'b01) ? {a[30:0], 1'b0} :
+                           (funct3[2:1] == 2'b10) ? {a[29:0], 2'b0} : {a[28:0], 3'b0}) + b;
+
+  // min, minu, max, maxu: funct3[1] picks max, funct3[0] picks unsigned
+  wire        mm_lt     = funct3[0] ? (a < b) : ($signed(a) < $signed(b));
+  wire [31:0] mm_res    = (mm_lt ^ funct3[1]) ? a : b;
+
+  // bclr, bset, binv, bext (and the immediate forms): one-hot mask from the bit index
+  wire [31:0] bmask     = 32'd1 << sh;
+  wire [31:0] bit_res   = (funct3[2])           ? {31'd0, a[sh]} :                              // bext
+                          (funct7 == 7'b0100100) ? (a & ~bmask) :                               // bclr
+                          (funct7 == 7'b0010100) ? (a | bmask) : (a ^ bmask);                   // bset, binv
+
+  // clz and ctz share one leading-zero counter (ctz counts on the bit-reversed word); cpop is an adder tree
+  wire        is_ctz    = insn[20];
+  wire [31:0] cz_in     = is_ctz ? bitrev32(a) : a;
+  wire [5:0]  cz        = clz32(cz_in);
+  wire [5:0]  pop       = popcount32(a);
+  wire [31:0] cnt_res   = (insn[24:20] == 5'd4) ? {{24{a[7]}}, a[7:0]} :                        // sext.b
+                          (insn[24:20] == 5'd5) ? {{16{a[15]}}, a[15:0]} :                      // sext.h
+                          (insn[24:20] == 5'd2) ? {26'd0, pop} : {26'd0, cz};                   // cpop; clz, ctz
+
+  // orc.b: each byte becomes 0xFF if any of its bits is set, else 0x00
+  wire [31:0] orcb_res  = {{8{|a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}};
+
+  wire [31:0] b_result  = sel_shadd ? shadd_res : sel_mm ? mm_res : sel_bit ? bit_res :
+                          sel_cnt ? cnt_res : orcb_res;
+
+  function [31:0] bitrev32(input [31:0] v);
+    integer k;
+    for (k = 0; k < 32; k = k + 1)
+      bitrev32[k] = v[31 - k];
+  endfunction
+
+  function [5:0] clz32(input [31:0] v);          // leading zeros, 32 for zero: halve the search window five times
+    reg [31:0] x;
+    reg [4:0]  n;
+    begin
+      x = v; n = 5'd0;
+      if (x[31:16] == 16'd0) begin n[4] = 1'b1; x = {x[15:0], 16'd0}; end
+      if (x[31:24] == 8'd0)  begin n[3] = 1'b1; x = {x[23:0], 8'd0};  end
+      if (x[31:28] == 4'd0)  begin n[2] = 1'b1; x = {x[27:0], 4'd0};  end
+      if (x[31:30] == 2'd0)  begin n[1] = 1'b1; x = {x[29:0], 2'd0};  end
+      if (!x[31])            n[0] = 1'b1;
+      clz32 = (v == 32'd0) ? 6'd32 : {1'b0, n};
+    end
+  endfunction
+
+  function [5:0] popcount32(input [31:0] v);     // a tree of small adders, 2-bit then 3, 4, 5, 6-bit sums
+    integer k;
+    reg [31:0] p2;                               // 16 two-bit sums
+    reg [23:0] p4;                               // 8 three-bit sums
+    reg [15:0] p8;                               // 4 four-bit sums
+    reg [9:0]  p16;                              // 2 five-bit sums
+    begin
+      for (k = 0; k < 16; k = k + 1) p2[2*k +: 2]  = {1'b0, v[2*k]} + {1'b0, v[2*k+1]};
+      for (k = 0; k < 8;  k = k + 1) p4[3*k +: 3]  = {1'b0, p2[4*k +: 2]} + {1'b0, p2[4*k+2 +: 2]};
+      for (k = 0; k < 4;  k = k + 1) p8[4*k +: 4]  = {1'b0, p4[6*k +: 3]} + {1'b0, p4[6*k+3 +: 3]};
+      for (k = 0; k < 2;  k = k + 1) p16[5*k +: 5] = {1'b0, p8[8*k +: 4]} + {1'b0, p8[8*k+4 +: 4]};
+      popcount32 = {1'b0, p16[4:0]} + {1'b0, p16[9:5]};
+    end
   endfunction
 
   function [31:0] brev8(input [31:0] v);
@@ -628,7 +707,9 @@ module zk_unit (
 
   always @(*) begin
     result = 32'd0;
-    if (is_imm) begin
+    if (sel_b) begin
+      result = b_result;                                                           // the B extension's own operations
+    end else if (is_imm) begin
       if (funct3 == 3'b101) begin
         if (funct7 == 7'b0110000)   result = rot;                                  // rori
         else if (imm == 12'h687)    result = brev8(a);

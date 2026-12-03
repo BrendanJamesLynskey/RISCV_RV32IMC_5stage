@@ -10,7 +10,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.4
+  "seconds": 8.2
  },
  {
   "unit": "alu",
@@ -23,7 +23,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.4
+  "seconds": 8.4
  },
  {
   "unit": "alu",
@@ -36,7 +36,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 8.7
  },
  {
   "unit": "alu",
@@ -49,7 +49,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.5
+  "seconds": 6.7
  },
  {
   "unit": "alu",
@@ -62,7 +62,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.2
+  "seconds": 8.0
  },
  {
   "unit": "alu",
@@ -75,7 +75,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 8.0
  },
  {
   "unit": "alu",
@@ -88,7 +88,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.3
+  "seconds": 7.9
  },
  {
   "unit": "alu",
@@ -101,7 +101,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.3
+  "seconds": 8.9
  },
  {
   "unit": "alu",
@@ -114,7 +114,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.2
+  "seconds": 8.8
  },
  {
   "unit": "alu",
@@ -127,7 +127,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 8.0
  },
  {
   "unit": "alu",
@@ -140,7 +140,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.6
+  "seconds": 6.5
  },
  {
   "unit": "alu",
@@ -153,7 +153,462 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.3
+  "seconds": 8.5
+ },
+ {
+  "unit": "zb",
+  "id": "sh1add_shift2",
+  "file": "core/zk_unit.v",
+  "old": "(funct3[2:1] == 2'b01) ? {a[30:0], 1'b0} :",
+  "new": "(funct3[2:1] == 2'b01) ? {a[29:0], 2'b0} :",
+  "nth": 1,
+  "note": "sh1add shifts by 2",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 4.9
+ },
+ {
+  "unit": "zb",
+  "id": "sh3add_shift2",
+  "file": "core/zk_unit.v",
+  "old": ": {a[28:0], 3'b0}) + b;",
+  "new": ": {a[29:0], 2'b0}) + b;",
+  "nth": 1,
+  "note": "sh3add shifts by 2",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 6.7
+ },
+ {
+  "unit": "zb",
+  "id": "shadd_no_b",
+  "file": "core/zk_unit.v",
+  "old": "{a[28:0], 3'b0}) + b;",
+  "new": "{a[28:0], 3'b0}) + a;",
+  "nth": 1,
+  "note": "the shNadd adder takes rs1 for rs2",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 5.2
+ },
+ {
+  "unit": "zb",
+  "id": "shadd_select_f7",
+  "file": "core/zk_unit.v",
+  "old": "wire        sel_shadd = !is_imm && funct7 == 7'b0010000",
+  "new": "wire        sel_shadd = !is_imm && funct7 == 7'b0010001",
+  "nth": 1,
+  "note": "shNadd funct7 wrong: not routed",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 5.1
+ },
+ {
+  "unit": "zb",
+  "id": "mm_signed_unsigned",
+  "file": "core/zk_unit.v",
+  "old": "funct3[0] ? (a < b) : ($signed(a) < $signed(b));",
+  "new": "funct3[0] ? ($signed(a) < $signed(b)) : (a < b);",
+  "nth": 1,
+  "note": "min/max signedness swapped",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 8.2
+ },
+ {
+  "unit": "zb",
+  "id": "mm_min_is_max",
+  "file": "core/zk_unit.v",
+  "old": "(mm_lt ^ funct3[1]) ? a : b;",
+  "new": "(mm_lt ^ 1'b0) ? a : b;",
+  "nth": 1,
+  "note": "max gives min",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 10.1
+ },
+ {
+  "unit": "zb",
+  "id": "mm_max_is_min",
+  "file": "core/zk_unit.v",
+  "old": "(mm_lt ^ funct3[1]) ? a : b;",
+  "new": "(mm_lt ^ 1'b1) ? a : b;",
+  "nth": 1,
+  "note": "min gives max",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 8.1
+ },
+ {
+  "unit": "zb",
+  "id": "mm_le",
+  "file": "core/zk_unit.v",
+  "old": "funct3[0] ? (a < b) :",
+  "new": "funct3[0] ? (a <= b) :",
+  "nth": 1,
+  "note": "equivalent: the unsigned compare is <= , so equal operands pick the other operand, which holds the same value",
+  "status": "survived",
+  "failed": 0,
+  "tests": 1,
+  "seconds": 37.8
+ },
+ {
+  "unit": "zb",
+  "id": "bmask_amount_4bit",
+  "file": "core/zk_unit.v",
+  "old": "wire [31:0] bmask     = 32'd1 << sh;",
+  "new": "wire [31:0] bmask     = 32'd1 << sh[3:0];",
+  "nth": 1,
+  "note": "the bit index drops its top bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 11.3
+ },
+ {
+  "unit": "zb",
+  "id": "bclr_is_bset",
+  "file": "core/zk_unit.v",
+  "old": "(funct7 == 7'b0100100) ? (a & ~bmask) :",
+  "new": "(funct7 == 7'b0100100) ? (a | bmask) :",
+  "nth": 1,
+  "note": "bclr sets the bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 11.1
+ },
+ {
+  "unit": "zb",
+  "id": "bset_is_binv",
+  "file": "core/zk_unit.v",
+  "old": "(funct7 == 7'b0010100) ? (a | bmask) : (a ^ bmask);",
+  "new": "(funct7 == 7'b0010100) ? (a ^ bmask) : (a ^ bmask);",
+  "nth": 1,
+  "note": "bset inverts the bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 14.6
+ },
+ {
+  "unit": "zb",
+  "id": "binv_is_bset",
+  "file": "core/zk_unit.v",
+  "old": "(funct7 == 7'b0010100) ? (a | bmask) : (a ^ bmask);",
+  "new": "(funct7 == 7'b0010100) ? (a | bmask) : (a | bmask);",
+  "nth": 1,
+  "note": "binv sets the bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 12.1
+ },
+ {
+  "unit": "zb",
+  "id": "bext_inverted",
+  "file": "core/zk_unit.v",
+  "old": "{31'd0, a[sh]}",
+  "new": "{31'd0, ~a[sh]}",
+  "nth": 1,
+  "note": "bext returns the complement",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 12.1
+ },
+ {
+  "unit": "zb",
+  "id": "bext_f3",
+  "file": "core/zk_unit.v",
+  "old": "(funct3 == 3'b101 && funct7 == 7'b0100100))",
+  "new": "(funct3 == 3'b101 && funct7 == 7'b0110100))",
+  "nth": 1,
+  "note": "bext funct7 wrong: not routed",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 12.2
+ },
+ {
+  "unit": "zb",
+  "id": "ctz_not_reversed",
+  "file": "core/zk_unit.v",
+  "old": "wire [31:0] cz_in     = is_ctz ? bitrev32(a) : a;",
+  "new": "wire [31:0] cz_in     = a;",
+  "nth": 1,
+  "note": "ctz counts leading zeros",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 31.5
+ },
+ {
+  "unit": "zb",
+  "id": "clz_reversed",
+  "file": "core/zk_unit.v",
+  "old": "wire [31:0] cz_in     = is_ctz ? bitrev32(a) : a;",
+  "new": "wire [31:0] cz_in     = bitrev32(a);",
+  "nth": 1,
+  "note": "clz counts trailing zeros",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 31.6
+ },
+ {
+  "unit": "zb",
+  "id": "clz_zero_31",
+  "file": "core/zk_unit.v",
+  "old": "clz32 = (v == 32'd0) ? 6'd32 : {1'b0, n};",
+  "new": "clz32 = (v == 32'd0) ? 6'd31 : {1'b0, n};",
+  "nth": 1,
+  "note": "clz of zero is 31, not 32",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 28.5
+ },
+ {
+  "unit": "zb",
+  "id": "clz_step16",
+  "file": "core/zk_unit.v",
+  "old": "if (x[31:16] == 16'd0) begin n[4] = 1'b1; x = {x[15:0], 16'd0}; end",
+  "new": "if (x[31:16] == 16'd0) begin n[4] = 1'b1; x = {x[15:0], 16'd1}; end",
+  "nth": 1,
+  "note": "equivalent: a stray one shifted in at the 16-bit step only shows when the operand is zero, which the zero test overrides",
+  "status": "survived",
+  "failed": 0,
+  "tests": 1,
+  "seconds": 35.2
+ },
+ {
+  "unit": "zb",
+  "id": "clz_step4",
+  "file": "core/zk_unit.v",
+  "old": "if (x[31:28] == 4'd0)  begin n[2] = 1'b1;",
+  "new": "if (x[31:29] == 3'd0)  begin n[2] = 1'b1;",
+  "nth": 1,
+  "note": "the 4-bit step tests 3 bits",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 27.6
+ },
+ {
+  "unit": "zb",
+  "id": "cpop_drops_bit",
+  "file": "core/zk_unit.v",
+  "old": "popcount32 = {1'b0, p16[4:0]} + {1'b0, p16[9:5]};",
+  "new": "popcount32 = {1'b0, p16[4:0]} + {2'b0, p16[8:5]};",
+  "nth": 1,
+  "note": "the last adder loses a bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 32.1
+ },
+ {
+  "unit": "zb",
+  "id": "cpop_first_level",
+  "file": "core/zk_unit.v",
+  "old": "p2[2*k +: 2]  = {1'b0, v[2*k]} + {1'b0, v[2*k+1]};",
+  "new": "p2[2*k +: 2]  = {1'b0, v[2*k]} + {1'b0, v[(2*k+2) % 32]};",
+  "nth": 1,
+  "note": "the first level pairs the wrong bits",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 30.1
+ },
+ {
+  "unit": "zb",
+  "id": "sext_b_zero",
+  "file": "core/zk_unit.v",
+  "old": "{{24{a[7]}}, a[7:0]}",
+  "new": "{24'd0, a[7:0]}",
+  "nth": 1,
+  "note": "sext.b zero-extends",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 29.8
+ },
+ {
+  "unit": "zb",
+  "id": "sext_h_bit",
+  "file": "core/zk_unit.v",
+  "old": "{{16{a[15]}}, a[15:0]}",
+  "new": "{{16{a[14]}}, a[15:0]}",
+  "nth": 1,
+  "note": "sext.h replicates the wrong bit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 29.5
+ },
+ {
+  "unit": "zb",
+  "id": "sext_select",
+  "file": "core/zk_unit.v",
+  "old": "(insn[24:20] == 5'd4) ? {{24{a[7]}}",
+  "new": "(insn[24:20] == 5'd6) ? {{24{a[7]}}",
+  "nth": 1,
+  "note": "sext.b select wrong",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 31.1
+ },
+ {
+  "unit": "zb",
+  "id": "cpop_select",
+  "file": "core/zk_unit.v",
+  "old": "(insn[24:20] == 5'd2) ? {26'd0, pop}",
+  "new": "(insn[24:20] == 5'd3) ? {26'd0, pop}",
+  "nth": 1,
+  "note": "cpop select wrong: gives a count of leading zeros",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 29.2
+ },
+ {
+  "unit": "zb",
+  "id": "orcb_any_to_and",
+  "file": "core/zk_unit.v",
+  "old": "{{8{|a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}}",
+  "new": "{{8{&a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}}",
+  "nth": 1,
+  "note": "orc.b reduces the top byte with AND",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 30.1
+ },
+ {
+  "unit": "zb",
+  "id": "orcb_byte_order",
+  "file": "core/zk_unit.v",
+  "old": "{{8{|a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}}",
+  "new": "{{8{|a[7:0]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[31:24]}}}",
+  "nth": 1,
+  "note": "orc.b swaps the outer bytes",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 33.9
+ },
+ {
+  "unit": "zb",
+  "id": "orcb_imm",
+  "file": "core/zk_unit.v",
+  "old": "wire        sel_orcb  = is_imm && funct3 == 3'b101 && imm == 12'h287;",
+  "new": "wire        sel_orcb  = is_imm && funct3 == 3'b101 && imm == 12'h288;",
+  "nth": 1,
+  "note": "orc.b immediate wrong",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 32.9
+ },
+ {
+  "unit": "zb",
+  "id": "sel_cnt_f7",
+  "file": "core/zk_unit.v",
+  "old": "wire        sel_cnt   = is_imm && funct3 == 3'b001 && funct7 == 7'b0110000;",
+  "new": "wire        sel_cnt   = is_imm && funct3 == 3'b001 && funct7 == 7'b0110001;",
+  "nth": 1,
+  "note": "the clz group not routed",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 29.5
+ },
+ {
+  "unit": "zb",
+  "id": "sel_b_priority",
+  "file": "core/zk_unit.v",
+  "old": "    if (sel_b) begin\n      result = b_result;",
+  "new": "    if (1'b0) begin\n      result = b_result;",
+  "nth": 1,
+  "note": "the B-extension result is never selected",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 4.9
+ },
+ {
+  "unit": "zb",
+  "id": "rol_amount",
+  "file": "core/zk_unit.v",
+  "old": "wire [31:0] rot    = rotr(a, is_rol ? (5'd0 - sh) : sh);",
+  "new": "wire [31:0] rot    = rotr(a, sh);",
+  "nth": 1,
+  "note": "rol rotates right",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 17.9
+ },
+ {
+  "unit": "zb",
+  "id": "andn_is_and",
+  "file": "core/zk_unit.v",
+  "old": "3'b111:  result = a & ~b;",
+  "new": "3'b111:  result = a & b;",
+  "nth": 1,
+  "note": "andn computes and",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 14.5
+ },
+ {
+  "unit": "zb",
+  "id": "orn_is_or",
+  "file": "core/zk_unit.v",
+  "old": "3'b110:  result = a | ~b;",
+  "new": "3'b110:  result = a | b;",
+  "nth": 1,
+  "note": "orn computes or",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 15.1
+ },
+ {
+  "unit": "zb",
+  "id": "xnor_is_xor",
+  "file": "core/zk_unit.v",
+  "old": "default: result = ~(a ^ b);",
+  "new": "default: result = (a ^ b);",
+  "nth": 1,
+  "note": "xnor computes xor",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 15.8
+ },
+ {
+  "unit": "zb",
+  "id": "rev8_order",
+  "file": "core/zk_unit.v",
+  "old": "result = {a[7:0], a[15:8], a[23:16], a[31:24]};  // rev8",
+  "new": "result = {a[7:0], a[23:16], a[15:8], a[31:24]};  // rev8",
+  "nth": 1,
+  "note": "rev8 swaps the wrong bytes",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 32.3
  },
  {
   "unit": "muldiv",
@@ -166,7 +621,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.8
+  "seconds": 2.0
  },
  {
   "unit": "muldiv",
@@ -192,7 +647,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.2
  },
  {
   "unit": "muldiv",
@@ -205,7 +660,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 2.2
+  "seconds": 2.4
  },
  {
   "unit": "muldiv",
@@ -218,7 +673,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 2.1
+  "seconds": 2.2
  },
  {
   "unit": "muldiv",
@@ -231,7 +686,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.8
+  "seconds": 1.9
  },
  {
   "unit": "muldiv",
@@ -244,7 +699,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.1
  },
  {
   "unit": "muldiv",
@@ -257,7 +712,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.1
  },
  {
   "unit": "muldiv",
@@ -270,7 +725,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.1
  },
  {
   "unit": "muldiv",
@@ -283,7 +738,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 3.8
+  "seconds": 4.2
  },
  {
   "unit": "muldiv",
@@ -296,7 +751,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.0
  },
  {
   "unit": "muldiv",
@@ -309,7 +764,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 2.0
+  "seconds": 1.6
  },
  {
   "unit": "muldiv",
@@ -335,7 +790,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 3,
-  "seconds": 4.2
+  "seconds": 4.1
  },
  {
   "unit": "hazard",
@@ -348,7 +803,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.1
+  "seconds": 35.6
  },
  {
   "unit": "hazard",
@@ -361,7 +816,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 31.4
+  "seconds": 33.6
  },
  {
   "unit": "hazard",
@@ -374,7 +829,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.7
+  "seconds": 35.9
  },
  {
   "unit": "hazard",
@@ -387,7 +842,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.2
+  "seconds": 34.8
  },
  {
   "unit": "hazard",
@@ -400,7 +855,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.8
+  "seconds": 33.0
  },
  {
   "unit": "hazard",
@@ -413,7 +868,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 32.1
+  "seconds": 30.1
  },
  {
   "unit": "hazard",
@@ -426,7 +881,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.9
+  "seconds": 28.5
  },
  {
   "unit": "hazard",
@@ -439,7 +894,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.7
+  "seconds": 30.5
  },
  {
   "unit": "hazard",
@@ -452,7 +907,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.1
+  "seconds": 32.0
  },
  {
   "unit": "hazard",
@@ -465,7 +920,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.3
+  "seconds": 34.4
  },
  {
   "unit": "hazard",
@@ -478,7 +933,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 32.2
+  "seconds": 27.5
  },
  {
   "unit": "hazard",
@@ -491,7 +946,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 30.9
+  "seconds": 31.1
  },
  {
   "unit": "hazard",
@@ -504,7 +959,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.0
+  "seconds": 30.8
  },
  {
   "unit": "hazard",
@@ -517,7 +972,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.2
+  "seconds": 30.8
  },
  {
   "unit": "hazard",
@@ -530,7 +985,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.6
+  "seconds": 31.4
  },
  {
   "unit": "hazard",
@@ -543,7 +998,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.6
+  "seconds": 31.1
  },
  {
   "unit": "decoder",
@@ -569,7 +1024,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.0
+  "seconds": 17.2
  },
  {
   "unit": "decoder",
@@ -582,7 +1037,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.9
+  "seconds": 17.3
  },
  {
   "unit": "decoder",
@@ -595,7 +1050,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.5
+  "seconds": 15.9
  },
  {
   "unit": "decoder",
@@ -608,7 +1063,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.5
+  "seconds": 16.5
  },
  {
   "unit": "decoder",
@@ -621,7 +1076,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.1
+  "seconds": 17.9
  },
  {
   "unit": "decoder",
@@ -634,7 +1089,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.6
+  "seconds": 20.0
  },
  {
   "unit": "decoder",
@@ -647,7 +1102,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.9
+  "seconds": 17.0
  },
  {
   "unit": "decoder",
@@ -660,7 +1115,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.8
+  "seconds": 18.2
  },
  {
   "unit": "decoder",
@@ -673,7 +1128,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.9
+  "seconds": 20.3
  },
  {
   "unit": "decoder",
@@ -686,7 +1141,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.7
+  "seconds": 20.3
  },
  {
   "unit": "decoder",
@@ -699,7 +1154,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.9
+  "seconds": 17.3
  },
  {
   "unit": "decoder",
@@ -712,7 +1167,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 25.8
+  "seconds": 24.5
  },
  {
   "unit": "decoder",
@@ -725,7 +1180,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 25.8
+  "seconds": 26.0
  },
  {
   "unit": "decoder",
@@ -738,7 +1193,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 24.9
+  "seconds": 25.4
  },
  {
   "unit": "decoder",
@@ -751,7 +1206,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 36.6
+  "seconds": 36.3
  },
  {
   "unit": "decoder",
@@ -764,7 +1219,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.5
+  "seconds": 14.4
  },
  {
   "unit": "decoder",
@@ -777,7 +1232,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.7
+  "seconds": 15.6
  },
  {
   "unit": "decoder",
@@ -790,7 +1245,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 19.1
+  "seconds": 14.6
  },
  {
   "unit": "decoder",
@@ -803,7 +1258,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 22.9
+  "seconds": 22.3
  },
  {
   "unit": "decoder",
@@ -816,7 +1271,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.9
+  "seconds": 13.5
  },
  {
   "unit": "decoder",
@@ -829,7 +1284,124 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 18.4
+  "seconds": 21.9
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_shadd_missing",
+  "file": "core/decoder.v",
+  "old": "(funct7 == 7'b0010000 && (funct3 == 3'b010 || funct3 == 3'b100 || funct3 == 3'b110)) ||",
+  "new": "(funct7 == 7'b0010000 && (funct3 == 3'b010 || funct3 == 3'b100)) ||",
+  "nth": 1,
+  "note": "sh3add not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 19.9
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_minmax_f3",
+  "file": "core/decoder.v",
+  "old": "(funct7 == 7'b0000101 && funct3[2]) ||",
+  "new": "(funct7 == 7'b0000101 && funct3[2] && funct3[1:0] != 2'b11) ||",
+  "nth": 1,
+  "note": "maxu not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 19.7
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_bclr_missing",
+  "file": "core/decoder.v",
+  "old": "(funct7 == 7'b0100100 && (funct3 == 3'b001 || funct3 == 3'b101)) ||",
+  "new": "(funct7 == 7'b0100100 && (funct3 == 3'b101)) ||",
+  "nth": 1,
+  "note": "bclr not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 23.3
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_cpop_missing",
+  "file": "core/decoder.v",
+  "old": "imm12[4:0] == 5'd2 || imm12[4:0] == 5'd4 ||",
+  "new": "imm12[4:0] == 5'd3 || imm12[4:0] == 5'd4 ||",
+  "nth": 1,
+  "note": "cpop not routed (and a reserved encoding is)",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 20.7
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_sexth_missing",
+  "file": "core/decoder.v",
+  "old": "imm12[4:0] == 5'd5)))) ||",
+  "new": "imm12[4:0] == 5'd6)))) ||",
+  "nth": 1,
+  "note": "sext.h not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 22.3
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_orcb_missing",
+  "file": "core/decoder.v",
+  "old": "imm12 == 12'h287))));",
+  "new": "imm12 == 12'h288))));",
+  "nth": 1,
+  "note": "orc.b not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 21.6
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_bexti_missing",
+  "file": "core/decoder.v",
+  "old": "(funct3 == 3'b101 && (funct7 == 7'b0100100 || imm12 == 12'h287))",
+  "new": "(funct3 == 3'b101 && (imm12 == 12'h287))",
+  "nth": 1,
+  "note": "bexti not routed to the extension unit",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 22.2
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_imm_wb_missing",
+  "file": "core/decoder.v",
+  "old": "if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select",
+  "new": "if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;    // the extension result select",
+  "nth": 1,
+  "note": "an OP-IMM B-extension instruction writes the ALU result",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 22.7
+ },
+ {
+  "unit": "decoder",
+  "id": "zb_reg_wb_missing",
+  "file": "core/decoder.v",
+  "old": "if (is_zk || is_zb) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select",
+  "new": "if (is_zk) ctrl[`CTRL_WB_SEL] = WB_DSP;  // the extension result select",
+  "nth": 1,
+  "note": "an OP B-extension instruction writes the ALU result",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 20.7
  },
  {
   "unit": "rvc",
@@ -842,7 +1414,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.6
+  "seconds": 4.2
  },
  {
   "unit": "rvc",
@@ -855,7 +1427,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.7
+  "seconds": 5.8
  },
  {
   "unit": "rvc",
@@ -868,7 +1440,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.1
+  "seconds": 4.6
  },
  {
   "unit": "rvc",
@@ -881,7 +1453,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.3
+  "seconds": 7.7
  },
  {
   "unit": "rvc",
@@ -894,7 +1466,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.6
+  "seconds": 7.6
  },
  {
   "unit": "rvc",
@@ -907,7 +1479,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 8.5
+  "seconds": 10.1
  },
  {
   "unit": "rvc",
@@ -920,7 +1492,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.6
+  "seconds": 7.2
  },
  {
   "unit": "rvc",
@@ -933,7 +1505,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 7.0
+  "seconds": 8.4
  },
  {
   "unit": "rvc",
@@ -946,7 +1518,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.7
+  "seconds": 6.8
  },
  {
   "unit": "rvc",
@@ -959,7 +1531,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.5
+  "seconds": 7.0
  },
  {
   "unit": "rvc",
@@ -972,7 +1544,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.4
+  "seconds": 3.5
  },
  {
   "unit": "rvc",
@@ -985,7 +1557,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.2
+  "seconds": 3.6
  },
  {
   "unit": "rvc",
@@ -998,7 +1570,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 7.7
+  "seconds": 9.2
  },
  {
   "unit": "rvc",
@@ -1011,7 +1583,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.4
+  "seconds": 7.3
  },
  {
   "unit": "csr",
@@ -1024,7 +1596,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1050,7 +1622,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.0
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1102,7 +1674,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.8
+  "seconds": 2.2
  },
  {
   "unit": "csr",
@@ -1128,7 +1700,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1141,7 +1713,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "unit": "csr",
@@ -1154,7 +1726,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.4
  },
  {
   "unit": "csr",
@@ -1167,7 +1739,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.0
+  "seconds": 1.3
  },
  {
   "unit": "csr",
@@ -1180,7 +1752,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "unit": "csr",
@@ -1193,7 +1765,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1206,7 +1778,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.1
+  "seconds": 2.3
  },
  {
   "unit": "csr",
@@ -1245,6 +1817,19 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "misa_no_b",
+  "file": "core/csr.v",
+  "old": "32'h4000_1107",
+  "new": "32'h4000_1105",
+  "nth": 1,
+  "note": "misa does not report the B extension",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
   "seconds": 1.1
  },
  {
@@ -1258,7 +1843,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.1
  },
  {
   "unit": "bp",
@@ -1271,7 +1856,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 1.2
+  "seconds": 1.4
  },
  {
   "unit": "bp",
@@ -1349,7 +1934,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "unit": "bp",
@@ -1362,7 +1947,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "unit": "bp",
@@ -1375,7 +1960,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "unit": "bp",
@@ -1388,7 +1973,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 1.2
+  "seconds": 1.4
  },
  {
   "unit": "bp",
@@ -1427,7 +2012,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 1.1
+  "seconds": 1.3
  },
  {
   "unit": "bp",
@@ -1453,7 +2038,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 1.1
+  "seconds": 1.3
  },
  {
   "unit": "bp",
@@ -1479,7 +2064,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 1.2
+  "seconds": 1.4
  },
  {
   "unit": "dcache",
@@ -1492,7 +2077,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 55.8
+  "seconds": 57.5
  },
  {
   "unit": "dcache",
@@ -1505,7 +2090,7 @@
   "status": "killed",
   "failed": 9,
   "tests": 11,
-  "seconds": 50.1
+  "seconds": 59.2
  },
  {
   "unit": "dcache",
@@ -1518,7 +2103,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 66.6
+  "seconds": 73.1
  },
  {
   "unit": "dcache",
@@ -1531,7 +2116,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 53.3
+  "seconds": 57.5
  },
  {
   "unit": "dcache",
@@ -1544,7 +2129,7 @@
   "status": "killed",
   "failed": 7,
   "tests": 11,
-  "seconds": 54.3
+  "seconds": 60.6
  },
  {
   "unit": "dcache",
@@ -1557,7 +2142,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 52.2
+  "seconds": 56.9
  },
  {
   "unit": "dcache",
@@ -1570,7 +2155,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 54.2
+  "seconds": 44.8
  },
  {
   "unit": "dcache",
@@ -1583,7 +2168,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 55.3
+  "seconds": 44.1
  },
  {
   "unit": "dcache",
@@ -1596,7 +2181,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 52.0
+  "seconds": 46.5
  },
  {
   "unit": "dcache",
@@ -1609,7 +2194,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 54.1
+  "seconds": 33.6
  },
  {
   "unit": "dcache",
@@ -1622,7 +2207,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 56.2
+  "seconds": 50.3
  },
  {
   "unit": "dcache",
@@ -1635,7 +2220,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 52.4
+  "seconds": 46.0
  },
  {
   "unit": "dcache",
@@ -1648,7 +2233,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 51.4
+  "seconds": 37.1
  },
  {
   "unit": "dcache",
@@ -1661,7 +2246,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 53.2
+  "seconds": 49.7
  },
  {
   "unit": "dcache",
@@ -1674,6 +2259,6 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 49.6
+  "seconds": 40.8
  }
 ]

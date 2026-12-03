@@ -127,7 +127,7 @@ def fig_soc():
     b += box(50, 105, 225, 80, ["fetch (IF1, IF2),", "RVC alignment"], BLUE)
     b += box(285, 105, 225, 80, ["decode, register", "file, hazard unit"], BLUE)
     b += box(520, 105, 225, 80, ["branch predictor", "BTB 64, BHT 256"], BLUE)
-    b += box(50, 197, 342, 80, ["execute (EX): ALU, divider,", "Zk, GF, AGU, loop, branch"], BLUE)
+    b += box(50, 197, 342, 80, ["execute (EX): ALU, divider,", "B, Zk, GF, AGU, loop, branch"], BLUE)
     b += box(403, 197, 342, 80, ["memory (MEM): multiply,", "mod-q finish, AMO, CSR, trap"], BLUE)
     for i, (l1, l2) in enumerate([("dsp_unit", "acc, 40 bits"), ("mq_unit", "mod q, 2 lanes"),
                                   ("csr, counters,", "perf_events"), ("zkr_entropy", "seed CSR")]):
@@ -207,7 +207,7 @@ def fig_pipeline():
         "IF1": [["I-cache", "BRAM read"], ["next-PC mux", "(pc_if)"]],
         "IF2": [["tag compare,", "way select"], ["align, RVC", "expand"], ["BTB / BHT", "lookup"]],
         "ID": [["decoder"], ["hazard unit"], ["registers,", "2 read ports"]],
-        "EX": [["forwarding", "muxes A, B"], ["ALU, Zk, GF,", "AGU, acc.rd"], ["divider", "(33 cycles)"],
+        "EX": [["forwarding", "muxes A, B"], ["ALU, B, Zk, GF,", "AGU, acc.rd"], ["divider", "(33 cycles)"],
                ["branch, loop", "resolve"]],
         "MEM": [["D-cache", "access"], ["multiply", "33 × 33"], ["mod q, MAC", "products"], ["CSR, AMO,", "trap entry"]],
         "WB": [["result mux"], ["register", "write"]],
@@ -383,7 +383,7 @@ def fig_encoding():
         x = 20 + i * 160
         b.append(rect(x, lg - 17, 22, 22, col, TINT[col], rx=2, sw=1.4))
         b.append(text(x + 30, lg, label, 19))
-    b.append(text(20, lg + 40, "Standard opcodes: Zk in OP (0110011) and OP-IMM (0010011); A in AMO (0101111), funct3 010.",
+    b.append(text(20, lg + 40, "Standard opcodes: B and Zk in OP (0110011) and OP-IMM (0010011); A in AMO (0101111), funct3 010.",
                   19))
     b.append(text(20, lg + 72, "From rtl/core/decoder.v and the extension documents; not a measurement.", 19, fill=MUT))
     return svg(lg + 90, b, "BRV32P instruction formats and custom opcode map")

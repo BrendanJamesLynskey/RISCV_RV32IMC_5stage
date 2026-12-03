@@ -13,6 +13,8 @@
 #                        (and print the window's instruction mix, insn_mix.py)
 #   CPI=1                also run the CPI breakdown of the timed region
 #                        (tests/bench/cpi_breakdown.py, through a named pipe)
+#   MARCH=rv32imac_zicsr_zba_zbb_zbs   the -march (default rv32imac_zicsr; with B the compiler uses sh1add, min, max and so on,
+#                        and Spike gets the same -march for the lockstep). BTAG names the run directory.
 #   SIM=verilator        the fast simulator (tests/bench/sim.sh); the default is Icarus
 #   VTB=<dir>            an already built Verilator testbench directory (sim_build output)
 # perf: seeds 0,0,0x66 (the 2K performance run); valid: 0x3415,0x3415,0x66
@@ -30,7 +32,7 @@ ITERATIONS="${ITERATIONS:-100}"
 LOCKSTEP="${LOCKSTEP:-0}"
 CPI="${CPI:-0}"
 SPIKE="${SPIKE:-$(command -v spike || echo "$HOME/.local/opt/spike/bin/spike")}"
-MARCH="rv32imac_zicsr"
+MARCH="${MARCH:-rv32imac_zicsr}"
 COREMARK_REPO="https://github.com/eembc/coremark.git"
 COREMARK_COMMIT="1f483d5b8316753a742cbf5590caf5bd0a4e4777"   # main, 2 Dec 2026
 CM="$ROOT/build/coremark"
@@ -46,7 +48,7 @@ case "$RUN" in
   valid) RUNDEF=-DVALIDATION_RUN=1 ;;
   *) echo "usage: $0 [perf|valid]" >&2; exit 2 ;;
 esac
-TAG="${RUN}_it${ITERATIONS}_$(echo "$OPT" | tr -d ' ' | tr -c 'A-Za-z0-9\n' '_')"
+TAG="${RUN}_it${ITERATIONS}_$(echo "$OPT" | tr -d ' ' | tr -c 'A-Za-z0-9\n' '_')${BTAG:-}"
 B="$HERE/build/coremark_$TAG"
 mkdir -p "$B"
 

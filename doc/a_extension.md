@@ -7,7 +7,7 @@ The core implements the RV32A instructions of the unprivileged specification (ve
 standard extension for atomic instructions) for **one hart**: `LR.W`, `SC.W` and `AMOSWAP.W`, `AMOADD.W`,
 `AMOXOR.W`, `AMOAND.W`, `AMOOR.W`, `AMOMIN.W`, `AMOMAX.W`, `AMOMINU.W`, `AMOMAXU.W`, each with the `aq` and `rl`
 bits accepted. There is no Zacas, no Zabha and no Zawrs (those are separate extensions). `misa` reads
-`0x40001105` (MXL 32, extensions A, C, I and M).
+`0x40001105` (MXL 32, extensions A, C, I and M) when the A extension was added, and `0x40001107` since the B extension ([b_extension.md](b_extension.md)).
 
 ## 1. Requirements
 
@@ -57,7 +57,7 @@ written, and that is the programmer's concern. It is not atomic against a bus ma
 is none. The specification lets a platform refuse AMOs in a region with an access fault; this core does not, because
 it has no access-fault cause today and a peripheral register is a legal place for a software spin-lock bit.
 
-**`misa`** (`rtl/core/csr.v`, address 0x301) is new: read-only `0x40001105`, writes ignored (the fields are fixed,
+**`misa`** (`rtl/core/csr.v`, address 0x301) is new: read-only `0x40001105` (`0x40001107` since the B extension), writes ignored (the fields are fixed,
 which is legal WARL behaviour). Before this change reading `misa` returned 0 ("not implemented"). Spike's `misa` is
 writable, so a test that writes it would differ; none does.
 

@@ -2,7 +2,7 @@
 
 A synthesisable RV32IMAC RISC-V SoC implemented in Verilog-2001.
 
-**The name.** BRV32P is a core name, not an ISA string: **B** for Brendan's, **RV32** for the 32-bit RISC-V base, **P** for pipelined (five stages). The core does not implement the ratified B (bit-manipulation) extension or the draft P (packed-SIMD) extension; its ISA string is `RV32IMAC_Zicsr_Zifencei_Zbkb_Zbkc_Zbkx_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`, Machine mode only, and `misa` reads `0x40001105` (I, M, A, C; the B and P bits clear). Xbrvdsp is a custom extension in the custom-0 and custom-1 opcode spaces.
+**The name.** BRV32P is a core name, not an ISA string: **B** for Brendan's, **RV32** for the 32-bit RISC-V base, **P** for pipelined (five stages). The core implements the ratified B (bit-manipulation) extension, Zba, Zbb and Zbs (the B in the name stands for Brendan's, not for this extension); it does not implement the draft P (packed-SIMD) extension. Its ISA string is `RV32IMACB_Zicsr_Zifencei_Zba_Zbb_Zbkb_Zbkc_Zbkx_Zbs_Zknd_Zkne_Zknh_Zkr_Zkt_Xbrvdsp`, Machine mode only, and `misa` reads `0x40001107` (I, M, A, C, B; the P bit clear). Xbrvdsp is a custom extension in the custom-0 and custom-1 opcode spaces.
 
 Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-associative caches, an AXI4-Lite bus fabric, and an M-extension multiply/divide unit.
 
@@ -14,7 +14,7 @@ Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-ass
 - **ML-KEM-512 on the board, with constant-time Decaps measured there:** KeyGen, Encaps and Decaps take the cycles the simulation predicts, and Decaps takes equal cycles for valid and tampered ciphertexts for six keys ([doc/kem_demo.md](doc/kem_demo.md), [doc/constant_time.md](doc/constant_time.md)).
 - **Secure boot on the board:** a genuine image boots, an image with one bit flipped is refused ([doc/secure_boot.md](doc/secure_boot.md)).
 - **A real-time spectrogram on the board:** with the Xbrvdsp DSP extension the core keeps real time with 0 frames dropped; plain RV32IMC does not ([doc/stft_demo.md](doc/stft_demo.md)).
-- **Industry-standard benchmarks in RTL simulation:** 2.66 CoreMark/MHz at `-O2` (3.01 at `-O3 -funroll-loops`) and an Embench IoT speed of 0.78 per MHz against its Cortex-M4 reference, with the lost cycles attributed: in CoreMark to load-use, conditional branches, multiply-use and straddles. Call and return prediction (the BTB learns jumps, a 4-entry return-address stack predicts returns) took CoreMark from 2.56 to 2.66 and Embench from 0.75 to 0.78, with the stack depth, JALR handling and BTB size chosen by measurement ([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)). The instruction cache's size was chosen from these benchmarks: 8 KB instead of 2 KB took Embench from 0.59 to 0.75 per MHz with no benchmark slower, within the board's timing margin ([doc/industry_benchmarks.md](doc/industry_benchmarks.md), [doc/cache_sweeps.md](doc/cache_sweeps.md)).
+- **Industry-standard benchmarks in RTL simulation:** 2.66 CoreMark/MHz at `-O2` (3.01 at `-O3 -funroll-loops`; 2.74 and 3.13 when the compiler uses the B extension, Zba, Zbb and Zbs, which cost about 400 LUTs and kept +1.54 ns and +0.67 ns of setup slack on the two board builds, tool estimates: [doc/b_extension.md](doc/b_extension.md)) and an Embench IoT speed of 0.78 per MHz against its Cortex-M4 reference, with the lost cycles attributed: in CoreMark to load-use, conditional branches, multiply-use and straddles. Call and return prediction (the BTB learns jumps, a 4-entry return-address stack predicts returns) took CoreMark from 2.56 to 2.66 and Embench from 0.75 to 0.78, with the stack depth, JALR handling and BTB size chosen by measurement ([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)). The instruction cache's size was chosen from these benchmarks: 8 KB instead of 2 KB took Embench from 0.59 to 0.75 per MHz with no benchmark slower, within the board's timing margin ([doc/industry_benchmarks.md](doc/industry_benchmarks.md), [doc/cache_sweeps.md](doc/cache_sweeps.md)).
 - **A specification with evidence for each requirement**, including a traceability table with a board column ([doc/specification.md](doc/specification.md)).
 
 Results are labelled as board measurements, simulation or tool results throughout, so the evidence behind each number is clear.
@@ -25,7 +25,7 @@ Results are labelled as board measurements, simulation or tool results throughou
 
 | Category | Detail |
 |---|---|
-| **ISA** | RV32IMAC — Base Integer, Multiply/Divide, Atomics (LR.W, SC.W and the nine AMO*.W for one hart; word reservation cleared by SC, traps and MRET; `misa` reads `0x40001105`; [doc/a_extension.md](doc/a_extension.md)), Compressed — with the ratified scalar-crypto extensions **Zbkb**, **Zbkc**, **Zbkx**, **Zknh**, **Zkne** and **Zknd** ([doc/crypto_extensions.md](doc/crypto_extensions.md)), plus **Xbrvdsp**, its own DSP extension (multiply-accumulate into a 40-bit accumulator, address generators that load and step a pointer in one instruction (linear or bit-reversed), a hardware loop, saturating and packed-halves arithmetic, a packed GF(2⁸) multiply, and packed arithmetic mod q with NTT butterflies for ML-KEM; [doc/dsp_extension.md](doc/dsp_extension.md), [doc/finite_fields.md](doc/finite_fields.md), [doc/lattice_crypto.md](doc/lattice_crypto.md)) |
+| **ISA** | RV32IMACB — Base Integer, Multiply/Divide, Atomics (LR.W, SC.W and the nine AMO*.W for one hart; word reservation cleared by SC, traps and MRET; `misa` reads `0x40001107`; [doc/a_extension.md](doc/a_extension.md)), Compressed, and the ratified bit-manipulation extension B (**Zba**, **Zbb**, **Zbs**: address shifts-and-add, count, min/max, sign and zero extension, rotate, byte reverse, single-bit operations; [doc/b_extension.md](doc/b_extension.md)) — with the ratified scalar-crypto extensions **Zbkb**, **Zbkc**, **Zbkx**, **Zknh**, **Zkne** and **Zknd** ([doc/crypto_extensions.md](doc/crypto_extensions.md)), plus **Xbrvdsp**, its own DSP extension (multiply-accumulate into a 40-bit accumulator, address generators that load and step a pointer in one instruction (linear or bit-reversed), a hardware loop, saturating and packed-halves arithmetic, a packed GF(2⁸) multiply, and packed arithmetic mod q with NTT butterflies for ML-KEM; [doc/dsp_extension.md](doc/dsp_extension.md), [doc/finite_fields.md](doc/finite_fields.md), [doc/lattice_crypto.md](doc/lattice_crypto.md)) |
 | **Pipeline** | 5-stage (IF / ID / EX / MEM / WB), in-order |
 | **Hazards** | Full data forwarding; load-use, mul-use and csr-use stalls; flush on misprediction |
 | **Branch prediction** | 2-bit saturating BHT + Branch Target Buffer (BTB) for branches and jumps + 4-entry return-address stack |
@@ -107,7 +107,7 @@ BRV32P_RISCV_Core/
 │   │   ├── dsp_unit.v                # Xbrvdsp multiply-accumulate (40-bit accumulator)
 │   │   ├── agu.v                     # Xbrvdsp address generators (ar0-ar3)
 │   │   ├── loop_unit.v               # Xbrvdsp hardware loop (lc, lp_start)
-│   │   ├── zk_unit.v                 # Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd (scalar cryptography)
+│   │   ├── zk_unit.v                 # Zba, Zbb, Zbs (B) and Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd (scalar cryptography)
 │   │   ├── mq_unit.v                 # ML-KEM arithmetic mod q (two 16-bit lanes; products in MEM)
 │   │   ├── mq_finish.v               # mod-q finish: every candidate a ± t − k·q at once, two selects (proven equal to the series form)
 │   │   ├── branch_predictor.v        # BTB + direction predictor: BP_KIND 0-4 (static, 1-bit, 2-bit default, gshare, tournament)
@@ -146,7 +146,10 @@ BRV32P_RISCV_Core/
 │   │   ├── lockstep.py               # Compare the commit log with Spike's (streamed)
 │   │   ├── elf2hex.py                # ELF image → $readmemh hex
 │   │   └── env/                      # Bare-metal test environment (riscv_test.h, link.ld)
-│   ├── directed/                     # Own tests: FENCE.I, misaligned traps, interrupts, uncached peripherals
+│   ├── directed/                     # Own tests: FENCE.I, misaligned traps, interrupts, uncached peripherals; zb.S (every B-extension instruction, written by gen_zb.py from the Python model of the specification)
+│   ├── units/                        # cocotb unit benches (ALU, B extension, divider, decoder, RV32C, hazard unit, CSR file, branch predictor), reference models, mutants (test_zb.py: Zba, Zbb, Zbs)
+│   ├── formal/                       # riscv-formal wrapper and checks, run_subset.sh; insns_a (A-extension specs), insns_b.txt (the 29 B-extension instructions)
+│   ├── random/                       # Constrained-random streams in lockstep with Spike (gen_random.py: plain, AMO, calls and ZB=1 for the bitmanip block)
 │   ├── power/                        # Power from simulated activity: ML-KEM polynomial-product workload, SAIF from xsim
 │   ├── bench/                        # DSP, crypto, finite-field and ML-KEM benchmarks (C), data generator, ML-KEM model, cycle report
 │   │   ├── run_bench.sh              # The kernel benchmarks (dsp.elf): build, run, lockstep, report
@@ -175,7 +178,7 @@ BRV32P_RISCV_Core/
 │   │   └── insn_mix.py               # Calls, returns, jumps, branches, loads, multiplies in a timed window, from a Spike commit log
 │   └── embench/                      # Embench IoT 1.0 board and chip configurations (GPL Embench sources are fetched into build/, never copied here)
 │       ├── run_embench.sh            # Fetch, build with Embench's build_all.py, speed and size scores with its own scripts, CPI per benchmark
-│       ├── config/riscv32/           # chips/brv32p (-O2), chips/brv32p-size (-Os, dummy libraries), boards/brv32p (mcycle triggers, crt0, CPU_MHZ 1)
+│       ├── config/riscv32/           # chips/brv32p (-O2), chips/brv32p-b (-O2 with Zba, Zbb, Zbs), chips/brv32p-size (-Os, dummy libraries), boards/brv32p (mcycle triggers, crt0, CPU_MHZ 1)
 │       ├── run_brv32p.py, run_one.sh # Embench target module: one benchmark on the testbench, time from mcycle
 │       ├── embench_report.py         # Per-benchmark table, geometric mean and SD (speed and size)
 │       └── link.ld                   # 64 KB layout, start-up first
@@ -218,6 +221,7 @@ BRV32P_RISCV_Core/
 │   ├── secure_boot.md                # Secure boot: a boot ROM measures the image with Zknh, a write-once fuse block compares, a gate stops the fetch; proofs; what it does not protect against
 │   ├── dsp_extension.md              # Xbrvdsp: encodings, semantics, micro-architecture
 │   ├── dsp_vs_standard.md            # Xbrvdsp against the standard routes: RV32IM fixed point, soft float (measured), RV32IMF (estimated); SNR, code size, area, the P extension
+│   ├── b_extension.md                # B: Zba, Zbb, Zbs: implementation, tests, cost, CoreMark and Embench gain
 │   ├── crypto_extensions.md          # Zbkb/c/x, Zknh, Zkne, Zknd: implementation, tests, SHA-256, AES, CRC-32
 │   ├── board_bringup.md              # The Nexys A7 board build: clock, reset, program load, the bring-up ladder, the live VGA dashboard
 │   ├── board_soak.md                 # Long randomised runs on the board: the UART loader, programs checked against Spike, interrupts the architecture cannot see, what it cannot catch
@@ -373,7 +377,9 @@ board; method, per-benchmark table and the causes of the lost cycles in [doc/ind
 | Benchmark | Result (simulation) | Conditions |
 |---|---|---|
 | EEMBC CoreMark 1.0 | 2.66 CoreMark/MHz (3.01 with `-O3 -funroll-loops`; 2.56 and 2.91 before call and return prediction) | GCC 13.2.0 `-O2 -march=rv32imac_zicsr -mabi=ilp32`; CRCs validated, Spike lockstep matches |
+| EEMBC CoreMark 1.0, with the B extension | 2.74 CoreMark/MHz (3.13 with `-O3 -funroll-loops`): +3.0% and +4.1% from the compiler using Zba, Zbb and Zbs | GCC 13.2.0 `-O2 -march=rv32imac_zicsr_zba_zbb_zbs -mabi=ilp32`; CRCs validated, Spike lockstep matches ([doc/b_extension.md](doc/b_extension.md)) |
 | Embench IoT 1.0, speed | 0.78 per MHz against the Cortex-M4 reference (geometric SD 1.51; 0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) | `-O2`, 19 of 19 benchmarks pass their checks |
+| Embench IoT 1.0, speed, with the B extension | 0.81 per MHz (+3.7%; geometric SD 1.53) | the same benchmarks built with `-march=rv32imac_zicsr_zba_zbb_zbs`, 19 of 19 pass |
 | Embench IoT 1.0, size | 1.20 relative to the reference (geometric SD 1.17) | `-Os`, dummy libraries |
 
 DSP kernels in plain C (`tests/bench/dsp.c`, `-O2`, RV32IMC), with inputs and expected results generated by
@@ -514,16 +520,17 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 | Suite | What it covers | Result |
 |---|---|---|
 | riscv-tests `rv32ui`, `rv32um`, `rv32uc` | Every RV32I, M and C instruction, with bypass and hazard cases | all pass |
+| riscv-tests `rv32uzba`, `rv32uzbb`, `rv32uzbs` | The 29 instructions of the B extension (Zba, Zbb, Zbs), each assembled for its extension, in lockstep with Spike | all pass |
 | The same `rv32ui`/`rv32um` sources assembled **with C** | Mixed 16/32-bit code: 32-bit instructions straddling words, branches sharing a word | all pass |
 | Directed (`tests/directed`) | The DSP extension (every instruction, rounding, saturation, 40-bit wrap and readback; a MAC interrupted in EX leaves the accumulator untouched; the address generators' strides, extension, readback and precise misaligned traps, and interrupted `lw.a` loops; `sadd`/`ssub` at and across both limits; `radd16`/`rsub16`/`pk16` at the extremes; bit-reversed addressing (8, 4 and 1024 points, and the wrap); hardware loops of 0 to many passes, one-instruction bodies, branches and compressed code in the body, save and restore around an inner loop, and interrupts at the loop end; the packed GF(2⁸) multiply in two fields and a polynomial with bit 7 set, `gf.cfg` straight before its use, and a `gf.cfg` behind a trapping load; arithmetic mod q, every instruction, with ML-KEM's and Falcon's q, `mq.zeta` and `mq.cfg` straight before their use, `mqmul2`'s second MEM cycle with a load miss and a dependent instruction behind it, and `mq.cfg`/`mq.zeta` behind trapping loads); Zbkb, Zbkc, Zbkx, Zknh, Zkne and Zknd, every instruction (AES with every byte select, carry-less products at the edges, permutes with out-of-range indexes) against Python and Spike, with forwarding; a multiply's or a CSR instruction's result used by the next instruction in every role (rs1, rs2, branch, store data, load address, JALR target, MAC operand, the next multiply or CSR instruction); FENCE.I on cached code, and in the cycle an I-cache fill completes; a divide that the predictor takes for a taken branch (`btb_alias_div`, found by the board soak); calls and returns that the BTB and the return-address stack predict, nested past the stack, around ECALL/MRET, with mispredicts on a full stack, compressed and x5-linked, and inside hardware loops (`ras_calls`, `dsp_ras_loop`; `ras_events` counts the prediction events); misaligned-access traps; WFI as a no-op, and illegal-instruction traps for unimplemented CSRs and writes to read-only CSRs (`csr_illegal`); the Zkr `seed` CSR (states, consuming a read, a dead source, read-only accesses trapping); timer interrupts (cause, and nothing lost or run twice); peripheral loads and stores bypass the D-cache (the timer count read twice, back to back, after a store, and in bytes and halves) | all pass |
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |
-| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, divider, decoder, RV32C, hazard unit, CSR file, branch predictor against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 14/14 and 22/22 (4 and 64 sets), 287/287 coverage bins |
+| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, B extension, divider, decoder, RV32C, hazard unit, CSR file, branch predictor against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 15/15 and 22/22 (4 and 64 sets), 334/334 coverage bins |
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
-That is 109 applicable upstream ISA tests (rv32ui, rv32um and rv32uc, built without and with C; the rv32ua runs of the A extension and the directed tests are counted separately in their own rows and in [doc/a_extension.md](doc/a_extension.md)). Three upstream tests are listed as not applicable, with reasons in
+That is 109 applicable upstream ISA tests (rv32ui, rv32um and rv32uc, built without and with C; the rv32ua runs of the A extension, the 29 B-extension tests and the directed tests are counted separately in their own rows and in [doc/a_extension.md](doc/a_extension.md), [doc/b_extension.md](doc/b_extension.md)); the whole of `run_isa.sh` is 181 of 181 passing, with three not applicable. Three upstream tests are listed as not applicable, with reasons in
 `run_isa.sh`: `ma_data` twice (needs hardware misaligned access; this core traps, as the spec allows) and
 `fence_i` assembled with C (it overwrites compressed code). Spike behaves identically on all three. The directed
 tests were checked against mutants of the RTL with the behaviour removed, and each mutant fails (a statement from the build session: the mutant list and its log are not in this repository, so REQ-VER-4 is marked Partly met).
@@ -532,14 +539,14 @@ tests were checked against mutants of the RTL with the behaviour removed, and ea
 on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of the AXI fabric and the D-cache with sby.
 `tests/formal/run_subset.sh` is the one command; CI runs it on every pull request. Every `fmax-*` pull request must pass it.
 **Random streams and coverage** (V2, [`doc/verification/02-random-and-coverage.md`](doc/verification/02-random-and-coverage.md)):
-`tests/random/run_random.sh` runs generated programs in lockstep with Spike (CI runs 40 seeds per pull request, a
+`tests/random/run_random.sh` runs generated programs in lockstep with Spike (CI runs 40 seeds of each of six variants per pull request: plain, AMO and calls, and each of them with the B extension's bitmanip block; a
 larger batch nightly); the Rust crate `tools/covtrace` reports functional coverage per source from the pipeline traces.
 **Unit benches and the D-cache environment** (V3, [`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md)):
-`tests/units/run_units.py` runs cocotb benches for the ALU, divider, decoder (with the extension encodings), RV32C
+`tests/units/run_units.py` runs cocotb benches for the ALU, the B extension, divider, decoder (with the extension encodings), RV32C
 expander, hazard unit, CSR file and branch predictor (with the return-address stack) against Python models, with Hypothesis stimulus and coverage bins;
 `tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
 replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
-`tests/units/mutate.py` seeds 129 faults to show the benches can fail (125 of them are caught). CI runs the benches on every
+`tests/units/mutate.py` seeds 174 faults to show the benches can fail (168 of them are caught; the other six change nothing the block's pins show). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 
@@ -728,15 +735,15 @@ Artix-7 on a Digilent Nexys A7-100T; a 10 ns constraint, to measure the achievab
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| LUTs | 15,124 | 63,400 | 23.9% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
-| Registers | 10,885 | 126,800 | 8.6% |
+| LUTs | 15,534 | 63,400 | 24.5% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
+| Registers | 10,944 | 126,800 | 8.6% |
 | Block RAM (36 Kb tiles) | 11 | 135 | 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache |
 | DSP48 | 17 | 240 | the 33×33 RV32M multiplier, the DSP unit's 16×16 multipliers and the mod-q unit's |
-| **Fmax** | **60.0 MHz** | | WNS −6.66 ns at 10 ns (3 Dec 2026, the build with call and return prediction and the 8 KB I-cache; the 8 KB build before it gave 57.2 MHz, the 2 KB build 58.7 MHz and a 16 KB build 60.1 MHz, the same worst path each time, so the spread is run-to-run noise (about ±1.5 MHz) rather than a gain; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
-| Power (vectorless) | 285 mW | | 200 mW dynamic and 85 mW static at the 100 MHz constraint (255 mW for the build before call and return prediction); default toggle rates, so a comparison between designs, not a program's power |
+| **Fmax** | **58.2 MHz** | | WNS −7.20 ns at 10 ns (3 Dec 2026, the build with the B extension, call and return prediction and the 8 KB I-cache; the build before the B extension gave 60.0 MHz (57.7 MHz when re-run in the same session as this one), the 8 KB build before call and return prediction 57.2 MHz, the 2 KB build 58.7 MHz and a 16 KB build 60.1 MHz, the same worst path each time, so the spread is run-to-run noise (about ±1.5 MHz) rather than a loss; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
+| Power (vectorless) | 240 mW | | 155 mW dynamic and 85 mW static at the 100 MHz constraint (285 mW for the build before the B extension, 266 mW when that build was re-run in the same session, and 255 mW before call and return prediction; the estimator's activity propagation, not the B logic, moves the dynamic figure); default toggle rates, so a comparison between designs, not a program's power |
 | Power (simulated activity) | 256 / 200 mW | | Measured on the 63.9 MHz build. ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
 
-**Critical path** (25 logic levels, 16.4 ns, 74% routing): the redirect and counter loop, from the forwarding
+**Critical path** (24 logic levels, 16.9 ns, 74% routing): the redirect and counter loop, from the forwarding
 compare on `rd_addr_mem` through branch resolve, the BTB target and the loop unit's redirect compare into the
 clock enable of a 64-bit performance counter ([doc/fmax_study.md](doc/fmax_study.md), step 1a, is the plan).
 
@@ -783,6 +790,7 @@ predicting in one cycle is what limits the clock now; splitting fetch into two s
 | Multiplier paths pipelined into MEM (step 1b of [doc/fmax_study.md](doc/fmax_study.md)) | **58.7 MHz** (WNS −7.05 ns; a tie with main; one run) | the same redirect and counter loop (16.8 ns); 14,073 LUTs, 9,884 FFs, 10 RAMB tiles, 17 DSP. The FPGA gains nothing from this step, the multipliers were not its limit; as a chip it raises the clock 29% (sky130) and 31% (ASAP7) ([doc/asic_estimate.md](doc/asic_estimate.md)) |
 | 8 KB I-cache by default, chosen from Embench IoT and CoreMark ([doc/cache_sweeps.md](doc/cache_sweeps.md)) | **57.2 MHz** (WNS −7.49 ns; a tie with the 2 KB build, inside the noise; one run) | the same redirect and counter loop (17.2 ns, 25 logic levels): the cache is not on it at any size (2, 4, 8 and 16 KB were each built; 16 KB gave 60.1 MHz). 15,008 LUTs (+935), 10,473 FFs (+589), 11 RAMB tiles (+1), 17 DSP; the extra LUTs and FFs are mostly the I-cache's valid and LRU bits, kept in flip-flops for the one-cycle FENCE.I clear. Embench IoT 0.59 to 0.75 per MHz, CoreMark 2.54 to 2.56, no benchmark slower (simulation). 16 KB was not taken: it left the soak board build +0.12 ns of slack at 50 MHz |
 | Call and return prediction: the BTB learns JAL and JALR, a 4-entry return-address stack predicts returns ([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)) | **60.0 MHz** (WNS −6.66 ns; a tie with the step before, inside the noise; one run) | the same redirect and counter loop (16.4 ns, 25 logic levels), not through the stack. 15,124 LUTs (+116), 10,885 FFs (+412: the two 4-entry stacks of return addresses and three bits per BTB entry), 11 RAMB tiles, 17 DSP. Board builds at 50 MHz: board-top +0.910 ns, soak +0.695 ns of setup slack (tool estimates) |
+| The B extension: Zba, Zbb, Zbs on the Zbkb logic ([doc/b_extension.md](doc/b_extension.md)) | **58.2 MHz** (WNS −7.20 ns; 1.8 MHz below the figure of the step before, but a re-run of main in the same session gave 57.7 MHz, WNS −7.32 ns, so the two builds tie inside the ±1.5 MHz noise; one run each) | the same redirect and counter loop (16.9 ns, 24 logic levels): the forwarding compare on `rd_addr_mem` into the clock enable of a 64-bit `hpmcounter`, not through the B logic. 15,534 LUTs (+388 against the same-session re-run of main, 15,146; +410 against the figure above), 10,944 FFs (+12 against 10,932; +59 against the figure above: no B register exists, the spread is place and route's), 11 RAMB tiles, 17 DSP. Board builds at 50 MHz: board top +1.540 ns (+0.910 before), soak build +0.672 ns (+0.695 before), against the +0.5 ns of REQ-FPGA-5 |
 
 Moving the multiply also cut the DSP48s from 15 to 7: the old RTL wrote three 64-bit products (signed × signed,
 signed × unsigned, unsigned × unsigned), and Vivado built each. One 33×33 signed multiply with the operands

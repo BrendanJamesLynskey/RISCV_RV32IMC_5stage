@@ -120,7 +120,7 @@ def block_diagram():
     # Two-headed arrows carry a request one way and data the other; one-headed arrows are one-way.
     s = Svg(720, 560)
     s.rect(10, 10, 700, 212, "#ffffff", INK, 1.6, 5)
-    s.text(22, 32, "brv32p_core: RV32IMAC, Zk, Zkr, Xbrvdsp (Machine mode)", 15, "start", "bold")
+    s.text(22, 32, "brv32p_core: RV32IMACB, Zk, Zkr, Xbrvdsp (Machine mode)", 15, "start", "bold")
     for i, st in enumerate(["IF", "ID", "EX", "MEM", "WB"]):
         x = 22 + i * 138
         s.rect(x, 44, 124, 26, BLUE, BLUE)
@@ -129,7 +129,7 @@ def block_diagram():
             s.path(f"M{x + 124},57 L{x + 138},57")
     base = [["Branch predictor", "BTB 64, BHT 256", "RAS 4"], ["Decoder", "RV32C expander"], ["Register file", "32 × 32 bit"],
             ["ALU, M unit", "MUL 33×33, DIV"], ["Hazard unit", "forwarding"], ["CSRs, counters", "Zicntr, Zihpm"]]
-    ext = [["Zk unit", "Zbkb/c/x Zknh/e/d"], ["Zkr entropy", "health tests"], ["Xbrvdsp MAC", "40-bit acc"],
+    ext = [["B and Zk unit", "Zba/b/s Zbk* Zkn*"], ["Zkr entropy", "health tests"], ["Xbrvdsp MAC", "40-bit acc"],
            ["Xbrvdsp AGU", "and HW loop"], ["GF(2⁸) unit", "gfmul4"], ["mod-q unit", "ML-KEM NTT"]]
     for r, row in enumerate([base, ext]):
         for c, it in enumerate(row):
@@ -177,7 +177,7 @@ def pipeline_diagram():
     units = [
         ["Next PC", "BTB, BHT lookup", "I-cache read,", "a cycle ahead", "RV32C aligner"],
         ["RV32C expander", "Decoder", "Register file", "(WB bypass)", "Hazard detection"],
-        ["ALU", "Branch resolve", "Divider, 32 steps", "Zk, GF units", "AGU, loop unit", "mod-q stage 1"],
+        ["ALU", "Branch resolve", "Divider, 32 steps", "B, Zk, GF units", "AGU, loop unit", "mod-q stage 1"],
         ["D-cache access", "MUL 33×33", "MAC products,", "40-bit acc", "mod-q finish", "CSR read"],
         ["Register write", "Retire port", "minstret"],
     ]

@@ -123,6 +123,6 @@
 <text x="690" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">loop_unit</text>
 <rect x="820" y="893" width="22" height="22" rx="2" fill="#f0f0ed" stroke="#8c8c86" stroke-width="1.4"/>
 <text x="850" y="910" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">illegal</text>
-<text x="20" y="950" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">Standard opcodes: Zk in OP (0110011) and OP-IMM (0010011); A in AMO (0101111), funct3 010.</text>
+<text x="20" y="950" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#141414">Standard opcodes: B and Zk in OP (0110011) and OP-IMM (0010011); A in AMO (0101111), funct3 010.</text>
 <text x="20" y="982" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="normal" fill="#55554f">From rtl/core/decoder.v and the extension documents; not a measurement.</text>
 </svg>

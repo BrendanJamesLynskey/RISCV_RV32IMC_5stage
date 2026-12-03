@@ -35,7 +35,7 @@ described here.
 | Area | In scope | Out of scope |
 |---|---|---|
 | Core | Five-stage pipeline, RV32I, M, C, A (one hart), Zicsr, machine-mode traps and interrupts, branch predictors, counters | Privilege modes below machine mode, virtual memory, PMP (not implemented: REQ-ISA-5) |
-| Extensions | Xbrvdsp, Zbkb/Zbkc/Zbkx, Zknh/Zkne/Zknd, Zkr, GF(2⁸), mod-q | Multi-hart behaviour; a second bus master |
+| Extensions | B (Zba/Zbb/Zbs), Xbrvdsp, Zbkb/Zbkc/Zbkx, Zknh/Zkne/Zknd, Zkr, GF(2⁸), mod-q | Multi-hart behaviour; a second bus master |
 | Memory system | 8 KB two-way I-cache and 2 KB two-way D-cache, the AXI4-Lite fabric, the peripheral window | Gate-level and post-route timing simulation |
 | Peripherals | GPIO, UART, timer, secure-boot fuse block and gate | Analogue and board-level signal integrity |
 | Board | Board-level behaviour on the Nexys A7 (Artix-7 xc7a100t) at 50 MHz, by the soak and the in-FPGA harness | Power, EM or fault-injection measurement on hardware |
@@ -290,7 +290,7 @@ Functional coverage is collected at three levels, each with its empty cells list
 | Source | Model | Size | Result |
 |---|---|---|---|
 | covtrace (all Icarus runs) | six bin sets crossed from the pipeline trace | 167 cells across branch, cache, fwd, stall, trap, value | see Figure 4; every set at or above 80% |
-| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 287 bins (231 unit, 56 cache) | 287 of 287 |
+| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 334 bins (278 unit, 56 cache) | 334 of 334 |
 | UVM `brv32p_cov` | `cg_instr` (class x hazard), `cg_irq`/`cg_irq_res` (cause x instruction before and after, five situations), `cg_mem` | 126 bins | 104 of 126: a stated gap |
 
 ![Functional coverage from the pipeline traces (covtrace): share of cells hit per bin set by the directed tests, the ISA tests, 40 random seeds and all together; labels give the cells hit by all sources. Simulation (Icarus). Source: doc/verification/02-random-and-coverage.md, section 3 (tests/random/logs/coverage_tables.txt).](fig/vp_coverage.svg)
@@ -360,13 +360,13 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | ID | Measure | Result | Kind | Source |
 |---|---|---|---|---|
 | K1 | ISA and directed tests in lockstep with Spike | 147 of 147 | simulation | `doc/fmax_study.md` |
-| K2 | riscv-formal fast subset | 76 of 76 checks (28 Nov log); 86 of 86 with the A-extension specs | proof, bounded | `01-formal.md`, `doc/a_extension.md` |
+| K2 | riscv-formal fast subset | 76 of 76 checks (28 Nov log); 86 of 86 with the A-extension specs; 115 of 115 with the B-extension specs (3 Dec) | proof, bounded | `01-formal.md`, `doc/a_extension.md` |
 | K3 | AXI fabric properties | pass, unbounded (`abc pdr`, 15 s) | proof | `01-formal.md` |
 | K4 | D-cache against flat memory | pass, BMC depth 11 | proof, bounded | `01-formal.md` |
 | K5 | Random programs in lockstep | 40 of 40 seeds per pull request, 300 nightly; with the A extension 300 of 300 seeds | simulation | `02-random-and-coverage.md`, `doc/a_extension.md` |
-| K6 | Unit benches and D-cache environment | 36 of 36 tests; 287 of 287 bins | simulation | `03-cocotb-pyuvm.md` |
+| K6 | Unit benches and D-cache environment | 37 of 37 tests; 334 of 334 bins | simulation | `03-cocotb-pyuvm.md` |
 | K7 | Eviction under load (REQ-MEM-3) | 483 evictions in 622 accesses, 581 held, all checked | simulation | `03-cocotb-pyuvm.md` |
-| K8 | Mutation check | 125 of 129 killed (97%); the 4 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
+| K8 | Mutation check | 168 of 174 killed (97%); the 6 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
 | K9 | UVM regression | 56 of 56 runs; 72,086 instructions compared with Spike; 1,164 interrupts checked (677 timer, 487 external, 59 nested) | simulation, local | `04-uvm.md` |
 | K10 | UVM mutants | 8 of 9 killed; M4 probably equivalent (an argument, not a proof) | simulation, local | `04-uvm.md` |
 | K11 | Board soak | 431,759 programs, 21.7 billion instructions, 19.54 million interrupts; 0 mismatches in the seven configurations without the A extension, 0 hangs | measured on the board | `doc/board_soak.md` |
@@ -413,7 +413,7 @@ every 5,000 instructions, a legal but non-deterministic behaviour, now patched f
 |---|---|---|
 | `ci.yml` | every push and pull request | ISA and directed tests in lockstep with Spike; all 49,152 compressed encodings; Zkr bench; the five branch-predictor kinds; DSP benchmarks; CPI breakdown and counters cross-check; secure boot; cache-model smoke; SoC testbenches (Verilog and cocotb); in-FPGA harness (unit, top level, one test on the simulation target); Verilator lint; site up to date; random streams, 40 seeds plain and 40 with the A extension, and covtrace with its Python cross-check; FreeRTOS on the RTL and on the QEMU model |
 | `ci-formal.yml` | push and pull request touching `rtl/` or `tests/formal/`; nightly 04:17 UTC | SVA proofs (AXI fabric, secure-boot fuse and gate, Zkr, D-cache); riscv-formal fast subset |
-| `units.yml` | push and pull request touching `rtl/`, `tests/units/`, `tests/pyuvm/` | the six unit benches; the D-cache environment at 4 and 64 sets; exercise stubs must fail |
+| `units.yml` | push and pull request touching `rtl/`, `tests/units/`, `tests/pyuvm/` | the eight unit benches; the D-cache environment at 4 and 64 sets; exercise stubs must fail |
 | `ci-mlkem.yml` | push and pull request touching the RTL or the benchmark sources; nightly | ML-KEM-512 in lockstep with Spike (both back ends, three Keccak variants); masked Decaps; constant-time Decaps cycles including the leaky variant that must differ |
 | `nightly-random.yml` | nightly 03:17 UTC | 300 random programs (120 blocks each) and 100 with the A extension; harness STFT check, 1000 reads under the stream, soak smoke |
 | `nightly-verif.yml` | nightly 03:47 UTC | unit benches, D-cache at two sizes, the mutation check; numbers kept on the `nightly-results` branch for the site |

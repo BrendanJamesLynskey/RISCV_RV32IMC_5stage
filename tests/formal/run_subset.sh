@@ -30,11 +30,12 @@ cp -r "$REPO/rtl" "$RUN/src/rtl"
 find "$RUN/src/rtl" -name '*.v' -o -name '*.vh' | xargs sed -i 's/posedge clk or negedge rst_n/posedge clk/g'
 ln -s "$RF/checks" "$RUN/checks"
 # riscv-formal's instruction specs, plus our own for the A extension (it has none): tests/formal/insns_a,
-# and the instruction list for "isa rv32imac" (rv32imc's list and the ten A specs; SC.W is not specified, see gen_a_insns.py)
+# and the instruction list for "isa rv32imac" (rv32imc's list, the ten A specs and the 29 B-extension instructions of
+# tests/formal/insns_b.txt, whose specs riscv-formal has; SC.W is not specified, see gen_a_insns.py)
 mkdir -p "$RUN/insns"
 for f in "$RF"/insns/*; do ln -s "$f" "$RUN/insns/$(basename "$f")"; done
 cp "$REPO"/tests/formal/insns_a/insn_*.v "$RUN/insns/"
-{ cat "$RF/insns/isa_rv32imc.txt"; echo; ls "$REPO"/tests/formal/insns_a/ | sed -n 's/^insn_\(.*\)\.v$/\1/p'; } | sed '/^$/d' > "$RUN/insns/isa_rv32imac.txt"
+{ cat "$RF/insns/isa_rv32imc.txt"; echo; ls "$REPO"/tests/formal/insns_a/ | sed -n 's/^insn_\(.*\)\.v$/\1/p'; cat "$REPO/tests/formal/insns_b.txt"; } | sed '/^$/d' > "$RUN/insns/isa_rv32imac.txt"
 rm -f "$RUN/insns/isa_rv32imac.v"
 cd "$RUN/cores/brv32p"
 if [ "$mode" = deep ]; then cfg=checks; else cfg=fast; fi

@@ -43,14 +43,56 @@ module csr (
   localparam [31:0] MISA_VAL = 32'h4000_1107;
   reg [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
   reg [31:0] mip;
-  reg [63:0] mcycle, minstret;
 
   // Zihpm: mhpmcounter3..16 (64 bits each), mhpmevent3..16 (an event number; 0 counts nothing),
   // mcountinhibit (bit 0 cycle, bit 2 instret, bit N counter N). Counter N counts event N-2 after reset.
-  reg [63:0] hpmc [3:16];
   reg [4:0]  hpme [3:16];
   reg [31:0] mcountinhibit;
   integer hi;
+
+  // The 64-bit counters, numbered as mcountinhibit numbers them: 0 mcycle, 2 minstret, 3..16 mhpmcounter3..16
+  // (1, time, is not implemented). Each is two 32-bit halves with two registered bits: an event (one that
+  // mcountinhibit lets through, and that no write to the low half replaces) is registered at the end of its
+  // cycle as "pending" and added to the low half in the next, and the carry it makes (the low half was all ones)
+  // is registered with it and added to the high half in that next cycle. The performance events, and the redirect
+  // that makes some of them, so reach two flip-flops per counter and no 64-bit increment or clock enable
+  // (doc/fmax_study.md, step 1a). A read is still exact: it takes the value the next cycle would store (the low
+  // half plus the pending event, the high half plus the registered carry), so software sees every event up to
+  // the previous cycle, as with a counter that counts at once, and a write behaves as it did then: it replaces
+  // the cycle's increment of the half it writes, and the carry of that increment still goes to the high half
+  // unless the high half is the one written (doc/performance_counters.md).
+  reg  [31:0] cnt_lo [0:16];
+  reg  [31:0] cnt_hi [0:16];
+  reg  [16:0] cnt_pend;        // an event of the last cycle is not yet in the low half
+  reg  [16:0] cnt_cy;          // its carry is not yet in the high half
+  wire [31:0] lo_now [0:16];   // the counter's low half with the pending event added (what a read returns)
+  wire [31:0] hi_now [0:16];   // the high half with the registered carry added
+  wire [16:0] lo_ones;         // lo_now is all ones: an event in this cycle carries into the high half
+  genvar gi;
+  generate
+    for (gi = 0; gi <= 16; gi = gi + 1) begin : g_cnt
+      if (gi == 1) begin : g_none
+        assign lo_now[gi]  = 32'b0;
+        assign hi_now[gi]  = 32'b0;
+        assign lo_ones[gi] = 1'b0;
+      end else begin : g_impl
+        assign lo_now[gi]  = cnt_lo[gi] + {31'b0, cnt_pend[gi]};
+        assign hi_now[gi]  = cnt_hi[gi] + {31'b0, cnt_cy[gi]};
+        // cnt_lo + pend is all ones: cnt_lo is 0xFFFFFFFF with nothing pending, or 0xFFFFFFFE with an event pending
+        assign lo_ones[gi] = (&cnt_lo[gi][31:1]) & (cnt_lo[gi][0] ^ cnt_pend[gi]);
+      end
+    end
+  endgenerate
+
+  // The counters' architectural values under their old names (for the testbenches' hierarchical references)
+  wire [63:0] mcycle   = {hi_now[0], lo_now[0]};
+  wire [63:0] minstret = {hi_now[2], lo_now[2]};
+  wire [63:0] hpmc [3:16];
+  generate
+    for (gi = 3; gi <= 16; gi = gi + 1) begin : g_hpmc
+      assign hpmc[gi] = {hi_now[gi], lo_now[gi]};
+    end
+  endgenerate
 
 
   assign mtvec_out = mtvec;
@@ -68,8 +110,8 @@ module csr (
 
   // Counter values for the dashboard (hardware reads them; software cannot stop that)
   always @(*) begin
-    perf_cnt[31:0] = minstret[31:0];
-    for (hi = 3; hi <= 16; hi = hi + 1) perf_cnt[(hi-2)*32 +: 32] = hpmc[hi][31:0];
+    perf_cnt[31:0] = lo_now[2];
+    for (hi = 3; hi <= 16; hi = hi + 1) perf_cnt[(hi-2)*32 +: 32] = lo_now[hi];
   end
 
   // CSR Read
@@ -85,10 +127,10 @@ module csr (
       CSR_MCAUSE:   csr_rdata = mcause;
       CSR_MTVAL:    csr_rdata = mtval;
       CSR_MIP:      csr_rdata = mip;
-      CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = mcycle[31:0];
-      CSR_MINSTRET, CSR_INSTRET:  csr_rdata = minstret[31:0];
-      CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];
-      CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = minstret[63:32];
+      CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = lo_now[0];
+      CSR_MINSTRET, CSR_INSTRET:  csr_rdata = lo_now[2];
+      CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = hi_now[0];
+      CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = hi_now[2];
       CSR_MHARTID, CSR_MVENDORID, CSR_MARCHID, CSR_MIMPID, CSR_MCONFIGPTR, CSR_MSTATUSH:
                     csr_rdata = 32'd0;   // read-only zeros (mstatush: a write is ignored); the decoder traps other addresses
       CSR_SEED:     csr_rdata = seed_val;   // Zkr; the decoder traps a read without a write (CSRRS/CSRRC with rs1 = x0)
@@ -97,8 +139,8 @@ module csr (
         csr_rdata = 32'b0;
         if (csr_addr[4:0] >= 5'd3 && csr_addr[4:0] <= 5'd16) begin
           case (csr_addr[11:5])
-            7'h58, 7'h60: csr_rdata = hpmc[csr_addr[4:0]][31:0];     // 0xB03.. mhpmcounter, 0xC03.. hpmcounter
-            7'h5C, 7'h64: csr_rdata = hpmc[csr_addr[4:0]][63:32];    // 0xB83.. , 0xC83..
+            7'h58, 7'h60: csr_rdata = lo_now[csr_addr[4:0]];    // 0xB03.. mhpmcounter, 0xC03.. hpmcounter
+            7'h5C, 7'h64: csr_rdata = hi_now[csr_addr[4:0]];    // 0xB83.. , 0xC83..
             7'h19:        csr_rdata = {27'b0, hpme[csr_addr[4:0]]};  // 0x323.. mhpmevent
             default: ;
           endcase
@@ -121,6 +163,35 @@ module csr (
   // mret in EX can meet an older CSR write to mepc in MEM (csrw mepc; mret): return to the value being written
   assign mepc_out  = (csr_en && csr_addr == CSR_MEPC) ? {nv[31:1], 1'b0} : mepc;
 
+  // Counter events this cycle: which counters an event reaches, before mcountinhibit's bit and a write to the
+  // counter (the registered "pending" bit takes the event, cnt_pend below)
+  reg [16:0] cnt_ev;
+  always @(*) begin
+    cnt_ev    = 17'b0;
+    cnt_ev[0] = 1'b1;
+    cnt_ev[2] = instr_retired;
+    for (hi = 3; hi <= 16; hi = hi + 1)
+      cnt_ev[hi] = hpme[hi] != 5'd0 && hpme[hi] <= 5'd16 && hpm_ev[hpme[hi]];
+    cnt_ev = cnt_ev & ~mcountinhibit[16:0];
+  end
+
+  // A write to the machine counters (a trap takes the cycle's CSR write away, as for every CSR). A write to a
+  // half replaces it. A write to the low half also replaces the cycle's increment of it (the event is not
+  // registered), but not that increment's carry; a write to the high half replaces the carry that cycle would
+  // add to it. What is not written takes the pending event and the registered carry, as in any other cycle.
+  wire        cnt_wr = csr_en && !trap_enter;
+  reg  [16:0] cnt_wlo, cnt_whi;
+  always @(*) begin
+    cnt_wlo = 17'b0;
+    cnt_whi = 17'b0;
+    for (hi = 0; hi <= 16; hi = hi + 1) begin
+      cnt_wlo[hi] = cnt_wr && csr_addr == 12'hB00 + {7'b0, hi[4:0]};
+      cnt_whi[hi] = cnt_wr && csr_addr == 12'hB80 + {7'b0, hi[4:0]};
+    end
+    cnt_wlo[1] = 1'b0;     // time is not implemented
+    cnt_whi[1] = 1'b0;
+  end
+
   // CSR Write / Trap
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -131,17 +202,19 @@ module csr (
       mepc     <= 32'b0;
       mcause   <= 32'b0;
       mtval    <= 32'b0;
-      mcycle   <= 64'b0;
-      minstret <= 64'b0;
       mcountinhibit <= 32'b0;
-      for (hi = 3; hi <= 16; hi = hi + 1) begin hpmc[hi] <= 64'b0; hpme[hi] <= hi[4:0] - 5'd2; end
+      cnt_pend <= 17'b0;
+      cnt_cy   <= 17'b0;
+      for (hi = 0; hi <= 16; hi = hi + 1) begin cnt_lo[hi] <= 32'b0; cnt_hi[hi] <= 32'b0; end
+      for (hi = 3; hi <= 16; hi = hi + 1) hpme[hi] <= hi[4:0] - 5'd2;
     end else begin
-      if (!mcountinhibit[0]) mcycle <= mcycle + 1'b1;
-      if (instr_retired && !mcountinhibit[2])
-        minstret <= minstret + 1'b1;
-      for (hi = 3; hi <= 16; hi = hi + 1)
-        if (!mcountinhibit[hi] && hpme[hi] != 5'd0 && hpme[hi] <= 5'd16 && hpm_ev[hpme[hi]])
-          hpmc[hi] <= hpmc[hi] + 64'd1;
+      // The counters: add last cycle's event and its carry, register this cycle's, apply a write
+      cnt_pend <= cnt_ev & ~cnt_wlo;
+      cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;
+      for (hi = 0; hi <= 16; hi = hi + 1) begin
+        cnt_lo[hi] <= cnt_wlo[hi] ? nv : lo_now[hi];
+        cnt_hi[hi] <= cnt_whi[hi] ? nv : hi_now[hi];
+      end
 
       if (trap_enter) begin
         mepc       <= trap_pc;
@@ -159,18 +232,12 @@ module csr (
             CSR_MEPC:     mepc     <= {nv[31:1], 1'b0};   // IALIGN = 16 with the C extension
             CSR_MCAUSE:   mcause   <= nv;
             CSR_MTVAL:    mtval    <= nv;
-            // The machine counters are writable; a write replaces that cycle's increment.
-            // The user aliases (0xC00...) are read-only: a write to them is ignored.
-            CSR_MCYCLE:    mcycle[31:0]    <= nv;
-            CSR_MCYCLEH:   mcycle[63:32]   <= nv;
-            CSR_MINSTRET:  minstret[31:0]  <= nv;
-            CSR_MINSTRETH: minstret[63:32] <= nv;
+            // The machine counters are writable (cnt_wlo, cnt_whi above); a write to the low half replaces
+            // that cycle's increment. The user aliases (0xC00...) are read-only: a write to them is ignored.
             CSR_MCOUNTINHIBIT: mcountinhibit <= nv;
             default: begin
               if (csr_addr[4:0] >= 5'd3 && csr_addr[4:0] <= 5'd16) begin
                 case (csr_addr[11:5])
-                  7'h58: hpmc[csr_addr[4:0]][31:0]  <= nv;
-                  7'h5C: hpmc[csr_addr[4:0]][63:32] <= nv;
                   7'h19: hpme[csr_addr[4:0]]        <= nv[4:0];
                   default: ;
                 endcase

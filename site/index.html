@@ -32,7 +32,7 @@
     <p><b>The answer so far, with the evidence below:</b></p>
     <ul>
       <li><b>A verified core:</b> riscv-formal proofs, every instruction compared with the Spike reference model, and 431,759 random programs run on the FPGA board. <a href="#checked">Verification</a></li>
-      <li><b>Useful speed:</b> 2.66 CoreMark/MHz (3.01 at <code>-O3</code>; simulation), at the top of established five-stage cores. <a href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/industry_benchmarks.md">Benchmarks</a></li>
+      <li><b>Useful speed:</b> 2.66 CoreMark/MHz (3.01 at <code>-O3</code>; simulation), above the 2.30 to 2.57 published for a comparable five-stage soft core. <a href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/industry_benchmarks.md">Benchmarks</a></li>
       <li><b>Specialised speed:</b> custom instructions make the finite-field (Reed–Solomon) kernels up to 14.5 times faster and ML-KEM's polynomial arithmetic about 6 times; on the board, a live spectrogram keeps real time only with the DSP extension. <a href="#extensions">Extensions</a></li>
       <li><b>Not yet:</b> memory protection, a debug interface and the official RISC-V compliance suite. <a href="#next-real-product">What it would take to use this core in a real product</a></li>
     </ul>

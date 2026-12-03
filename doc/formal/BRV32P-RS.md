@@ -66,7 +66,7 @@ BRV32P is a 32-bit RISC-V core built from an original design, in Verilog-2001, w
 
 | Feature | Value |
 |---|---|
-| Instruction set | RV32IMAC (Machine mode only), with the ratified scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne, Zknh, the data-independent-timing set Zkt and the entropy source Zkr |
+| Instruction set | RV32IMAC (Machine mode only), the ratified B extension (Zba, Zbb, Zbs), and the ratified scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne, Zknh, the data-independent-timing set Zkt and the entropy source Zkr |
 | Custom extensions | Xbrvdsp (40-bit multiply-accumulate, address generators, hardware loops, saturating and packed operations); finite-field operations for GF(2^8) and GF(2); packed arithmetic mod q for ML-KEM |
 | Pipeline | Five stages, in order, full forwarding, stalls for load-use, mul-use and csr-use; selectable branch predictor (five kinds) |
 | Caches | 8 KB two-way instruction cache; 2 KB two-way write-through data cache; peripheral window uncached |
@@ -295,7 +295,7 @@ The tables in this section are copied, unedited, from `doc/specification.md` whe
 
 ### ISA and compliance
 
-The core implements RV32IMAC in Machine mode, checked instruction by instruction against Spike and, for the retire
+The core implements RV32IMAC in Machine mode, with the ratified B extension (REQ-ISA-7), checked instruction by instruction against Spike and, for the retire
 stream, by bounded proof. The A extension is specified for one hart. Virtual memory is a stated limit.
 
 @@table doc/specification.md "ISA and compliance" 1@@
@@ -508,6 +508,10 @@ when the document is built.
 #### REQ-ISA-6: atomics for one hart, one reservation
 
 @@include doc/specification.md "REQ-ISA-6: atomics for one hart, one reservation"@@
+
+#### REQ-ISA-7: the B extension, at the 50 MHz clock
+
+@@include doc/specification.md "REQ-ISA-7: the B extension, at the 50 MHz clock"@@
 
 #### REQ-UA-1: five stages with forwarding, three stall kinds
 

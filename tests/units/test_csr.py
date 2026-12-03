@@ -41,7 +41,7 @@ class Model:
         if a in (MCYCLEH, CYCLEH): return r["mcycle"] >> 32
         if a in (MINSTRETH, INSTRETH): return r["minstret"] >> 32
         if a == MHARTID: return 0
-        if a == MISA: return 0x40001105
+        if a == MISA: return 0x40001107
         if a == SEED: return seed
         if a == MCOUNTINHIBIT: return r["inhibit"]
         n = a & 31

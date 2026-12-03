@@ -9,7 +9,7 @@ environment is written in SystemVerilog UVM in stage V4, so the two can be read 
 
 ```bash
 python3 -m venv v && v/bin/pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest   # once
-v/bin/python tests/units/run_units.py              # seven unit benches, about two minutes
+v/bin/python tests/units/run_units.py              # eight unit benches, about three minutes
 v/bin/python tests/units/run_units.py alu rvc      # some of them
 v/bin/python tests/pyuvm/run_dcache.py             # the D-cache environment, 4-set cache (frequent evictions)
 v/bin/python tests/pyuvm/run_dcache.py --sets 64   # the shipped size
@@ -56,7 +56,7 @@ path and was not made for a test's sake.
 
 ### What the benches found
 
-No bench found a wrong result in the RTL: the seven units match their models on every vector, and the V1 and V2 bugs
+No bench found a wrong result in the RTL: the eight units match their models on every vector, and the V1 and V2 bugs
 (the `mret` and CSR write ordering, the AXI VALID rule) are fixed. Two differences from the specification were
 found; both are now **fixed** (PR #58, bugs 4 and 5 in the top-level README), and the benches check the fixed
 behaviour:
@@ -187,23 +187,38 @@ the shipped 64 sets passes with the same coverage.
 ## 4. Mutation testing
 
 A bench that passes proves less than it seems. `tests/units/mutate.py` copies an RTL file, applies one seeded fault
-from `tests/units/mutants.py` (129 of them: a sign dropped, two bits swapped, a guard removed, a priority
+from `tests/units/mutants.py` (174 of them: a sign dropped, two bits swapped, a guard removed, a priority
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
 | Unit | Mutants | Killed | Survived | Invalid | Kill rate |
 |---|---|---|---|---|---|
 | alu | 12 | 12 | 0 | 0 | 100% |
+| zb | 35 | 33 | 2 | 0 | 94% |
 | muldiv | 14 | 13 | 1 | 0 | 93% |
 | hazard | 16 | 16 | 0 | 0 | 100% |
-| decoder | 22 | 22 | 0 | 0 | 100% |
+| decoder | 31 | 31 | 0 | 0 | 100% |
 | rvc | 14 | 14 | 0 | 0 | 100% |
-| csr | 19 | 19 | 0 | 0 | 100% |
+| csr | 20 | 20 | 0 | 0 | 100% |
 | bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 129 | 125 | 4 | 0 | 97% |
+| all | 174 | 168 | 6 | 0 | 97% |
 
-125 of 129 killed (97%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
+168 of 174 killed (97%), 0 invalid (3 Dec 2026, with the B extension). Log: `tests/units/logs/mutation.md`, `mutation.json`.
+
+**The B extension (unit `zb`, the Zba, Zbb and Zbs instructions of `zk_unit.v`; 35 mutants, 9 more in the decoder and 1 in the CSR file).** The bench
+(`test_zb.py`) drives all 29 instructions against `refmodels.zb`, a Python model written from the bit-manipulation specification,
+with Hypothesis vectors, every walking-one and run-of-ones operand, every shift amount to 40, and 47 coverage bins. The mutants
+change what each instruction computes (a shift of 2 for `sh1add`, `sh3add` or the adder's second operand; min and max swapped,
+or signed and unsigned swapped; the bit index losing its top bit; `bclr` setting, `bset` inverting, `binv` setting; `bext`
+inverted; `ctz` not reversed, `clz` reversed, `clz` of zero 31, a wrong step of the leading-zero search; `cpop` losing a bit or
+pairing the wrong bits; `sext.b` zero-extending, `sext.h` replicating the wrong bit; `orc.b` reducing with AND or swapping bytes;
+the group selects, `rol` rotating right, `andn`, `orn`, `xnor`, `rev8` wrong) and the routing in the decoder (each instruction
+group left out, the write-back select dropped for the OP or the OP-IMM forms) and `misa` without the B bit. All are killed except two survivors that are equivalent:
+`mm_le` (the unsigned compare written `<=`: for equal operands `min`, `max` pick the other operand, which holds the same
+value) and `clz_step16` (a stray one shifted into the low bit by the 16-bit step matters only when the operand is zero, which
+the zero test overrides). One decoder mutant, `zk_rori_missing` (`rori` not routed), survived the first run of the new bench because
+the extra decoder vectors had diluted the random draw that used to hit it; a direct vector for `rori` was added and it is killed.
 
 **The branch predictor (unit `bp`, added 3 Dec 2026), 17 mutants, all killed:** a return that does not pop the committed or the speculative stack, x5 not a link register,
 every jump pushing, the two pop-and-push rows of the hint table wrong, a redirect that restores neither the

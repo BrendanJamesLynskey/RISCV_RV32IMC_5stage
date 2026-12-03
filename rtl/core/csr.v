@@ -39,8 +39,8 @@ module csr (
   `include "brv32p_defs.vh"
 
   localparam [31:0] MSTATUS_MPP_M = 32'h0000_1800;
-  // misa: MXL = 1 (32-bit), extensions I, M, C and A. Read-only: a write is ignored (WARL, the fields are fixed)
-  localparam [31:0] MISA_VAL = 32'h4000_1105;
+  // misa: MXL = 1 (32-bit), extensions I, M, C, A and B (Zba, Zbb, Zbs; bit 1). Read-only: a write is ignored (WARL, the fields are fixed)
+  localparam [31:0] MISA_VAL = 32'h4000_1107;
   reg [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
   reg [31:0] mip;
   reg [63:0] mcycle, minstret;

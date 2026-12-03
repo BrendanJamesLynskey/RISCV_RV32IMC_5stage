@@ -9,6 +9,8 @@
 # Usage: tests/embench/run_embench.sh [speed] [size] [cpi]     (default: speed size)
 #   cpi: also the CPI breakdown of every benchmark's timed window (CPI=1 run_one.sh,
 #        three at a time); the cycle counts must equal the speed run's
+#   CHIP=brv32p-b  the speed build for the B extension (-march rv32imac_zicsr_zba_zbb_zbs; chips/brv32p-b); EMB_BUILD=<dir>
+#        keeps its results apart from the default build's (default: tests/embench/build)
 # Needs: riscv64-unknown-elf-gcc, Verilator (tests/bench/sim.sh; a heavy job:
 #        take a slot first); the size score's pyelftools (0.31) is installed
 #        into a venv in build/ if python3 lacks it.
@@ -32,7 +34,8 @@ XPACK_SHA256="2f669492e131906f21641de3ed5cb808d17eff2716b551c73651fe6650565a5f"
 E="$ROOT/build/embench-iot"
 X="$ROOT/build/xpack"
 XL="$X/xpack-riscv-none-elf-gcc-13.4.0-1/riscv-none-elf"
-B="$HERE/build"
+B="${EMB_BUILD:-$HERE/build}"
+CHIP="${CHIP:-brv32p}"
 mkdir -p "$B"
 
 # 1. Embench, pinned
@@ -48,7 +51,7 @@ if [ ! -f "$XL/lib/rv32imc/ilp32/libm.a" ]; then
   tar -C "$X" -xzf "$X/xpack.tar.gz" "$P/include" "$P/lib/rv32imc/ilp32/libc_nano.a" "$P/lib/rv32imc/ilp32/libm.a"
 fi
 # 3. this directory's configurations and target module, linked into the tree
-for d in chips/brv32p chips/brv32p-size boards/brv32p; do
+for d in chips/brv32p chips/brv32p-b chips/brv32p-size boards/brv32p; do
   ln -sfn "$HERE/config/riscv32/$d" "$E/config/riscv32/$d"
 done
 ln -sf "$HERE/run_brv32p.py" "$E/pylib/run_brv32p.py"
@@ -67,7 +70,7 @@ for s in "${steps[@]}"; do
   case "$s" in
   speed|cpi)
     if [ ! -d "$B/speed/src" ] || [ "$s" = speed ]; then
-      build brv32p "$B/speed" --user-libs "-L$XL/lib/rv32imc/ilp32 -lm -lc_nano -lgcc"
+      build "$CHIP" "$B/speed" --user-libs "-L$XL/lib/rv32imc/ilp32 -lm -lc_nano -lgcc"
       # what fits the SoC's default 32 KB SRAM (code, data and an 8 KB stack, as link.ld asks of 64 KB)
       for elf in "$B"/speed/src/*/*; do
         [ -f "$elf" ] && [ -x "$elf" ] || continue

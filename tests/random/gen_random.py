@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr, and A on request).
 
-Usage: gen_random.py <seed> [blocks] [amo] [calls] [--irq] > test.S
+Usage: gen_random.py <seed> [blocks] [amo] [calls] [zb] [--irq] > test.S
 
 With --irq (stage V4) the same program carries an interrupt environment: a handler for the timer and the
 external interrupt, and an initialisation block that runs only when a flag word in memory is non-zero. Spike
@@ -11,6 +11,8 @@ handler keeps x29-x31 to itself and never touches the program's registers.
 
 With amo, A-extension blocks are added (LR/SC pairs and AMOs). amo and --irq are not combined: a trap clears
 the reservation on the core and not in Spike, so an interrupt between an LR and its SC would differ from Spike.
+
+With zb, a bitmanip block is added (the B extension: Zba, Zbb and Zbs); needs _zba_zbb_zbs on both sides.
 
 A small generator of our own (riscv-dv's pygen does not target a core with a
 bare trap environment like this one, and needs a Python 3 stack that is not
@@ -34,6 +36,11 @@ each of one category, chosen with weights:
            branch (a call on the wrong path), an ECALL inside a subroutine, and tail jumps. Subroutines are
            placed after the pass sequence; x2 is their stack pointer, x1 and x5 their links
 
+  bitmanip (only with the argument "zb"; the seeds without it are unchanged) every Zba, Zbb and Zbs instruction
+           on corner-value registers, in chains (each result feeds the next instruction, from EX, MEM and
+           WB), as the operand of a branch, as the address of a load, behind a multiply, a divide and a
+           load, with shift amounts 0 to 31 (and above 31 in a register: only the low five bits count)
+
 Every program ends by writing 1 to tohost (RVTEST_PASS). Control flow is
 forward-only apart from loops with a dedicated counter, so every program stops.
 Register use: x8 is the data-buffer base, x28 the loop counter, x29/x30 the
@@ -50,12 +57,16 @@ RR = ["add", "sub", "sll", "slt", "sltu", "xor", "srl", "sra", "or", "and",
 RI = ["addi", "slti", "sltiu", "xori", "ori", "andi"]
 SH = ["slli", "srli", "srai"]
 CSR_RR = ["csrrw", "csrrs", "csrrc"]
+ZB_RR = ["sh1add", "sh2add", "sh3add", "andn", "orn", "xnor", "max", "maxu", "min", "minu", "rol", "ror",
+         "bclr", "bext", "binv", "bset"]
+ZB_RI = ["rori", "bclri", "bexti", "binvi", "bseti"]
+ZB_R1 = ["clz", "ctz", "cpop", "sext.b", "sext.h", "zext.h", "orc.b", "rev8"]
 BR = ["beq", "bne", "blt", "bge", "bltu", "bgeu"]
 BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks, amo=False, irq=False, calls=False):
+    def __init__(self, seed, blocks, amo=False, irq=False, calls=False, zb=False):
         if amo and irq:
             raise SystemExit("gen_random.py: amo and --irq are not combined (a trap clears the reservation on the core, not in Spike)")
         self.amo = amo
@@ -65,6 +76,9 @@ class Gen:
         self.calls = calls
         if calls:
             self.CATS = self.CATS + [("call", 4)]
+        self.zb = zb
+        if zb:
+            self.CATS = self.CATS + [("bitmanip", 5)]
         self.subs = []                 # subroutine bodies, placed after the pass sequence
         self.nsub = 0
         self.r = random.Random(seed)
@@ -113,6 +127,48 @@ class Gen:
                 self.e(f"{self.r.choice(['lui', 'auipc'])} {self.reg()}, {self.r.randint(0, 0xFFFFF)}")
         if self.r.random() < 0.5:
             self.li_corner(self.reg())
+
+    def b_bitmanip(self):
+        a, b = self.reg(), self.reg()
+        for _ in range(self.r.randint(4, 12)):
+            k = self.r.random()
+            src2 = self.r.choice([a, b, self.reg()])
+            if k < 0.5:
+                self.e(f"{self.r.choice(ZB_RR)} {a}, {self.r.choice([a, b])}, {src2}")      # chained: a feeds the next
+            elif k < 0.65:
+                self.e(f"{self.r.choice(ZB_RI)} {self.r.choice([a, b])}, {a}, {self.r.randint(0, 31)}")
+            elif k < 0.85:
+                self.e(f"{self.r.choice(ZB_R1)} {self.r.choice([a, b])}, {self.r.choice([a, b, self.reg()])}")
+            elif k < 0.92:
+                self.e(f"{self.r.choice(RR[:10])} {a}, {a}, {b}")                            # a base instruction between
+            else:
+                self.e(f"{self.r.choice(['mul', 'div', 'remu'])} {b}, {a}, {src2}")         # an M result into a B operand
+                self.e(f"{self.r.choice(ZB_RR)} {a}, {b}, {src2}")
+            if self.r.random() < 0.15:
+                self.e("nop")
+        # a B result as a branch operand, as an address, and as a value two and three instructions later
+        c = self.reg()
+        self.e(f"{self.r.choice(ZB_RR)} {c}, {a}, {b}")
+        lbl = self.label()
+        self.e(f"{self.r.choice(BR)} {c}, {self.reg()}, {lbl}")
+        self.e(f"{self.r.choice(ZB_R1)} {self.reg()}, {c}")
+        self.out.append(lbl + ":")
+        d = self.regx(c)
+        if self.r.random() < 0.5:
+            self.e(f"andi {d}, {c}, 0x3f")
+            self.e(f"sh2add {d}, {d}, x8")              # x8 + 4 * (c & 63): a word in the data buffer
+        else:
+            self.e(f"andi {d}, {c}, 0xfc")
+            self.e(f"add {d}, {d}, x8")
+        self.e(f"lw {self.reg()}, 0({d})")
+        self.e(f"{self.r.choice(ZB_RR)} {self.reg()}, {c}, {a}")
+        self.e("nop")
+        self.e(f"{self.r.choice(ZB_R1)} {self.reg()}, {c}")
+        # a load into a B operand (the load-use stall), then the B result stored
+        ld = self.regx(a)
+        self.e(f"lw {ld}, {self.r.randrange(0, BUF_WORDS * 4, 4)}(x8)")
+        self.e(f"{self.r.choice(ZB_RR)} {a}, {ld}, {b}")
+        self.e(f"sw {a}, {self.r.randrange(0, BUF_WORDS * 4, 4)}(x8)")
 
     def b_chain(self):
         # each instruction reads the previous one's result: forwarding from EX, MEM and WB, mul/div use
@@ -567,4 +623,5 @@ if __name__ == "__main__":
     seed = int(sys.argv[1])
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
     blocks = int(args[0]) if args else 60
-    sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv, calls="calls" in args[1:]).program())
+    sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv, calls="calls" in args[1:],
+                         zb="zb" in args[1:]).program())

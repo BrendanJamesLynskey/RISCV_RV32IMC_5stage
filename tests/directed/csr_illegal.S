@@ -111,7 +111,7 @@ RVTEST_CODE_BEGIN
   csrr    a0, mscratch
   bne     a0, t1, fail
   csrr    a0, misa
-  li      t1, 0x40001105
+  li      t1, 0x40001107
   bne     a0, t1, fail
   csrr    a0, mstatush             # 0x310
   bne     a0, zero, fail

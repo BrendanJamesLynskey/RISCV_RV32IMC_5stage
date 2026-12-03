@@ -133,7 +133,7 @@ def context():
     b.append(text(230, 126, "BRV32P SoC (Verilog-2001, rtl/)", 14, weight="bold"))
     b.append(box(228, 138, 172, 132, "#e9f5f1", GREEN))
     b.append(text(240, 160, "BRV32P core", 15, weight="bold", fill=GREEN))
-    b += lines(240, 182, ["RV32IMAC, 5 stages", "Zk*, Xbrvdsp, GF, mod-q", "M-mode CSRs, counters",
+    b += lines(240, 182, ["RV32IMACB, 5 stages", "Zk*, Xbrvdsp, GF, mod-q", "M-mode CSRs, counters",
                           "2 KB I- and D-cache"], 13.5, 21)
     b.append(box(410, 138, 166, 132, "#ffffff", MUT))
     b += lines(420, 160, ["AXI4-Lite fabric", "32 KB SRAM", "GPIO, UART, timer", "Zkr entropy source",

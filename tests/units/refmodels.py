@@ -126,14 +126,23 @@ ZK_REG = {(0x30, 1), (0x30, 5), (0x20, 7), (0x20, 6), (0x20, 4), (0x04, 4), (0x0
           (0x14, 2), (0x14, 4)} | {(f7, 0) for f7 in (0x28, 0x29, 0x2A, 0x2B, 0x2E, 0x2F)}
 # aes32esi/esmi/dsi/dsmi: funct7[4:0] = 10001/10011/10101/10111, bs in funct7[6:5], funct3 = 0
 ZK_REG |= {((bs << 5) | lo, 0) for bs in range(4) for lo in (0b10001, 0b10011, 0b10101, 0b10111)}
+# The B extension (Zba, Zbb, Zbs), the encodings Zbkb does not already have: sh1add/sh2add/sh3add, min/minu/max/maxu,
+# bclr, bext, binv, bset
+ZB_REG = {(0x10, 2), (0x10, 4), (0x10, 6), (0x05, 4), (0x05, 5), (0x05, 6), (0x05, 7), (0x24, 1), (0x24, 5), (0x34, 1), (0x14, 1)}
+ZK_REG |= ZB_REG
 # OP_IMM: rori (funct7 0x30, funct3 5); the 12-bit-immediate forms
 ZK_IMM_12 = {(0x687, 5), (0x698, 5), (0x08F, 5), (0x08F, 1), (0x100, 1), (0x101, 1), (0x102, 1), (0x103, 1)}
+# B extension, OP_IMM: orc.b (12-bit immediate 0x287); clz, ctz, cpop, sext.b, sext.h (0x600, 0x601, 0x602, 0x604, 0x605);
+# bclri, binvi, bseti, bexti (funct7, funct3)
+ZB_IMM_12 = {(0x287, 5)} | {(0x600 + n, 1) for n in (0, 1, 2, 4, 5)}
+ZB_IMM_F7 = {(0x24, 1), (0x34, 1), (0x14, 1), (0x24, 5)}
+ZK_IMM_12 |= ZB_IMM_12
 
 
 def is_zk(x):
     op, f3, f7, i12 = x & 0x7F, bits(x, 14, 12), bits(x, 31, 25), bits(x, 31, 20)
     if op == OP_REG: return (f7, f3) in ZK_REG
-    if op == OP_IMM: return (f3 == 5 and f7 == 0x30) or (i12, f3) in ZK_IMM_12
+    if op == OP_IMM: return (f3 == 5 and f7 == 0x30) or (i12, f3) in ZK_IMM_12 or (f7, f3) in ZB_IMM_F7
     return False
 
 
@@ -268,4 +277,52 @@ def reserved_c(c):
     if q == 2 and f3 == 2 and rd == 0: return "c.lwsp rd=0"
     if q == 2 and f3 == 4 and bits(c, 12, 12) == 0 and bits(c, 6, 2) == 0 and rd == 0: return "c.jr rs1=0"
     if (q == 2 and f3 == 0 or q == 1 and f3 == 4 and bits(c, 11, 10) in (0, 1)) and bits(c, 12, 12): return "shamt[5]=1 (RV32 NSE)"
+    return None
+
+
+# ── Zba, Zbb, Zbs (the B extension) and the Zbkb operations Zbb shares, from the RISC-V bit-manipulation
+# specification: the result of a OP or OP-IMM word on rs1 = a and rs2 = b (or the immediate) ─────────
+def _rotr(v, n): n &= 31; return ((v >> n) | (v << (32 - n))) & M32
+
+
+def _clz(v): return 32 - v.bit_length()
+
+
+def _ctz(v): return 32 if v == 0 else (v & -v).bit_length() - 1
+
+
+def zb(x, a, b):
+    """The B-extension result for the word x (None when x is not a B-extension or shared Zbkb operation)."""
+    op, f3, f7, i12, rs2 = x & 0x7F, bits(x, 14, 12), bits(x, 31, 25), bits(x, 31, 20), bits(x, 24, 20)
+    if op == OP_REG:
+        sh = b & 31
+        if (f7, f3) in ((0x10, 2), (0x10, 4), (0x10, 6)): return ((a << (f3 >> 1)) + b) & M32      # sh1add, sh2add, sh3add
+        if f7 == 0x05 and f3 >= 4:                                                                  # min, minu, max, maxu
+            lt = (a < b) if f3 & 1 else (sgn(a) < sgn(b))
+            return (a if lt else b) if not f3 & 2 else (b if lt else a)
+        if (f7, f3) == (0x24, 1): return a & ~(1 << sh) & M32                                       # bclr
+        if (f7, f3) == (0x24, 5): return (a >> sh) & 1                                              # bext
+        if (f7, f3) == (0x34, 1): return a ^ (1 << sh)                                              # binv
+        if (f7, f3) == (0x14, 1): return a | (1 << sh)                                              # bset
+        if (f7, f3) == (0x20, 7): return a & ~b & M32                                               # andn
+        if (f7, f3) == (0x20, 6): return (a | ~b) & M32                                             # orn
+        if (f7, f3) == (0x20, 4): return ~(a ^ b) & M32                                             # xnor
+        if (f7, f3) == (0x30, 5): return _rotr(a, sh)                                               # ror
+        if (f7, f3) == (0x30, 1): return _rotr(a, -sh)                                              # rol
+        if (f7, f3) == (0x04, 4) and rs2 == 0: return a & 0xFFFF                                    # zext.h
+        return None
+    if op == OP_IMM:
+        sh = rs2
+        if (f7, f3) == (0x24, 1): return a & ~(1 << sh) & M32                                       # bclri
+        if (f7, f3) == (0x24, 5): return (a >> sh) & 1                                              # bexti
+        if (f7, f3) == (0x34, 1): return a ^ (1 << sh)                                              # binvi
+        if (f7, f3) == (0x14, 1): return a | (1 << sh)                                              # bseti
+        if (f7, f3) == (0x30, 5): return _rotr(a, sh)                                               # rori
+        if i12 == 0x600 and f3 == 1: return _clz(a)
+        if i12 == 0x601 and f3 == 1: return _ctz(a)
+        if i12 == 0x602 and f3 == 1: return bin(a).count("1")
+        if i12 == 0x604 and f3 == 1: return sgn(a, 8) & M32                                         # sext.b
+        if i12 == 0x605 and f3 == 1: return sgn(a, 16) & M32                                        # sext.h
+        if i12 == 0x287 and f3 == 5: return sum(0xFF << (8 * i) for i in range(4) if (a >> (8 * i)) & 0xFF)   # orc.b
+        if i12 == 0x698 and f3 == 5: return int.from_bytes(a.to_bytes(4, "little"), "big")          # rev8
     return None

@@ -4,14 +4,14 @@ docnum: BRV32P-DSH
 revision: 1.0
 date: 2026-12-03
 status: Released
-abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a five-stage in-order pipeline, branch prediction, an 8 KB instruction cache and a 2 KB data cache, an AXI4-Lite fabric and a small peripheral set. It adds the ratified scalar-cryptography extensions (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd), a Zkr entropy source, and its own Xbrvdsp extension for signal processing, finite fields and ML-KEM arithmetic. This datasheet gives the features, interfaces, parameters, memory map, performance, FPGA and ASIC implementation results, security features, software support, verification status and known limitations. Every number names its source document and whether it was measured on the board, came from simulation or is a tool estimate.
+abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMACB, Machine mode) with a five-stage in-order pipeline, branch prediction, an 8 KB instruction cache and a 2 KB data cache, an AXI4-Lite fabric and a small peripheral set. It implements the ratified B extension (Zba, Zbb, Zbs) and adds the ratified scalar-cryptography extensions (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd), a Zkr entropy source, and its own Xbrvdsp extension for signal processing, finite fields and ML-KEM arithmetic. This datasheet gives the features, interfaces, parameters, memory map, performance, FPGA and ASIC implementation results, security features, software support, verification status and known limitations. Every number names its source document and whether it was measured on the board, came from simulation or is a tool estimate.
 ---
 
 ## Product summary
 
 <div style="column-count:2; column-gap:8mm; font-size:9pt; line-height:1.35; margin:1mm 0 2mm;">
 <ul style="margin:0; padding-left:5mm;">
-<li><b>RV32IMAC</b> with Zicsr and Zifencei; Machine mode</li>
+<li><b>RV32IMACB</b> with Zicsr and Zifencei; Machine mode; B is Zba, Zbb and Zbs</li>
 <li><b>Scalar cryptography:</b> Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd (all of Zkn)</li>
 <li><b>Zkr entropy source</b> with hardware health tests</li>
 <li><b>Xbrvdsp</b> custom extension: 40-bit MAC, address generators, hardware loop, saturating and packed SIMD, GF(2<sup>8</sup>) multiply, mod-q arithmetic and NTT butterflies for ML-KEM</li>
@@ -33,7 +33,7 @@ abstract: BRV32P is a 32-bit RISC-V soft core (RV32IMAC, Machine mode) with a fi
 <colgroup><col style="width:23%"><col style="width:43%"><col style="width:7%"><col style="width:27%"></colgroup>
 <thead><tr><th>Key figure</th><th>Value</th><th>Type</th><th>Source</th></tr></thead><tbody>
 <tr><td>Clock on the board</td><td>50 MHz, fixed; every board build meets timing, setup slack +0.220 to +1.685 ns</td><td>Board, Tool</td><td><code>doc/board_bringup.md</code>, <code>doc/specification.md</code></td></tr>
-<tr><td>FPGA, out of context</td><td>Fmax 60.0 MHz (a characteristic; 57.2 to 58.7 MHz in the builds before, the same path); 15,124 LUTs, 10,885 FFs, 17 DSP48</td><td>Tool</td><td><code>doc/fmax_study.md</code></td></tr>
+<tr><td>FPGA, out of context</td><td>Fmax 58.2 MHz (a characteristic; 57.2 to 60.0 MHz in the builds before, the same path); 15,534 LUTs, 10,944 FFs, 17 DSP48, with the B extension</td><td>Tool</td><td><code>doc/fmax_study.md</code></td></tr>
 <tr><td>CoreMark/MHz, Embench-IoT</td><td>CoreMark 2.66 per MHz (<code>-O2</code>), 3.01 (<code>-O3 -funroll-loops</code>); Embench-IoT speed 0.78 per MHz, size 1.20 (8 KB I-cache, call and return prediction)</td><td>Sim</td><td><code>doc/industry_benchmarks.md</code></td></tr>
 <tr><td>ASIC, routed</td><td>sky130 88.7 MHz, 0.711 mm²; ASAP7 781 MHz, 0.0111 mm² (2 KB I-cache build; the 8 KB default has not been through the flow)</td><td>Tool</td><td><code>doc/asic_estimate.md</code></td></tr>
 <tr><td>ML-KEM-512 at 50 MHz</td><td>KeyGen 25.8, Encaps 26.2, Decaps 27.9 ms; Decaps equal cycles for valid and tampered input (6 keys)</td><td>Board</td><td><code>doc/kem_demo.md</code>, <code>doc/constant_time.md</code></td></tr>
@@ -97,11 +97,12 @@ design source. **Formal**: a proof.
 | Zkn: Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd | Supported | Bit manipulation for crypto, carry-less multiply, crossbar permutes; SHA-256/512 sigma functions; AES encrypt and decrypt rounds | `doc/crypto_extensions.md` |
 | Zkt | Supported (measured) | AES on Zkne takes the same cycles for two keys and plaintexts; the listed instructions have no data-dependent stall | `doc/crypto_extensions.md` |
 | Zkr | Partial | `seed` CSR (0x015) with BIST, WAIT, ES16 and DEAD and hardware health tests; simulated only; ring-oscillator source not yet run on a board; no `mseccfg` | `doc/entropy_source.md` |
-| Zks, Zba, Zbb, Zbs, F, D, V | Not supported | Only the Zbkb subset of bit manipulation; no floating point or vector unit | `README.md`, features |
+| B: Zba, Zbb, Zbs | Supported | The 29 RV32 instructions, on the Zbkb logic; `misa` bit 1 set | `doc/b_extension.md` |
+| Zks, F, D, V | Not supported | No floating point or vector unit | `README.md`, features |
 | Xbrvdsp (custom-0, custom-1) | Supported | MAC/40-bit accumulator, AGU `ar0`–`ar3`, hardware loop, `sadd`/`ssub`, packed halves | `doc/dsp_extension.md` |
 | Xbrvdsp GF(2<sup>8</sup>) | Supported | `gfmul4`: four byte lanes, programmable field polynomial (`gf.cfg`) | `doc/finite_fields.md` |
 | Xbrvdsp mod q | Supported | Two 16-bit lanes, Montgomery multiply, Cooley–Tukey and Gentleman–Sande butterflies (`ctadd2`, `gsmul2`, `mqmul2`, ...) | `doc/lattice_crypto.md` |
-| Machine mode | Supported | `mstatus` (MPP reads `0b11`), `misa` = `0x40001105`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid` | `rtl/core/csr.v` |
+| Machine mode | Supported | `mstatus` (MPP reads `0b11`), `misa` = `0x40001107`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid` | `rtl/core/csr.v` |
 | S and U modes, Sv32, PMP | Not supported | Machine mode only: no MMU, no physical memory protection | `doc/specification.md`, REQ-ISA-5 |
 | WFI | Not supported | Traps as illegal instruction (see Errata) | `doc/rtos.md` |
 | Debug (Sdext), trigger module | Not supported | No debug module; programs load through the bitstream or a UART loader | `doc/board_bringup.md` |
@@ -420,13 +421,13 @@ runs above (within 0.5%) rather than the faster benchmark table. Its reference-C
 | Item | Value | Type | Source |
 |---|---|---|---|
 | Tool, part | Vivado 2025.2, xc7a100tcsg324-1 | — | `README.md`, FPGA results |
-| Board clock | 50 MHz, fixed (REQ-FPGA-2, met): every board build meets timing, setup slack +0.220 ns (soak with the dashboard) to +1.685 ns (bring-up); with the 8 KB I-cache and call and return prediction the board-top build has +0.910 ns and the soak build +0.695 ns, the other builds not yet rebuilt | Tool | `doc/specification.md`, `doc/board_bringup.md` |
-| Fmax, out of context (a characteristic) | 60.0 MHz (WNS −6.66 ns at a 10 ns constraint, 8 KB I-cache and call and return prediction, 3 Dec 2026; 57.2 MHz before it and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool | `README.md`, `doc/fmax_study.md` |
-| LUTs | 15,124 of 63,400 (23.9%) | Tool | `doc/fmax_study.md` |
-| Registers | 10,885 of 126,800 (8.6%) | Tool | `doc/fmax_study.md` |
+| Board clock | 50 MHz, fixed (REQ-FPGA-2, met): every board build meets timing, setup slack +0.220 ns (soak with the dashboard) to +1.685 ns (bring-up); with the B extension, the 8 KB I-cache and call and return prediction the board-top build has +1.540 ns and the soak build +0.672 ns (+0.910 and +0.695 ns before the B extension), the other builds not yet rebuilt | Tool | `doc/specification.md`, `doc/board_bringup.md` |
+| Fmax, out of context (a characteristic) | 58.2 MHz (WNS −7.20 ns at a 10 ns constraint, with the B extension, 8 KB I-cache and call and return prediction, 3 Dec 2026; 60.0 MHz before the B extension, 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool | `README.md`, `doc/fmax_study.md` |
+| LUTs | 15,534 of 63,400 (24.5%) | Tool | `doc/fmax_study.md` |
+| Registers | 10,944 of 126,800 (8.6%) | Tool | `doc/fmax_study.md` |
 | DSP48E1 | 17 of 240 | Tool | `doc/fmax_study.md` |
 | Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 for the 8 KB I-cache | Tool | `README.md`, FPGA results |
-| Power, vectorless, out of context at the 10 ns constraint | 285 mW (200 mW dynamic, 85 mW static); default toggle rates | Tool | `README.md`, FPGA results |
+| Power, vectorless, out of context at the 10 ns constraint | 240 mW (155 mW dynamic, 85 mW static; 285 mW before the B extension); default toggle rates | Tool | `README.md`, FPGA results |
 | Board build | 128 KB SRAM, 50 MHz: 10,580 LUTs, 34 BRAM tiles, 16 DSP48; WNS +1.685 ns | Tool | `doc/board_bringup.md` |
 | Board build power | 0.287 W (0.169 W dynamic, 0.118 W static), Tj 43.8 °C, at 40 °C still air | Tool | `doc/board_bringup.md` |
 | Dashboard build power | 0.411 W (with the VGA dashboard, 74.25 MHz pixel clock) | Tool | `doc/board_bringup.md` |
@@ -519,7 +520,7 @@ The verification plan and its status are in **BRV32P-VP**; this is the short for
 | riscv-formal | 76 of 76 checks pass to depth 12–28; multiply and divide are stand-ins | Formal | `doc/specification.md`, REQ-ISA-4 |
 | AXI and D-cache proofs | Fabric unbounded; D-cache one tracked word to a bounded depth | Formal | `doc/verification/01-formal.md` |
 | Random programs | 40 seeds on every pull request, more nightly | Sim | `doc/verification/02-random-and-coverage.md` |
-| Unit and pyuvm benches | All pass; 287 of 287 coverage bins; 125 of 129 seeded faults killed | Sim | `doc/verification/03-cocotb-pyuvm.md` |
+| Unit and pyuvm benches | All pass; 334 of 334 coverage bins; 168 of 174 seeded faults killed | Sim | `doc/verification/03-cocotb-pyuvm.md` |
 | UVM 1.2 bench (xsim) | 56 of 56 runs; 72,086 instructions match Spike; 1,164 interrupts checked | Sim | `doc/verification/04-uvm.md` |
 | Board soak | 431,759 random programs against Spike, 21.7 billion instructions, 19.5 million interrupts; 0 mismatches outside a documented Spike reservation artefact | Board | `doc/board_soak.md` |
 

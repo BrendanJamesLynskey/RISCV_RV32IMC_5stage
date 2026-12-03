@@ -59,6 +59,7 @@ scripts, except where they fix a design parameter.
 | [LC] | `doc/lattice_crypto.md` | The mod-q instructions and ML-KEM |
 | [ZK] | `doc/crypto_extensions.md` | Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd and the Zkt check |
 | [AX] | `doc/a_extension.md` | The A extension |
+| [BX] | `doc/b_extension.md` | The B extension: Zba, Zbb, Zbs |
 | [ES] | `doc/entropy_source.md` | The Zkr entropy source |
 | [PC] | `doc/performance_counters.md` | Zicntr and Zihpm counters |
 | [CPI] | `doc/cpi_breakdown.md` | Where the cycles go; the cost of each hazard, measured |
@@ -136,7 +137,7 @@ nexys_a7_top                rtl/board/nexys_a7_top.v (board top level)
 │   │   ├── muldiv [u_muldiv]             divider (multiply is in MEM)
 │   │   ├── dsp_unit [u_dsp]              acc, MAC, saturating, packed
 │   │   ├── gf_unit [u_gf]                packed GF(2^8) multiply
-│   │   ├── zk_unit [u_zk]                Zbkb, Zbkc, Zbkx, Zkn*
+│   │   ├── zk_unit [u_zk]                Zba, Zbb, Zbs, Zbkb, Zbkc, Zbkx, Zkn*
 │   │   ├── agu [u_agu]                   address registers ar0..ar3
 │   │   ├── loop_unit [u_loop]            hardware loop
 │   │   ├── mq_unit [u_mq]                mod-q arithmetic
@@ -482,7 +483,7 @@ branch-resolution path off about 140 operand-register enables (64.3 → 65.7 MHz
 | Reservation | One valid bit and address bits [31:2] (a one-word granule). Set when LR leaves MEM; cleared when SC leaves MEM (success or not), on a trap and on MRET. A plain store does not clear it |
 | Atomicity | Holds because there is one hart and no other bus master: nothing else can use the D-cache port or the bus between the two phases, and interrupts are taken at EX after MEM completes. A second hart or a DMA engine would need an exclusive-access bus ([AX], section 3) |
 | Misaligned | LR raises cause 4; SC and AMOs raise cause 6 |
-| `misa` | `0x4000_1105` (MXL = 1, extensions A, C, I, M), read only |
+| `misa` | `0x4000_1107` (MXL = 1, extensions A, B, C, I, M), read only |
 
 ### RVC expander
 
@@ -558,9 +559,12 @@ one write port ([DSP], step 2). The MAC was split over EX, MEM and the cycle aft
 16 × 16 multiply and 40-bit add behind the forwarding multiplexers was the slowest path; the cost is two bubbles for
 an `acc.rd*` directly behind a MAC ([FM], step 1b).
 
-### Zk scalar cryptography
+### B and Zk scalar cryptography
 
-`zk_unit.v` implements Zbkb (`ror`, `rol`, `rori`, `andn`, `orn`, `xnor`, `pack`, `packh`, `brev8`, `rev8`, `zip`,
+`zk_unit.v` implements the ratified B extension, Zba (`sh1add`, `sh2add`, `sh3add`), Zbb (`clz`, `ctz`, `cpop`, `max`, `maxu`,
+`min`, `minu`, `sext.b`, `sext.h`, `zext.h`, `orc.b`, with `andn`, `orn`, `xnor`, `rol`, `ror`, `rori` and `rev8` shared with
+Zbkb) and Zbs (`bclr`, `bclri`, `bext`, `bexti`, `binv`, `binvi`, `bset`, `bseti`), described in [BX], and the scalar
+cryptography extensions. It implements Zbkb (`ror`, `rol`, `rori`, `andn`, `orn`, `xnor`, `pack`, `packh`, `brev8`, `rev8`, `zip`,
 `unzip`), Zbkc (`clmul`, `clmulh`), Zbkx (`xperm4`, `xperm8`), Zknh (the SHA-256 and RV32 SHA-512 functions), Zkne and
 Zknd (`aes32esi`, `aes32esmi`, `aes32dsi`, `aes32dsmi`).
 
@@ -569,7 +573,7 @@ Zknd (`aes32esi`, `aes32esmi`, `aes32dsi`, `aes32dsmi`).
 | Encodings | The ratified ones, in the OP and OP-IMM opcodes (table in section 9.5); the decoder sets the extension write-back select |
 | Interface | `insn` (the instruction in EX), `a`, `b` (forwarded operands); `result`. No state, no clock |
 | Latency | One cycle in EX, combinational; a dependent instruction gets the result by forwarding |
-| Structure | One barrel rotator shared by `ror`, `rori` and `rol`; the full 63-bit carry-less product as an AND-XOR array for `clmul`/`clmulh`; a forward and an inverse S-box (256-entry case tables) with the GF(2⁸) MixColumns constant multiplies for AES; fixed wiring and XORs for SHA |
+| Structure | One barrel rotator shared by `ror`, `rori` and `rol`; for B, a 32-bit adder behind a three-way shift (`shNadd`), a signed and an unsigned comparator (`min`, `max`), a one-hot bit mask (Zbs), a leading-zero counter used by `clz` and, on the bit-reversed operand, `ctz`, and an adder tree for `cpop`; the full 63-bit carry-less product as an AND-XOR array for `clmul`/`clmulh`; a forward and an inverse S-box (256-entry case tables) with the GF(2⁸) MixColumns constant multiplies for AES; fixed wiring and XORs for SHA |
 | Zkt | Every listed instruction takes one cycle whatever its operands: no early exit or data-dependent stall. Checked end to end: AES-128 with Zkne takes 5,018 cycles for two different keys and plaintexts (simulation, [ZK]) |
 
 **Decision.** The standard encodings mean the compiler already emits the instructions and Spike already models them,
@@ -828,20 +832,27 @@ Hardware loop, copied from [DSP], step 4:
 
 ### Standard extensions beside the custom ones
 
-The scalar-crypto and atomic instructions use the ratified encodings ([SCR], [ISA]); their fields as decoded in
+The B, scalar-crypto and atomic instructions use the ratified encodings ([SCR], [ISA], [BX]); their fields as decoded in
 `rtl/core/decoder.v`:
 
 | Instructions | Opcode | funct3 | funct7 / imm[11:0] |
 |---|---|---|---|
-| `ror`, `rol` | OP | 101, 001 | 0110000 |
-| `andn`, `orn`, `xnor` | OP | 111, 110, 100 | 0100000 |
-| `pack`, `packh` | OP | 100, 111 | 0000100 |
+| `ror`, `rol` (Zbb and Zbkb) | OP | 101, 001 | 0110000 |
+| `andn`, `orn`, `xnor` (Zbb and Zbkb) | OP | 111, 110, 100 | 0100000 |
+| `pack`, `packh` (`zext.h` is `pack` with `rs2` = x0) | OP | 100, 111 | 0000100 |
 | `clmul`, `clmulh` | OP | 001, 011 | 0000101 |
 | `xperm4`, `xperm8` | OP | 010, 100 | 0010100 |
 | `sha512sum0r`, `sha512sum1r`, `sha512sig0l`, `sha512sig1l`, `sha512sig0h`, `sha512sig1h` | OP | 000 | 0101000, 0101001, 0101010, 0101011, 0101110, 0101111 |
 | `aes32esi`, `aes32esmi`, `aes32dsi`, `aes32dsmi` | OP | 000 | {bs, 10001}, {bs, 10011}, {bs, 10101}, {bs, 10111}; bs = byte select in [31:30] |
+| `sh1add`, `sh2add`, `sh3add` (Zba) | OP | 010, 100, 110 | 0010000 |
+| `min`, `minu`, `max`, `maxu` (Zbb) | OP | 100, 101, 110, 111 | 0000101 |
+| `bclr`, `bext` (Zbs) | OP | 001, 101 | 0100100 |
+| `binv`, `bset` (Zbs) | OP | 001 | 0110100, 0010100 |
 | `rori` | OP-IMM | 101 | 0110000 (funct7), shamt in [24:20] |
-| `brev8`, `rev8`, `unzip` | OP-IMM | 101 | `0x687`, `0x698`, `0x08F` |
+| `bclri`, `bexti`, `binvi`, `bseti` (Zbs) | OP-IMM | 001, 101, 001, 001 | 0100100, 0100100, 0110100, 0010100 (funct7), shamt in [24:20] |
+| `clz`, `ctz`, `cpop`, `sext.b`, `sext.h` (Zbb) | OP-IMM | 001 | `0x600`, `0x601`, `0x602`, `0x604`, `0x605` |
+| `orc.b` (Zbb) | OP-IMM | 101 | `0x287` |
+| `brev8`, `rev8` (Zbb and Zbkb), `unzip` | OP-IMM | 101 | `0x687`, `0x698`, `0x08F` |
 | `zip`, `sha256sum0`, `sha256sum1`, `sha256sig0`, `sha256sig1` | OP-IMM | 001 | `0x08F`, `0x100`, `0x101`, `0x102`, `0x103` |
 | `lr.w`, `sc.w`, `amoswap.w`, `amoadd.w`, `amoxor.w`, `amoand.w`, `amoor.w`, `amomin.w`, `amomax.w`, `amominu.w`, `amomaxu.w` | AMO (`0101111`) | 010 | funct5 [31:27]: 00010 (rs2 = 0), 00011, 00001, 00000, 00100, 01100, 01000, 10000, 10100, 11000, 11100 |
 
@@ -853,7 +864,7 @@ OP is `0110011` and OP-IMM is `0010011`. No other instruction is added to the st
 |---|---|---|---|---|
 | `0x015` | `seed` | RW (must write) | | Zkr entropy source; a read-only access traps (section 6.10) |
 | `0x300` | `mstatus` | RW | 0 | Only MIE (bit 3) and MPIE (bit 7) are writable; MPP reads `0b11` |
-| `0x301` | `misa` | RO | `0x4000_1105` | RV32, A, C, I, M; writes ignored |
+| `0x301` | `misa` | RO | `0x4000_1107` | RV32, A, B, C, I, M; writes ignored |
 | `0x304` | `mie` | RW | 0 | MEIE bit 11, MTIE bit 7 are the ones with sources |
 | `0x305` | `mtvec` | RW | 0 | Direct mode only: bits [1:0] read 0 |
 | `0x320` | `mcountinhibit` | RW | 0 | Bit 0 `mcycle`, bit 2 `minstret`, bit N `mhpmcounter`N |
@@ -1019,7 +1030,7 @@ measured; none is claimed as done.
 
 | Order | Improvement | Why |
 |---|---|---|
-| 1 | Bit manipulation (Zba, Zbb, Zbs) and compact code (Zcb, Zicond) | Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zbkb, already built, shares part of the logic |
+| 1 | Compact code (Zcb) and conditional operations (Zicond), after the bit manipulation (Zba, Zbb, Zbs) now built | Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zba, Zbb and Zbs (B) are built, on the Zbkb logic ([BX]); Zcb and Zicond are next |
 | 2 | WFI legal in Machine mode and unimplemented CSRs trapping, then the RISC-V architectural tests (RISCOF) as a pass table | What the privileged specification requires; compliance evidence beside the riscv-formal proofs and the Spike lockstep |
 | 3 | Keccak acceleration | Keccak is about half of ML-KEM Decaps on this core; a Keccak unit is estimated at about 2.4× on the whole ML-KEM build (an estimate in [LC]; no RTL written) |
 | 4 | Memory protection and User mode (PMP or ePMP, `mseccfg`), the standard `mtime` timer and a standard interrupt controller | Isolation of untrusted code; the platform pieces operating systems expect |

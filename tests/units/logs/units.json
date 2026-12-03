@@ -3,36 +3,48 @@
   "unit": "alu",
   "tests": 2,
   "failed": 0,
-  "seconds": 3.8
+  "seconds": 6.6
+ },
+ {
+  "unit": "zb",
+  "tests": 1,
+  "failed": 0,
+  "seconds": 30.9
  },
  {
   "unit": "muldiv",
   "tests": 3,
   "failed": 0,
-  "seconds": 2.2
+  "seconds": 3.7
  },
  {
   "unit": "decoder",
   "tests": 2,
   "failed": 0,
-  "seconds": 17.7
+  "seconds": 34.8
  },
  {
   "unit": "rvc",
   "tests": 2,
   "failed": 0,
-  "seconds": 5.5
+  "seconds": 10.5
  },
  {
   "unit": "hazard",
   "tests": 2,
   "failed": 0,
-  "seconds": 19.6
+  "seconds": 37.9
  },
  {
   "unit": "csr",
   "tests": 1,
   "failed": 0,
-  "seconds": 10.6
+  "seconds": 18.9
+ },
+ {
+  "unit": "bp",
+  "tests": 2,
+  "failed": 0,
+  "seconds": 22.2
  }
 ]

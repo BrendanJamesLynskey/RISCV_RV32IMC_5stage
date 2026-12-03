@@ -30,7 +30,7 @@
   "date": "2026-12-03",
   "status": "Released",
   "pdf": "docs/BRV32P-DSH.pdf",
-  "sha256": "29d614f1044479a3a101822309013e644dfb25b96a243e0e2047aef0ebe9536f",
+  "sha256": "a321279345eab85a68e599468d23ed801342600fbbfb511d3bd0de2d7657afbb",
   "deps": [
    "doc/formal/BRV32P-DSH.md",
    "doc/formal/fig/dsh_block.svg",

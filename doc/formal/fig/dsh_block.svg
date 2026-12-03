@@ -1,107 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 318" width="690" height="318" font-family="Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" width="720" height="560" font-family="Arial, Helvetica, sans-serif">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker></defs>
-<rect width="690" height="318" fill="#ffffff"/>
-<rect x="10" y="10" width="420" height="300" rx="5" fill="#ffffff" stroke="#141414" stroke-width="1.6"/>
-<text x="20" y="30" font-size="14" text-anchor="start" font-weight="bold" fill="#141414">brv32p_core: RV32IMAC, Zk, Zkr, Xbrvdsp</text>
-<rect x="20" y="40" width="73" height="24" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
-<text x="56.5" y="57" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">IF</text>
-<path d="M93,52 L101,52" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="101" y="40" width="73" height="24" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
-<text x="137.5" y="57" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">ID</text>
-<path d="M174,52 L182,52" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="182" y="40" width="73" height="24" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
-<text x="218.5" y="57" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">EX</text>
-<path d="M255,52 L263,52" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="263" y="40" width="73" height="24" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
-<text x="299.5" y="57" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">MEM</text>
-<path d="M336,52 L344,52" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="344" y="40" width="73" height="24" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
-<text x="380.5" y="57" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">WB</text>
-<rect x="20" y="72" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="84.0" y="92.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Branch predictor</text>
-<text x="84.0" y="108.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
-<rect x="156" y="72" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="220.0" y="92.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Decoder</text>
-<text x="220.0" y="108.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">RV32C expander</text>
-<rect x="292" y="72" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="356.0" y="92.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Register file</text>
-<text x="356.0" y="108.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">32 × 32 bit</text>
-<rect x="20" y="130" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="84.0" y="150.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">ALU, M unit</text>
-<text x="84.0" y="166.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">MUL 33×33, DIV</text>
-<rect x="156" y="130" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="220.0" y="150.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Hazard unit</text>
-<text x="220.0" y="166.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">forwarding</text>
-<rect x="292" y="130" width="128" height="48" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="356.0" y="150.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">CSRs, counters</text>
-<text x="356.0" y="166.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Zicntr, Zihpm</text>
-<rect x="20" y="188" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="84.0" y="208.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Zk unit</text>
-<text x="84.0" y="224.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Zbkb/c/x Zknh/e/d</text>
-<rect x="156" y="188" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="220.0" y="208.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Zkr entropy</text>
-<text x="220.0" y="224.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">health tests</text>
-<rect x="292" y="188" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="356.0" y="208.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Xbrvdsp MAC</text>
-<text x="356.0" y="224.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">40-bit acc</text>
-<rect x="20" y="246" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="84.0" y="266.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Xbrvdsp AGU</text>
-<text x="84.0" y="282.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">and HW loop</text>
-<rect x="156" y="246" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="220.0" y="266.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">GF(2⁸) unit</text>
-<text x="220.0" y="282.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">gfmul4</text>
-<rect x="292" y="246" width="128" height="48" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="356.0" y="266.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">mod-q unit</text>
-<text x="356.0" y="282.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">ML-KEM NTT</text>
-<path d="M430,62 L458,62" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="460" y="42" width="78" height="40" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
-<text x="499.0" y="58.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">I-cache</text>
-<text x="499.0" y="74.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">2 KB 2-way</text>
-<path d="M538,62 L546,62" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="548" y="42" width="66" height="40" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
-<text x="581.0" y="58.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">boot</text>
-<text x="581.0" y="74.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">gate</text>
-<path d="M614,62 L622,62" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M430,118 L458,118" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="460" y="98" width="154" height="40" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
-<text x="537.0" y="114.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">D-cache</text>
-<text x="537.0" y="130.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">2 KB 2-way, WT</text>
-<path d="M614,118 L622,118" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="624" y="42" width="56" height="108" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
-<text x="648" y="96" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414" transform="rotate(-90 648 96)">AXI4-Lite</text>
-<text x="664" y="96" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414" transform="rotate(-90 664 96)">2 × 2</text>
-<path d="M636,150 L636,156 L512,156 L512,164" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M668,150 L668,164" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
-<rect x="460" y="166" width="104" height="34" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
-<text x="512.0" y="179.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">SRAM</text>
-<text x="512.0" y="195.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">32 KB</text>
-<rect x="576" y="166" width="104" height="34" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
-<text x="628.0" y="179.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Peripheral</text>
-<text x="628.0" y="195.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">bridge</text>
-<path d="M628,200 L628,206 L570,206 L570,301" fill="none" stroke="#141414" stroke-width="1.4"/>
-<rect x="460" y="212" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M564,223 L570,223" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="512" y="228" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">GPIO +0x000</text>
-<rect x="460" y="238" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M564,249 L570,249" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="512" y="254" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">UART +0x100</text>
-<rect x="460" y="264" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M564,275 L570,275" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="512" y="280" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Timer +0x200</text>
-<rect x="460" y="290" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M564,301 L570,301" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="512" y="306" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Fuse +0x300</text>
-<rect x="576" y="212" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M570,223 L576,223" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="628" y="228" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Dash +0x400</text>
-<rect x="576" y="238" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M570,249 L576,249" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="628" y="254" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Ext 5–7 +0x500</text>
-<rect x="576" y="264" width="104" height="22" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
-<path d="M570,275 L576,275" fill="none" stroke="#141414" stroke-width="1.4"/>
-<text x="628" y="280" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Harness +0x800</text>
-<path d="M460,223 L432,223" fill="none" stroke="#D55E00" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M460,249 L432,249" fill="none" stroke="#D55E00" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M460,275 L432,275" fill="none" stroke="#D55E00" stroke-width="1.4" marker-end="url(#arr)"/>
-<text x="445" y="213" font-size="13" text-anchor="middle" font-weight="normal" fill="#D55E00">irq</text>
+<rect width="720" height="560" fill="#ffffff"/>
+<rect x="10" y="10" width="700" height="212" rx="5" fill="#ffffff" stroke="#141414" stroke-width="1.6"/>
+<text x="22" y="32" font-size="15" text-anchor="start" font-weight="bold" fill="#141414">brv32p_core: RV32IMAC, Zk, Zkr, Xbrvdsp (Machine mode)</text>
+<rect x="22" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="84" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">IF</text>
+<path d="M146,57 L160,57" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="160" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="222" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">ID</text>
+<path d="M284,57 L298,57" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="298" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="360" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">EX</text>
+<path d="M422,57 L436,57" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="436" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="498" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">MEM</text>
+<path d="M560,57 L574,57" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="574" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
+<text x="636" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">WB</text>
+<rect x="22" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="75.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Branch predictor</text>
+<text x="75.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
+<rect x="136" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="189.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Decoder</text>
+<text x="189.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">RV32C expander</text>
+<rect x="250" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="303.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Register file</text>
+<text x="303.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">32 × 32 bit</text>
+<rect x="364" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="417.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">ALU, M unit</text>
+<text x="417.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">MUL 33×33, DIV</text>
+<rect x="478" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="531.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Hazard unit</text>
+<text x="531.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">forwarding</text>
+<rect x="592" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
+<text x="645.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">CSRs, counters</text>
+<text x="645.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">Zicntr, Zihpm</text>
+<rect x="22" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="75.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Zk unit</text>
+<text x="75.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">Zbkb/c/x Zknh/e/d</text>
+<rect x="136" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="189.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Zkr entropy</text>
+<text x="189.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">health tests</text>
+<rect x="250" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="303.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Xbrvdsp MAC</text>
+<text x="303.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">40-bit acc</text>
+<rect x="364" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="417.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Xbrvdsp AGU</text>
+<text x="417.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">and HW loop</text>
+<rect x="478" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="531.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">GF(2⁸) unit</text>
+<text x="531.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">gfmul4</text>
+<rect x="592" y="150" width="106" height="54" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="645.0" y="173.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">mod-q unit</text>
+<text x="645.0" y="189.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">ML-KEM NTT</text>
+<path d="M135,224 L135,256" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="143" y="244" font-size="12" text-anchor="start" font-weight="normal" fill="#141414">fetch</text>
+<path d="M395,224 L395,256" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="403" y="244" font-size="12" text-anchor="start" font-weight="normal" fill="#141414">load/store</text>
+<rect x="40" y="258" width="190" height="58" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
+<text x="135.0" y="275.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">I-cache</text>
+<text x="135.0" y="291.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">8 KB 2-way, 16-byte lines</text>
+<text x="135.0" y="307.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">cleared by FENCE.I</text>
+<rect x="300" y="258" width="190" height="58" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
+<text x="395.0" y="275.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">D-cache</text>
+<text x="395.0" y="291.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">2 KB 2-way, write-through</text>
+<text x="395.0" y="307.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">peripherals uncached</text>
+<path d="M135,318 L135,336" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<rect x="60" y="338" width="150" height="26" rx="3" fill="#FCEFD9" stroke="#E69F00" stroke-width="1.2"/>
+<text x="135.0" y="355.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">boot gate</text>
+<path d="M135,366 L135,384" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<path d="M395,318 L395,384" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<rect x="40" y="386" width="450" height="32" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
+<text x="265" y="407" font-size="14" text-anchor="middle" font-weight="bold" fill="#141414">AXI4-Lite fabric: 2 masters × 2 slaves</text>
+<path d="M135,420 L135,446" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<path d="M395,420 L395,446" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<rect x="60" y="448" width="150" height="40" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
+<text x="135.0" y="464.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">SRAM</text>
+<text x="135.0" y="480.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">32 KB</text>
+<rect x="320" y="448" width="150" height="40" rx="3" fill="#DDF2EA" stroke="#009E73" stroke-width="1.2"/>
+<text x="395.0" y="464.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#141414">Peripheral bridge</text>
+<text x="395.0" y="480.55" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">to 7 register blocks</text>
+<path d="M470,468 L520,468" fill="none" stroke="#141414" stroke-width="1.4" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<path d="M520,267 L520,519" fill="none" stroke="#141414" stroke-width="1.4"/>
+<rect x="540" y="252" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,267 L540,267" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="272" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">GPIO +0x000</text>
+<rect x="540" y="294" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,309 L540,309" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="314" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">UART +0x100</text>
+<rect x="540" y="336" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,351 L540,351" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="356" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Timer +0x200</text>
+<rect x="540" y="378" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,393 L540,393" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="398" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Fuse +0x300</text>
+<rect x="540" y="420" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,435 L540,435" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="440" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Dash +0x400</text>
+<rect x="540" y="462" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,477 L540,477" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="482" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Ext 5–7 +0x500</text>
+<rect x="540" y="504" width="120" height="30" rx="3" fill="#E6F3FB" stroke="#56B4E9" stroke-width="1.2"/>
+<path d="M520,519 L540,519" fill="none" stroke="#141414" stroke-width="1.4"/>
+<text x="600" y="524" font-size="13" text-anchor="middle" font-weight="normal" fill="#141414">Harness +0x800</text>
+<path d="M660,267 L690,267" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+<path d="M660,309 L690,309" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+<path d="M660,351 L690,351" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+<path d="M690,351 L690,224" fill="none" stroke="#D55E00" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="684" y="240" font-size="12" text-anchor="end" font-weight="normal" fill="#D55E00">irq</text>
 </svg>

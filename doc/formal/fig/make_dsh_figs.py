@@ -94,9 +94,11 @@ class Svg:
         top = y + h / 2 - (len(items) - 1) * lh / 2 + size * 0.35
         self.lines(x + w / 2, top, items, size, lh, weight="bold" if bold_first else "normal")
 
-    def path(self, d, stroke=INK, sw=1.4, arrow=True, dash=None):
+    def path(self, d, stroke=INK, sw=1.4, arrow=True, dash=None, both=False):
         da = f' stroke-dasharray="{dash}"' if dash else ""
         mk = ' marker-end="url(#arr)"' if arrow else ""
+        if both:
+            mk += ' marker-start="url(#arr)"'
         self.out.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{sw}"{da}{mk}/>')
 
     def save(self, name):
@@ -114,59 +116,58 @@ L_BLUE, L_ORANGE, L_GREEN, L_SKY = "#E3EFF8", "#FCEFD9", "#DDF2EA", "#E6F3FB"
 
 
 def block_diagram():
-    s = Svg(690, 318)
-    # core, left
-    s.rect(10, 10, 420, 300, "#ffffff", INK, 1.6, 5)
-    s.text(20, 30, "brv32p_core: RV32IMAC, Zk, Zkr, Xbrvdsp", 14, "start", "bold")
+    # Top to bottom: the core, its two caches, the AXI4-Lite fabric, then memory and peripherals.
+    # Two-headed arrows carry a request one way and data the other; one-headed arrows are one-way.
+    s = Svg(720, 560)
+    s.rect(10, 10, 700, 212, "#ffffff", INK, 1.6, 5)
+    s.text(22, 32, "brv32p_core: RV32IMAC, Zk, Zkr, Xbrvdsp (Machine mode)", 15, "start", "bold")
     for i, st in enumerate(["IF", "ID", "EX", "MEM", "WB"]):
-        x = 20 + i * 81
-        s.rect(x, 40, 73, 24, BLUE, BLUE)
-        s.text(x + 36.5, 57, st, 13, weight="bold", fill="#ffffff")
+        x = 22 + i * 138
+        s.rect(x, 44, 124, 26, BLUE, BLUE)
+        s.text(x + 62, 62, st, 14, weight="bold", fill="#ffffff")
         if i < 4:
-            s.path(f"M{x + 73},52 L{x + 81},52")
-    grid = [[["Branch predictor", "BTB 64, BHT 256"], ["Decoder", "RV32C expander"], ["Register file", "32 × 32 bit"]],
-            [["ALU, M unit", "MUL 33×33, DIV"], ["Hazard unit", "forwarding"], ["CSRs, counters", "Zicntr, Zihpm"]],
-            [["Zk unit", "Zbkb/c/x Zknh/e/d"], ["Zkr entropy", "health tests"], ["Xbrvdsp MAC", "40-bit acc"]],
-            [["Xbrvdsp AGU", "and HW loop"], ["GF(2⁸) unit", "gfmul4"], ["mod-q unit", "ML-KEM NTT"]]]
-    for r, row in enumerate(grid):
+            s.path(f"M{x + 124},57 L{x + 138},57")
+    base = [["Branch predictor", "BTB 64, BHT 256"], ["Decoder", "RV32C expander"], ["Register file", "32 × 32 bit"],
+            ["ALU, M unit", "MUL 33×33, DIV"], ["Hazard unit", "forwarding"], ["CSRs, counters", "Zicntr, Zihpm"]]
+    ext = [["Zk unit", "Zbkb/c/x Zknh/e/d"], ["Zkr entropy", "health tests"], ["Xbrvdsp MAC", "40-bit acc"],
+           ["Xbrvdsp AGU", "and HW loop"], ["GF(2⁸) unit", "gfmul4"], ["mod-q unit", "ML-KEM NTT"]]
+    for r, row in enumerate([base, ext]):
         for c, it in enumerate(row):
-            ext = r >= 2
-            s.box(20 + c * 136, 72 + r * 58, 128, 48, it, L_ORANGE if ext else L_BLUE, ORANGE if ext else BLUE)
-    # memory side, right: core -> I-cache -> boot gate -> fabric; core -> D-cache -> fabric
-    s.path("M430,62 L458,62")
-    s.box(460, 42, 78, 40, ["I-cache", "2 KB 2-way"], L_GREEN, GREEN)
-    s.path("M538,62 L546,62")
-    s.box(548, 42, 66, 40, ["boot", "gate"], L_ORANGE, ORANGE, bold_first=False)
-    s.path("M614,62 L622,62")
-    s.path("M430,118 L458,118")
-    s.box(460, 98, 154, 40, ["D-cache", "2 KB 2-way, WT"], L_GREEN, GREEN)
-    s.path("M614,118 L622,118")
-    s.rect(624, 42, 56, 108, L_GREEN, GREEN)
-    s.text(648, 96, "AXI4-Lite", 13, weight="bold", rotate=-90)
-    s.text(664, 96, "2 × 2", 13, rotate=-90)
-    s.path("M636,150 L636,156 L512,156 L512,164")
-    s.path("M668,150 L668,164")
-    s.box(460, 166, 104, 34, ["SRAM", "32 KB"], L_GREEN, GREEN)
-    s.box(576, 166, 104, 34, ["Peripheral", "bridge"], L_GREEN, GREEN)
-    # peripherals either side of a spine
-    s.path("M628,200 L628,206 L570,206 L570,301", arrow=False)
-    left = [["GPIO", "+0x000"], ["UART", "+0x100"], ["Timer", "+0x200"], ["Fuse", "+0x300"]]
-    right = [["Dash", "+0x400"], ["Ext 5–7", "+0x500"], ["Harness", "+0x800"]]
-    for i, (n, o) in enumerate(left):
-        y = 212 + i * 26
-        s.rect(460, y, 104, 22, L_SKY, SKY)
-        s.path(f"M564,{y + 11} L570,{y + 11}", arrow=False)
-        s.text(512, y + 16, f"{n} {o}", 13)
-    for i, (n, o) in enumerate(right):
-        y = 212 + i * 26
-        s.rect(576, y, 104, 22, L_SKY, SKY)
-        s.path(f"M570,{y + 11} L576,{y + 11}", arrow=False)
-        s.text(628, y + 16, f"{n} {o}", 13)
-    # interrupts: GPIO, UART, timer back into the core
+            s.box(22 + c * 114, 84 + r * 66, 106, 54, it, L_ORANGE if r else L_BLUE, ORANGE if r else BLUE, 12, 16)
+    # caches under the core: fetch and load/store, each a request down and data back up
+    s.path("M135,224 L135,256", both=True)
+    s.text(143, 244, "fetch", 12, "start")
+    s.path("M395,224 L395,256", both=True)
+    s.text(403, 244, "load/store", 12, "start")
+    s.box(40, 258, 190, 58, ["I-cache", "8 KB 2-way, 16-byte lines", "cleared by FENCE.I"], L_GREEN, GREEN)
+    s.box(300, 258, 190, 58, ["D-cache", "2 KB 2-way, write-through", "peripherals uncached"], L_GREEN, GREEN)
+    s.path("M135,318 L135,336", both=True)
+    s.box(60, 338, 150, 26, ["boot gate"], L_ORANGE, ORANGE, bold_first=False)
+    s.path("M135,366 L135,384", both=True)
+    s.path("M395,318 L395,384", both=True)
+    # fabric
+    s.rect(40, 386, 450, 32, L_GREEN, GREEN)
+    s.text(265, 407, "AXI4-Lite fabric: 2 masters × 2 slaves", 14, weight="bold")
+    s.path("M135,420 L135,446", both=True)
+    s.path("M395,420 L395,446", both=True)
+    s.box(60, 448, 150, 40, ["SRAM", "32 KB"], L_GREEN, GREEN)
+    s.box(320, 448, 150, 40, ["Peripheral bridge", "to 7 register blocks"], L_GREEN, GREEN)
+    # peripherals on a spine to the right of the bridge
+    s.path("M470,468 L520,468", both=True)
+    s.path("M520,267 L520,519", arrow=False)
+    per = [["GPIO", "+0x000"], ["UART", "+0x100"], ["Timer", "+0x200"], ["Fuse", "+0x300"],
+           ["Dash", "+0x400"], ["Ext 5–7", "+0x500"], ["Harness", "+0x800"]]
+    for i, (n, o) in enumerate(per):
+        y = 252 + i * 42
+        s.rect(540, y, 120, 30, L_SKY, SKY)
+        s.path(f"M520,{y + 15} L540,{y + 15}", arrow=False)
+        s.text(600, y + 20, f"{n} {o}", 13)
+    # interrupts: GPIO, UART and timer up into the core
     for i in range(3):
-        y = 223 + i * 26
-        s.path(f"M460,{y} L432,{y}", stroke=VERM)
-    s.text(445, 213, "irq", 13, fill=VERM)
+        y = 267 + i * 42
+        s.path(f"M660,{y} L690,{y}", stroke=VERM, arrow=False)
+    s.path("M690,351 L690,224", stroke=VERM)
+    s.text(684, 240, "irq", 12, "end", fill=VERM)
     s.save("dsh_block.svg")
 
 

@@ -31,7 +31,7 @@ module csr (
   output reg  [479:0] perf_cnt,    // minstret and mhpmcounter3..16, low 32 bits each, for the dashboard
   input  wire [31:0] seed_val,     // Zkr: the entropy source's seed value (zkr_entropy.v)
   output wire        seed_rd,      // a seed read completes: the source drops the ES16 value it gave
-  input  wire [15:1] hpm_ev,       // performance events, one pulse per cycle (perf_events.v)
+  input  wire [16:1] hpm_ev,       // performance events, one pulse per cycle (perf_events.v)
   output wire        irq_pending,
   output wire [4:0]  irq_code       // cause of the pending interrupt: 11 (external) or 7 (timer)
 );
@@ -140,7 +140,7 @@ module csr (
       if (instr_retired && !mcountinhibit[2])
         minstret <= minstret + 1'b1;
       for (hi = 3; hi <= 16; hi = hi + 1)
-        if (!mcountinhibit[hi] && hpme[hi] != 5'd0 && hpme[hi] <= 5'd15 && hpm_ev[hpme[hi]])
+        if (!mcountinhibit[hi] && hpme[hi] != 5'd0 && hpme[hi] <= 5'd16 && hpm_ev[hpme[hi]])
           hpmc[hi] <= hpmc[hi] + 64'd1;
 
       if (trap_enter) begin

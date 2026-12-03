@@ -15,7 +15,7 @@ checked yet, with the stage that will).
 | M: multiply, divide | `rv32um`; riscv-formal (multiply and divide are stand-ins, not proved); `test_muldiv.py` (the divider: 33-cycle latency, `hold`, `kill`, division by zero, overflow); random `chain` | muldiv bench: 4 ops, 9 cases | partial: the multiplier is inline in the core, checked by lockstep only |
 | C: compressed | `rv32uc`; `test_rvc.py` (all 49,152 encodings); riscv-formal; random `rvc` blocks (branches into compressed code) | rvc bench: 26 instructions, 2 flags | done: all 1,633 reserved encodings must trap (the reserved-RVC-encoding bug, fixed); `test_rvc.py` and `tests/rvc_reserved/` |
 | Loads and stores, all widths | `rv32ui`; directed `misaligned`; pyuvm D-cache environment (every width, sign, partial store); random `mem` blocks | dcache env: 24 access x outcome bins, 4 sign bins | closed |
-| Branches and jumps, prediction | `rv32ui` branches under the five predictor kinds (CI); random `branch`; `tests/bench/` model of the predictors | covtrace `branch` 11 of 12 | closed |
+| Branches and jumps, prediction | `rv32ui` branches under the five predictor kinds (CI); random `branch`; `tests/bench/` model of the predictors; jumps, calls and returns (2 Dec 2026): `tests/units/test_bp.py` (21 bins, 17 mutants killed), directed `ras_calls`, `dsp_ras_loop`, `ras_events`, random `call` blocks (`CALLS=1`) | covtrace `branch` 11 of 12 | closed |
 | Forwarding and hazards | `test_hazard.py`; every ISA test's pipeline-trace check; random `chain` | hazard bench: 10 forwarding, 7 stall, 4 flush bins; covtrace `fwd` 45 of 52, `stall` 28 of 33 | closed |
 | CSR file, `mcycle`, `minstret`, `mhpm*`, `mcountinhibit` | `test_csr.py` (30,000 cycles against a model); `test_decoder.py` (every CSR address and funct3 against an independent list of implemented CSRs); directed `csrw_mret`, `csr_counters`, `hpm`, `csr_illegal`; counter replay `hpm_check.py`; random `csr` block | csr bench: 20 CSRs, 3 ops, 13 events (mret with a CSR write, trap with a CSR write, inhibit, event reassignment) | done: `mstatus.MPP` reads M (the `mstatus.MPP` bug, fixed; `tests/directed/mstatus_mpp.S`) |
 | Traps and exceptions | directed `misaligned`, `csrw_mret`, `csr_illegal` (WFI, unimplemented CSRs, read-only writes); random `trap` blocks (ecall, ebreak, misaligned, illegal); riscv-formal `causal`, `liveness` | covtrace `trap` 6 of 7 | closed |
@@ -50,8 +50,8 @@ A stage is signed off when every row's threshold is met; a row that is not is a 
 | V2 | fixed-seed random batch in lockstep | 100% of 40 seeds | 40 of 40 |
 | V2 | coverage per bin set, all sources together | at least 80% of cells, every empty cell listed | branch 91.7, fwd 86.5, stall 84.8, trap 85.7, value 92.6 |
 | V3 | unit benches | 100% of tests pass | 34 of 34 (with the cache environment at two sizes) |
-| V3 | unit and cache coverage | every declared bin hit | 244 of 244 bins |
-| V3 | mutation check | at least 90% killed per block, every survivor explained | 108 of 112 (96%); the 4 survivors are equivalent faults, explained |
+| V3 | unit and cache coverage | every declared bin hit | 287 of 287 bins |
+| V3 | mutation check | at least 90% killed per block, every survivor explained | 125 of 129 (97%); the 4 survivors are equivalent faults, explained |
 | V3 | REQ-MEM-3, eviction under load | at least 100 evictions in a run with slow memory and hold, all checked | 483 evictions in one run |
 | V3 | nightly | the nightly workflow's numbers are published | `site/data/nightly_history.json`, first scheduled run pending |
 | V4 | UVM regression (8 programs x 7 tests) | 100% of runs pass, no scoreboard mismatch | 56 of 56; 72,086 instructions compared with Spike (local only) |

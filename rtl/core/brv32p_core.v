@@ -8,7 +8,9 @@ module brv32p_core #(
   parameter [31:0] RESET_PC = 32'h0000_0000,
   parameter        BP_KIND     = `BP_KIND_DEFAULT,   // branch predictor: see brv32p_bp.vh
   parameter        BP_BHT_ENTRIES = `BP_BHT_DEFAULT,
-  parameter        BP_GH_BITS  = `BP_GH_DEFAULT
+  parameter        BP_GH_BITS  = `BP_GH_DEFAULT,
+  parameter        BP_RAS_DEPTH = `BP_RAS_DEFAULT,    // return-address stack entries, 0 = none
+  parameter        BP_JALR_BTB = `BP_JALR_BTB_DEFAULT  // predict other JALR from the BTB
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -107,6 +109,7 @@ module brv32p_core #(
   wire        bp_pred_taken;
   wire [31:0] bp_pred_target;
   wire        bp_pred_valid;
+  wire        bp_pred_ret;       // the prediction is a return, its target from the return-address stack
   wire        is_compressed_if;
 
   // Instruction alignment (RV32C). Memory returns aligned 32-bit words, but
@@ -198,11 +201,18 @@ module brv32p_core #(
   wire        bp_update_en;
   wire [31:0] bp_update_pc, bp_update_target;
   wire        bp_update_taken;
+  wire        bp_jump_en;        // a JAL/JALR leaves EX for MEM (defined in EX)
+  wire        bp_pred_fire;      // the instruction in IF moves on to ID with its prediction
+  wire        bp_jalr_ex;        // the jump in EX is a JALR (defined in EX)
+  wire [31:0] pc_inc;
+  reg  [4:0]  rs1_addr_ex, rd_addr_ex;   // ID/EX registers, assigned in the ID/EX block below
 
   branch_predictor #(
     .BP_KIND     (BP_KIND),
     .BHT_ENTRIES (BP_BHT_ENTRIES),
-    .GH_BITS     (BP_GH_BITS)
+    .GH_BITS     (BP_GH_BITS),
+    .RAS_DEPTH   (BP_RAS_DEPTH),
+    .JALR_BTB    (BP_JALR_BTB)
   ) u_bp (
     .clk         (clk),
     .rst_n       (rst_n),
@@ -210,11 +220,22 @@ module brv32p_core #(
     .pred_taken  (bp_pred_taken),
     .pred_target (bp_pred_target),
     .pred_valid  (bp_pred_valid),
+    .pred_ret    (bp_pred_ret),
+    .pred_fire   (bp_pred_fire),
+    .pred_link   (pc_if + pc_inc),
     .update_en   (bp_update_en),
     .update_pc   (bp_update_pc),
     .update_taken(bp_update_taken),
-    .update_target(bp_update_target)
+    .update_target(bp_update_target),
+    .update_jump (bp_jump_en),
+    .update_jalr (bp_jalr_ex),
+    .update_rd   (rd_addr_ex),
+    .update_rs1  (rs1_addr_ex),
+    .update_link (pc_ex + pc_inc_ex),
+    .restore     (redirect)
   );
+  // The prediction is used when the instruction it belongs to enters ID
+  assign bp_pred_fire = fetch_valid && !stall_id && !mem_stall && !flush_id;
 
   // Next PC MUX
   wire        branch_mispredict_ex;
@@ -223,7 +244,6 @@ module brv32p_core #(
   wire [31:0] mtvec_out, mepc_out;
   wire        mret_ex;
 
-  wire [31:0] pc_inc;
   assign pc_inc = is_compressed_if ? 32'd2 : 32'd4;
 
   // Sequential next pc lands in the upper half of the word just read: a
@@ -261,6 +281,7 @@ module brv32p_core #(
   reg [31:0] pc_inc_id;
   reg        pred_taken_id;
   reg [31:0] pred_target_id;    // where fetch went next if pred_taken_id
+  reg        pred_ret_id;       // ... and that target came from the return-address stack
   reg        illegal_c_id;
   reg        valid_id;                  // stage holds a real instruction, not a bubble
   reg [31:0] raw_id;                    // original encoding, for the retire trace
@@ -272,6 +293,7 @@ module brv32p_core #(
       pc_inc_id     <= 32'd4;
       pred_taken_id <= 1'b0;
       pred_target_id <= 32'b0;
+      pred_ret_id   <= 1'b0;
       illegal_c_id  <= 1'b0;
       valid_id      <= 1'b0;
       raw_id        <= 32'b0;
@@ -281,6 +303,7 @@ module brv32p_core #(
       pc_inc_id     <= 32'd4;
       pred_taken_id <= 1'b0;
       pred_target_id <= 32'b0;
+      pred_ret_id   <= 1'b0;
       illegal_c_id  <= 1'b0;
       valid_id      <= 1'b0;
       raw_id        <= 32'b0;
@@ -290,6 +313,7 @@ module brv32p_core #(
       pc_inc_id     <= pc_inc;
       pred_taken_id <= bp_pred_taken && bp_pred_valid && fetch_valid;
       pred_target_id <= bp_pred_target;
+      pred_ret_id   <= bp_pred_taken && bp_pred_valid && bp_pred_ret && fetch_valid;
       illegal_c_id  <= illegal_c_if && fetch_valid;
       valid_id      <= fetch_valid;
       raw_id        <= instr_raw_if;
@@ -334,10 +358,11 @@ module brv32p_core #(
   // ID/EX Pipeline Register
   // ════════════════════════════════════════════════════════════════════
   reg [31:0]         rs1_data_ex, rs2_data_ex, imm_ex;
-  reg [4:0]          rs1_addr_ex, rs2_addr_ex, rd_addr_ex;
+  reg [4:0]          rs2_addr_ex;
   reg [`CTRL_W-1:0]  ctrl_ex;
   reg                pred_taken_ex;
   reg [31:0]         pred_target_ex;
+  reg                pred_ret_ex;
   reg                valid_ex;
   reg [31:0]         raw_ex;
 
@@ -370,6 +395,7 @@ module brv32p_core #(
       rd_addr_ex    <= 5'b0;
       pred_taken_ex <= 1'b0;
       pred_target_ex <= 32'b0;
+      pred_ret_ex   <= 1'b0;
     end else if ((flush_ex && !mem_stall)) begin   // synchronous flush: same values as reset
       valid_ex      <= 1'b0;
       raw_ex        <= 32'b0;
@@ -384,6 +410,7 @@ module brv32p_core #(
       rd_addr_ex    <= 5'b0;
       pred_taken_ex <= 1'b0;
       pred_target_ex <= 32'b0;
+      pred_ret_ex   <= 1'b0;
     end else if (!stall_ex && !mem_stall) begin
       ctrl_ex       <= ctrl_id_eff;
       pc_ex         <= pc_id;
@@ -396,6 +423,7 @@ module brv32p_core #(
       rd_addr_ex    <= rd_addr_id;
       pred_taken_ex <= pred_taken_id;
       pred_target_ex <= pred_target_id;
+      pred_ret_ex   <= pred_ret_id;
       valid_ex      <= valid_id;
       raw_ex        <= raw_id;
     end
@@ -626,6 +654,14 @@ module brv32p_core #(
   assign bp_update_pc     = pc_ex;
   assign bp_update_taken  = branch_taken_ex || loop_back_ex;
   assign bp_update_target = branch_target_computed;
+  // Jumps train the BTB and the committed return-address stack once, as they
+  // leave EX for MEM: not while held, and not when a trap flushes them (an
+  // interrupt taken at the jump, or an exception of the instruction in MEM)
+  wire   jump_ex    = ctrl_ex[`CTRL_JAL] || ctrl_ex[`CTRL_JALR];
+  assign bp_jalr_ex = ctrl_ex[`CTRL_JALR];
+  assign bp_jump_en = valid_ex && jump_ex && !mem_stall && !stall_ex && !trap_enter;
+  // A return whose target came from the stack and was right (an event)
+  wire   ras_hit    = bp_jump_en && pred_ret_ex && !branch_mispredict_ex;
 
   // MRET
   assign mret_ex = !mem_stall && ctrl_ex[`CTRL_MRET];  // mstatus update once
@@ -954,7 +990,7 @@ module brv32p_core #(
   // CSR write data comes from EX: rs1 for CSRRW/S/C, zimm for CSRRWI/SI/CI
   assign csr_wdata = ex_result_mem;
 
-  wire [15:1] hpm_ev;
+  wire [16:1] hpm_ev;
   wire        load_use_hazard, mul_use_hazard, csr_use_hazard;   // from u_hazard
   perf_events u_perf (
     .clk(clk), .rst_n(rst_n), .valid_wb(valid_wb), .raw_wb(raw_wb),
@@ -962,7 +998,7 @@ module brv32p_core #(
     .stall_ex(stall_ex), .stall_id(stall_id), .flush_id(flush_id), .flush_ex(flush_ex),
     .flush_mem(flush_mem), .mem_stall(mem_stall),
     .load_use(load_use_hazard), .mul_use(mul_use_hazard), .csr_use(csr_use_hazard),
-    .mispredict(branch_mispredict_ex),
+    .mispredict(branch_mispredict_ex), .jump_ex(jump_ex), .ras_hit(ras_hit),
     .trap_enter(trap_enter), .exc_mem(exc_mem), .valid_mem(valid_mem), .irq_take(irq_take),
     .mret(mret_ex), .fencei(fencei_take), .fetch_wait(fetch_wait), .ev(hpm_ev)
   );

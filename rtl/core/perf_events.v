@@ -14,6 +14,8 @@
 //    9 straddle         10 other (pipeline fill)
 //   11 retired conditional branches          12 mispredicted branches (redirects)
 //   13 I-cache stalls begun                  14 D-cache stalls begun
+//   15 mispredicted jumps (JAL/JALR redirects, part of 12)
+//   16 returns predicted from the return-address stack, and right
 // ============================================================================
 module perf_events (
   input  wire        clk,
@@ -23,8 +25,10 @@ module perf_events (
   input  wire        dmem_stall, imem_stall,
   input  wire        stall_ex, stall_id, flush_id, flush_ex, flush_mem, mem_stall,
   input  wire        load_use, mul_use, csr_use, mispredict,
+  input  wire        jump_ex,       // the instruction in EX is a JAL or JALR
+  input  wire        ras_hit,       // a return predicted from the stack leaves EX, its target right
   input  wire        trap_enter, exc_mem, valid_mem, irq_take, mret, fencei, fetch_wait,
-  output wire [15:1] ev
+  output wire [16:1] ev
 );
   localparam [3:0] T_FILL = 4'd0, T_LU = 4'd1, T_MU = 4'd2, T_CU = 4'd3, T_DIV = 4'd4, T_MQ2 = 4'd5,
                    T_MISP = 4'd6, T_TRAP = 4'd7, T_INT = 4'd8, T_MRET = 4'd9, T_FI = 4'd10,
@@ -79,5 +83,6 @@ module perf_events (
   assign ev[12] = flush_id && !trap_enter && !mret && mispredict;
   assign ev[13] = imem_stall && !ic_q;
   assign ev[14] = dmem_stall && !dc_q;
-  assign ev[15] = 1'b0;
+  assign ev[15] = flush_id && !trap_enter && !mret && mispredict && jump_ex;
+  assign ev[16] = ras_hit;
 endmodule

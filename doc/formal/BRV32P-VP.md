@@ -260,14 +260,14 @@ differences (R6, "Permitted differences"); any other difference is a defect.
 
 Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock (REQ-PERF-1 to 4), so it is
 verified by running the benchmarks and counting cycles, not by timing analysis. The board clock itself is a timing
-requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, partly met: the board-top and soak builds with the 8 KB I-cache have +0.613 ns and +0.654 ns, and the other builds are still to be rebuilt at 8 KB), checked from each
+requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, partly met: the board-top and soak builds with the 8 KB I-cache and call and return prediction have +0.910 ns and +0.695 ns (+0.613 and +0.654 ns before call and return prediction), and the other builds are still to be rebuilt at 8 KB), checked from each
 build's Vivado report.
 
 | Requirement | Method | Status |
 |---|---|---|
-| REQ-PERF-1, CoreMark/MHz | CoreMark under EEMBC's rules in RTL simulation, its CRC validation passing, then on the board with the same cycle counts | Partly met: 2.56 CoreMark/MHz at `-O2` and 2.91 at `-O3 -funroll-loops` (8 KB I-cache; 2.53 and 2.73 with the 2 KB one), validation passing, Spike lockstep, all in simulation; the board run is not yet made (`doc/industry_benchmarks.md`) |
-| REQ-PERF-2, Embench-IoT | The Embench scorer's speed and size scores for the default build | Met: speed 0.75 per MHz (8 KB I-cache; 0.59 with the 2 KB one), size 1.20, 19 of 19 programs pass their own checks (simulation; `doc/industry_benchmarks.md`) |
-| REQ-PERF-3, ML-KEM-512 Decaps | `tests/bench/run_kem.sh` in lockstep with Spike, run in CI (`ci-mlkem.yml`) | Partly met: 762,812 cycles (simulation, 8 KB I-cache; 800,126 with the 2 KB one), under the 888,653 minimum, short of the 428,167 target |
+| REQ-PERF-1, CoreMark/MHz | CoreMark under EEMBC's rules in RTL simulation, its CRC validation passing, then on the board with the same cycle counts | Partly met: 2.66 CoreMark/MHz at `-O2` and 3.01 at `-O3 -funroll-loops` (8 KB I-cache and call and return prediction, 3 Dec 2026; 2.56 and 2.91 before call and return prediction, 2.53 and 2.73 with the 2 KB I-cache), validation passing, Spike lockstep, all in simulation; the board run is not yet made (`doc/industry_benchmarks.md`) |
+| REQ-PERF-2, Embench-IoT | The Embench scorer's speed and size scores for the default build | Met: speed 0.78 per MHz (8 KB I-cache and call and return prediction; 0.75 before call and return prediction, 0.59 with the 2 KB I-cache), size 1.20, 19 of 19 programs pass their own checks (simulation; `doc/industry_benchmarks.md`) |
+| REQ-PERF-3, ML-KEM-512 Decaps | `tests/bench/run_kem.sh` in lockstep with Spike, run in CI (`ci-mlkem.yml`) | Partly met: 761,315 cycles (simulation, 8 KB I-cache and call and return prediction; 762,812 before call and return prediction, 800,126 with the 2 KB I-cache), under the 888,653 minimum, short of the 428,167 target |
 | REQ-PERF-4, no unrecorded slowdown | A CI job that compares every kernel's cycles with a committed baseline | Pending: every run prints its cycles; the gate is not built |
 
 ## Features and testpoints
@@ -290,7 +290,7 @@ Functional coverage is collected at three levels, each with its empty cells list
 | Source | Model | Size | Result |
 |---|---|---|---|
 | covtrace (all Icarus runs) | six bin sets crossed from the pipeline trace | 167 cells across branch, cache, fwd, stall, trap, value | see Figure 4; every set at or above 80% |
-| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 244 bins (188 unit, 56 cache) | 244 of 244 |
+| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 287 bins (231 unit, 56 cache) | 287 of 287 |
 | UVM `brv32p_cov` | `cg_instr` (class x hazard), `cg_irq`/`cg_irq_res` (cause x instruction before and after, five situations), `cg_mem` | 126 bins | 104 of 126: a stated gap |
 
 ![Functional coverage from the pipeline traces (covtrace): share of cells hit per bin set by the directed tests, the ISA tests, 40 random seeds and all together; labels give the cells hit by all sources. Simulation (Icarus). Source: doc/verification/02-random-and-coverage.md, section 3 (tests/random/logs/coverage_tables.txt).](fig/vp_coverage.svg)
@@ -364,9 +364,9 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | K3 | AXI fabric properties | pass, unbounded (`abc pdr`, 15 s) | proof | `01-formal.md` |
 | K4 | D-cache against flat memory | pass, BMC depth 11 | proof, bounded | `01-formal.md` |
 | K5 | Random programs in lockstep | 40 of 40 seeds per pull request, 300 nightly; with the A extension 300 of 300 seeds | simulation | `02-random-and-coverage.md`, `doc/a_extension.md` |
-| K6 | Unit benches and D-cache environment | 34 of 34 tests; 244 of 244 bins | simulation | `03-cocotb-pyuvm.md` |
+| K6 | Unit benches and D-cache environment | 36 of 36 tests; 287 of 287 bins | simulation | `03-cocotb-pyuvm.md` |
 | K7 | Eviction under load (REQ-MEM-3) | 483 evictions in 622 accesses, 581 held, all checked | simulation | `03-cocotb-pyuvm.md` |
-| K8 | Mutation check | 108 of 112 killed (96%); the 4 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
+| K8 | Mutation check | 125 of 129 killed (97%); the 4 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
 | K9 | UVM regression | 56 of 56 runs; 72,086 instructions compared with Spike; 1,164 interrupts checked (677 timer, 487 external, 59 nested) | simulation, local | `04-uvm.md` |
 | K10 | UVM mutants | 8 of 9 killed; M4 probably equivalent (an argument, not a proof) | simulation, local | `04-uvm.md` |
 | K11 | Board soak | 431,759 programs, 21.7 billion instructions, 19.54 million interrupts; 0 mismatches in the seven configurations without the A extension, 0 hangs | measured on the board | `doc/board_soak.md` |

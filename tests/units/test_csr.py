@@ -63,7 +63,7 @@ class Model:
         if i["retired"] and not old["inhibit"] & 4: r["minstret"] = (old["minstret"] + 1) & ((1 << 64) - 1)
         for n in range(3, 17):
             e = self.hpme[n]
-            if not old["inhibit"] >> n & 1 and e != 0 and e <= 15 and i["hpm_ev"] >> (e - 1) & 1:
+            if not old["inhibit"] >> n & 1 and e != 0 and e <= 16 and i["hpm_ev"] >> (e - 1) & 1:
                 self.hpmc[n] = (oldh[n] + 1) & ((1 << 64) - 1)
         if i["trap"]:
             r["mepc"], r["mcause"], r["mtval"] = i["trap_pc"], i["trap_cause"], i["trap_val"]
@@ -113,7 +113,7 @@ def rand_inputs(rnd, hot):
     return dict(en=int(rnd.random() < .6), addr=addr, op=rnd.choice([1, 1, 2, 3, 5, 6, 7]), wdata=w(),
                 trap=int(rnd.random() < .06), trap_cause=w(), trap_val=w(), trap_pc=w(), mret=int(rnd.random() < .06),
                 ext=int(rnd.random() < .3), tim=int(rnd.random() < .3), retired=int(rnd.random() < .7), seed=w(),
-                hpm_ev=rnd.getrandbits(15))
+                hpm_ev=rnd.getrandbits(16))
 
 
 @cocotb.test()
@@ -181,7 +181,7 @@ async def csr_random_against_model(dut):
         if m.r["inhibit"] & 4 and i["retired"]: cov.hit("event", "inhibit_instret")
         for n in range(3, 17):
             e = m.hpme[n]
-            if 0 < e <= 15 and i["hpm_ev"] >> (e - 1) & 1:
+            if 0 < e <= 16 and i["hpm_ev"] >> (e - 1) & 1:
                 cov.hit("event", "hpm_inhibited" if m.r["inhibit"] >> n & 1 else "hpm_count")
         if i["en"] and i["addr"] in HPME: cov.hit("event", "hpm_event_reassign")
         m.step(i)

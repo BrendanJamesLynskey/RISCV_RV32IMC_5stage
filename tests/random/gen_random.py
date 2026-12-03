@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr, and A on request).
 
-Usage: gen_random.py <seed> [blocks] [amo] [--irq] > test.S
+Usage: gen_random.py <seed> [blocks] [amo] [calls] [--irq] > test.S
 
 With --irq (stage V4) the same program carries an interrupt environment: a handler for the timer and the
 external interrupt, and an initialisation block that runs only when a flag word in memory is non-zero. Spike
@@ -27,6 +27,12 @@ each of one category, chosen with weights:
   amo      (only with the third argument "amo"; the seeds without it are unchanged) LR/SC pairs,
            failing SCs, every AMO operation with the register forms, AMOs next to loads, stores and
            dependent instructions, misaligned A accesses; needs rv32imac on both sides
+  call     (only with the argument "calls"; the seeds without it are unchanged) calls and returns for the
+           return-address stack and the BTB: subroutines nested up to seven deep (deeper than the stack),
+           called by jal, c.jal, jalr and c.jalr through x1 or x5, returning by ret, c.jr or jr x5; a
+           coroutine swap (jalr x1, 0(x5) / jalr x5, 0(x1)); calls in loops, calls skipped by a forward
+           branch (a call on the wrong path), an ECALL inside a subroutine, and tail jumps. Subroutines are
+           placed after the pass sequence; x2 is their stack pointer, x1 and x5 their links
 
 Every program ends by writing 1 to tohost (RVTEST_PASS). Control flow is
 forward-only apart from loops with a dedicated counter, so every program stops.
@@ -49,13 +55,18 @@ BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks, amo=False, irq=False):
+    def __init__(self, seed, blocks, amo=False, irq=False, calls=False):
         if amo and irq:
             raise SystemExit("gen_random.py: amo and --irq are not combined (a trap clears the reservation on the core, not in Spike)")
         self.amo = amo
         self.irq = irq
         if amo:
             self.CATS = self.CATS + [("amo", 4)]
+        self.calls = calls
+        if calls:
+            self.CATS = self.CATS + [("call", 4)]
+        self.subs = []                 # subroutine bodies, placed after the pass sequence
+        self.nsub = 0
         self.r = random.Random(seed)
         self.blocks = blocks
         self.n = 0
@@ -236,6 +247,114 @@ class Gen:
         self.e(".option pop")
         self.e(f"add {self.reg()}, {self.reg()}, {self.reg()}")
 
+    # ---- calls and returns (with "calls")
+    def sub_body(self, keep):
+        """A few instructions that leave the registers in keep alone (the links, the loop counter is not in the pool)"""
+        for _ in range(self.r.randint(0, 3)):
+            k = self.r.random()
+            if k < 0.6:
+                self.e(f"{self.r.choice(RR[:10])} {self.regx(*keep)}, {self.reg()}, {self.reg()}")
+            elif k < 0.8:
+                self.e(f"lw {self.regx(*keep)}, {self.r.randrange(0, BUF_WORDS * 4, 4)}(x8)")
+            else:                                              # a forward branch inside the subroutine
+                skip = self.label()
+                self.e(f"{self.r.choice(BR)} {self.reg()}, {self.reg()}, {skip}")
+                self.e(f"{self.r.choice(RR[:10])} {self.regx(*keep)}, {self.reg()}, {self.reg()}")
+                self.out.append(f"{skip}:")
+
+    def call_to(self, name, link):
+        """A call of name through link (x1 or x5), in one of the encodings"""
+        k = self.r.random()
+        if link == "x1" and k < 0.2:
+            self.e(f"c.jal {name}")
+        elif k < 0.6:
+            self.e(f"jal {link}, {name}")
+        else:                                                  # through a register: jalr, or c.jalr for x1
+            r = self.regx("x5")
+            self.e(f"la {r}, {name}")
+            if link == "x1" and self.r.random() < 0.4:
+                self.e(f"c.jalr {r}")
+            else:
+                self.e(f"jalr {link}, 0({r})")
+
+    def make_sub(self, depth, link="x1"):
+        """A subroutine returning through link; with depth > 0 it may call another, nested one. Returns its name."""
+        self.nsub += 1
+        name = f"rnd_sub{self.nsub}"
+        saved, self.out = self.out, []
+        keep = ("x5",)
+        self.out.append(f"{name}:")
+        nested = depth > 0 and self.r.random() < 0.75
+        if nested:                                             # save the link: the nested call overwrites it
+            self.e("addi x2, x2, -16")
+            self.e(f"sw {link}, 12(x2)")
+        self.sub_body(keep)
+        if self.r.random() < 0.1:                              # an exception inside a subroutine
+            self.e(".option push")
+            self.e(".option norvc")
+            self.e("ecall")
+            self.e(".option pop")
+        if nested:
+            inner = "x5" if self.r.random() < 0.2 else "x1"
+            self.call_to(self.make_sub(depth - 1, inner), inner)
+            self.sub_body(keep)
+            self.e(f"lw {link}, 12(x2)")
+            self.e("addi x2, x2, 16")
+        if link == "x5":
+            self.e("jr x5")                                    # jalr x0, 0(x5): a return through x5
+        else:
+            self.e(self.r.choice(["ret", "jalr x0, 0(x1)", "c.jr x1"]))
+        body, self.out = self.out, saved
+        self.subs += body
+        return name
+
+    def b_call(self):
+        k = self.r.random()
+        if k < 0.35:                                           # a call, nested up to 7 deep
+            self.call_to(self.make_sub(self.r.randint(0, 6)), "x1")
+        elif k < 0.55:                                         # calls in a loop: the BTB and the stack learn them
+            name = self.make_sub(self.r.randint(0, 5))
+            top = self.label()
+            self.e(f"li x28, {self.r.randint(2, 6)}")
+            self.out.append(f"{top}:")
+            self.call_to(name, "x1")
+            self.e("addi x28, x28, -1")
+            self.e(f"bnez x28, {top}")
+        elif k < 0.7:                                          # a call on a path a branch skips (fetched on a wrong path)
+            name = self.make_sub(self.r.randint(0, 3))
+            skip = self.label()
+            self.e(f"{self.r.choice(BR)} {self.reg()}, {self.reg()}, {skip}")
+            self.call_to(name, "x1")
+            self.out.append(f"{skip}:")
+            self.e(f"{self.r.choice(RR[:10])} {self.reg()}, {self.reg()}, {self.reg()}")
+        elif k < 0.8:                                          # x5 as the link register
+            self.call_to(self.make_sub(self.r.randint(0, 3), "x5"), "x5")
+        elif k < 0.9:                                          # a coroutine swap: pop then push, both ways
+            self.nsub += 1
+            co, back = f"rnd_co{self.nsub}", self.label()
+            self.e(f"jal x5, {co}")                            # push
+            self.e(f"jalr x5, 0(x1)")                          # rd = x5, rs1 = x1: pop, then push; back into the coroutine
+            self.e(f"{self.r.choice(RR[:10])} {self.regx('x5')}, {self.reg()}, {self.reg()}")
+            saved, self.out = self.out, []
+            self.out.append(f"{co}:")
+            self.sub_body(("x5",))
+            self.e("jalr x1, 0(x5)")                           # rd = x1, rs1 = x5: pop, then push; back to the caller
+            self.sub_body(("x5",))
+            self.e("jr x5")                                    # pop: back after the caller's jalr x5, 0(x1)
+            self.subs += self.out
+            self.out = saved
+        else:                                                  # a tail jump: a subroutine that jumps into another's body
+            name = self.make_sub(0)
+            self.nsub += 1
+            tail = f"rnd_tail{self.nsub}"
+            saved, self.out = self.out, []
+            self.out.append(f"{tail}:")
+            self.sub_body(("x5",))
+            self.e(f"j {name}")                                # jal x0: no stack action; name returns to our caller
+            self.subs += self.out
+            self.out = saved
+            self.call_to(tail, "x1")
+
     AMO_OPS = ["amoswap.w", "amoadd.w", "amoxor.w", "amoand.w", "amoor.w", "amomin.w", "amomax.w", "amominu.w", "amomaxu.w"]
     AQRL = ["", "", "", ".aq", ".rl", ".aqrl"]
 
@@ -398,6 +517,8 @@ class Gen:
         self.e("la t0, rnd_trap")                  # replace the environment's trap handler
         self.e("csrw mtvec, t0")
         self.e("la x8, rnd_buf")
+        if self.calls:
+            self.e("la x2, rnd_stack_top")          # the subroutines' stack
         if self.irq:
             self.irq_init()
         for x in POOL:
@@ -410,6 +531,7 @@ class Gen:
         if self.irq:
             self.e("csrci mstatus, 8")              # interrupts off: the pass sequence keeps x3 and x31 live
         self.e("RVTEST_PASS")
+        o += self.subs
         o.append("        .align 2")
         o.append("rnd_trap:")                       # skip the trapping instruction: a 32-bit one (all the trap block emits)
         if self.irq:
@@ -428,6 +550,10 @@ class Gen:
             o.append("        .align 4")
             o.append("irq_ctx:")                    # 0 timer count, 1 external count, 2 next period, 8 enable, 9 mie,
             o.append("        .space 256")          # 10 nested loop count, 16.. timer periods 
+        if self.calls:
+            o.append("        .align 4")
+            o.append("        .space 256")                # seven frames of 16 bytes, and room to spare
+            o.append("rnd_stack_top:")
         o.append("        .align 4")
         o.append("rnd_buf:")
         words = [self.r.choice(CORNERS) if self.r.random() < 0.3 else self.r.getrandbits(32) for _ in range(BUF_WORDS)]
@@ -441,4 +567,4 @@ if __name__ == "__main__":
     seed = int(sys.argv[1])
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
     blocks = int(args[0]) if args else 60
-    sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv).program())
+    sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv, calls="calls" in args[1:]).program())

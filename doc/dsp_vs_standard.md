@@ -96,7 +96,7 @@ There is no F hardware here, so version 4 is timed by `tests/bench/dspcmp_model.
    counter of each is looked up in the disassembly for its class and registers.
 2. **BRV32P's integer pipeline, as measured.** One instruction issues per cycle, in order. Load-use and mul-use
    cost one bubble each and a mispredicted branch three (all measured by `tests/bench/cpi_micro.S`,
-   [cpi_breakdown.md](cpi_breakdown.md)); JAL and JALR cost three every time, as they never train the predictor;
+   [cpi_breakdown.md](cpi_breakdown.md)); JAL and JALR cost three every time, as they did before the core gained call and return prediction (3 Dec 2026; the model and its figures are for the core before it);
    the branch predictor is modelled exactly as `rtl/core/branch_predictor.v`'s default (256 two-bit counters by
    pc[8:1], reset weakly not-taken, a 64-entry tagged BTB by pc[6:1]); a redirect onto a 32-bit instruction at 2
    mod 4 costs one more (the straddle). The two caches are modelled as built (2 KB, two-way, 16-byte lines,

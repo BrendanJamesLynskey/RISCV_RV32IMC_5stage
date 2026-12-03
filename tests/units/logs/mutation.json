@@ -10,7 +10,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 6.4
  },
  {
   "unit": "alu",
@@ -23,7 +23,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 6.4
  },
  {
   "unit": "alu",
@@ -36,7 +36,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 5.9
  },
  {
   "unit": "alu",
@@ -49,7 +49,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 6.5
  },
  {
   "unit": "alu",
@@ -62,7 +62,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.7
+  "seconds": 6.2
  },
  {
   "unit": "alu",
@@ -88,7 +88,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 6.3
  },
  {
   "unit": "alu",
@@ -101,7 +101,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.7
+  "seconds": 6.3
  },
  {
   "unit": "alu",
@@ -114,7 +114,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.9
+  "seconds": 6.2
  },
  {
   "unit": "alu",
@@ -127,7 +127,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.5
+  "seconds": 5.9
  },
  {
   "unit": "alu",
@@ -140,7 +140,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.6
+  "seconds": 6.6
  },
  {
   "unit": "alu",
@@ -153,7 +153,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.2
+  "seconds": 6.3
  },
  {
   "unit": "muldiv",
@@ -166,7 +166,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.6
+  "seconds": 1.8
  },
  {
   "unit": "muldiv",
@@ -179,7 +179,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.9
+  "seconds": 2.2
  },
  {
   "unit": "muldiv",
@@ -192,7 +192,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.8
+  "seconds": 1.9
  },
  {
   "unit": "muldiv",
@@ -205,7 +205,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 2.5
+  "seconds": 2.2
  },
  {
   "unit": "muldiv",
@@ -218,7 +218,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 2.2
+  "seconds": 2.1
  },
  {
   "unit": "muldiv",
@@ -231,7 +231,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 2.0
+  "seconds": 1.8
  },
  {
   "unit": "muldiv",
@@ -244,7 +244,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.8
+  "seconds": 1.9
  },
  {
   "unit": "muldiv",
@@ -283,7 +283,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 4.0
+  "seconds": 3.8
  },
  {
   "unit": "muldiv",
@@ -296,7 +296,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.7
+  "seconds": 1.9
  },
  {
   "unit": "muldiv",
@@ -309,7 +309,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.5
+  "seconds": 2.0
  },
  {
   "unit": "muldiv",
@@ -322,7 +322,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.6
+  "seconds": 2.2
  },
  {
   "unit": "muldiv",
@@ -335,7 +335,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 3,
-  "seconds": 3.9
+  "seconds": 4.2
  },
  {
   "unit": "hazard",
@@ -348,7 +348,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 32.4
+  "seconds": 33.1
  },
  {
   "unit": "hazard",
@@ -361,7 +361,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 33.1
+  "seconds": 31.4
  },
  {
   "unit": "hazard",
@@ -374,7 +374,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 31.3
+  "seconds": 32.7
  },
  {
   "unit": "hazard",
@@ -387,7 +387,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 31.7
+  "seconds": 32.2
  },
  {
   "unit": "hazard",
@@ -400,7 +400,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 34.3
+  "seconds": 32.8
  },
  {
   "unit": "hazard",
@@ -413,7 +413,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 31.3
+  "seconds": 32.1
  },
  {
   "unit": "hazard",
@@ -426,7 +426,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 30.1
+  "seconds": 32.9
  },
  {
   "unit": "hazard",
@@ -439,7 +439,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 30.4
+  "seconds": 32.7
  },
  {
   "unit": "hazard",
@@ -452,7 +452,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 27.3
+  "seconds": 33.1
  },
  {
   "unit": "hazard",
@@ -465,7 +465,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 30.2
+  "seconds": 32.3
  },
  {
   "unit": "hazard",
@@ -478,7 +478,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 26.6
+  "seconds": 32.2
  },
  {
   "unit": "hazard",
@@ -491,7 +491,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 27.3
+  "seconds": 30.9
  },
  {
   "unit": "hazard",
@@ -504,7 +504,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 28.2
+  "seconds": 32.0
  },
  {
   "unit": "hazard",
@@ -517,7 +517,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 27.6
+  "seconds": 33.2
  },
  {
   "unit": "hazard",
@@ -530,7 +530,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 24.9
+  "seconds": 33.6
  },
  {
   "unit": "hazard",
@@ -543,7 +543,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 24.3
+  "seconds": 33.6
  },
  {
   "unit": "decoder",
@@ -556,7 +556,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.2
+  "seconds": 18.4
  },
  {
   "unit": "decoder",
@@ -569,7 +569,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.2
+  "seconds": 18.0
  },
  {
   "unit": "decoder",
@@ -582,7 +582,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.0
+  "seconds": 17.9
  },
  {
   "unit": "decoder",
@@ -595,7 +595,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.2
+  "seconds": 18.5
  },
  {
   "unit": "decoder",
@@ -608,7 +608,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.1
+  "seconds": 17.5
  },
  {
   "unit": "decoder",
@@ -621,7 +621,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.2
+  "seconds": 18.1
  },
  {
   "unit": "decoder",
@@ -634,7 +634,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.0
+  "seconds": 18.6
  },
  {
   "unit": "decoder",
@@ -647,7 +647,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.9
+  "seconds": 17.9
  },
  {
   "unit": "decoder",
@@ -660,7 +660,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.2
+  "seconds": 17.8
  },
  {
   "unit": "decoder",
@@ -673,7 +673,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.1
+  "seconds": 18.9
  },
  {
   "unit": "decoder",
@@ -686,7 +686,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.8
+  "seconds": 18.7
  },
  {
   "unit": "decoder",
@@ -699,7 +699,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.8
+  "seconds": 18.9
  },
  {
   "unit": "decoder",
@@ -712,7 +712,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 20.8
+  "seconds": 25.8
  },
  {
   "unit": "decoder",
@@ -725,7 +725,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.5
+  "seconds": 25.8
  },
  {
   "unit": "decoder",
@@ -738,7 +738,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 23.6
+  "seconds": 24.9
  },
  {
   "unit": "decoder",
@@ -751,7 +751,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 31.6
+  "seconds": 36.6
  },
  {
   "unit": "decoder",
@@ -764,7 +764,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 16.5
+  "seconds": 18.5
  },
  {
   "unit": "decoder",
@@ -777,7 +777,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.3
+  "seconds": 18.7
  },
  {
   "unit": "decoder",
@@ -790,7 +790,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.0
+  "seconds": 19.1
  },
  {
   "unit": "decoder",
@@ -803,7 +803,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 22.1
+  "seconds": 22.9
  },
  {
   "unit": "decoder",
@@ -816,7 +816,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 16.1
+  "seconds": 18.9
  },
  {
   "unit": "decoder",
@@ -829,7 +829,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.6
+  "seconds": 18.4
  },
  {
   "unit": "rvc",
@@ -842,7 +842,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.9
+  "seconds": 3.6
  },
  {
   "unit": "rvc",
@@ -855,7 +855,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 4.7
  },
  {
   "unit": "rvc",
@@ -868,7 +868,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.5
+  "seconds": 4.1
  },
  {
   "unit": "rvc",
@@ -881,7 +881,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.7
+  "seconds": 6.3
  },
  {
   "unit": "rvc",
@@ -894,7 +894,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.6
+  "seconds": 6.6
  },
  {
   "unit": "rvc",
@@ -907,7 +907,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.3
+  "seconds": 8.5
  },
  {
   "unit": "rvc",
@@ -920,7 +920,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.7
+  "seconds": 6.6
  },
  {
   "unit": "rvc",
@@ -933,7 +933,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.7
+  "seconds": 7.0
  },
  {
   "unit": "rvc",
@@ -946,7 +946,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.8
+  "seconds": 5.7
  },
  {
   "unit": "rvc",
@@ -959,7 +959,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.7
+  "seconds": 5.5
  },
  {
   "unit": "rvc",
@@ -972,7 +972,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.0
+  "seconds": 3.4
  },
  {
   "unit": "rvc",
@@ -985,7 +985,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.1
+  "seconds": 3.2
  },
  {
   "unit": "rvc",
@@ -998,7 +998,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.6
+  "seconds": 7.7
  },
  {
   "unit": "rvc",
@@ -1011,7 +1011,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.8
+  "seconds": 6.4
  },
  {
   "unit": "csr",
@@ -1024,7 +1024,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.9
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1037,7 +1037,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1050,7 +1050,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.8
+  "seconds": 1.0
  },
  {
   "unit": "csr",
@@ -1063,7 +1063,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1076,7 +1076,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.9
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1089,7 +1089,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1102,7 +1102,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.8
  },
  {
   "unit": "csr",
@@ -1115,7 +1115,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.7
+  "seconds": 2.3
  },
  {
   "unit": "csr",
@@ -1128,7 +1128,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1141,7 +1141,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.8
+  "seconds": 1.3
  },
  {
   "unit": "csr",
@@ -1154,7 +1154,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.8
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1167,20 +1167,20 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.0
  },
  {
   "unit": "csr",
-  "id": "hpm_event_15",
+  "id": "hpm_event_16",
   "file": "core/csr.v",
-  "old": "hpme[hi] <= 5'd15 && hpm_ev[hpme[hi]]",
-  "new": "hpme[hi] <= 5'd14 && hpm_ev[hpme[hi]]",
+  "old": "hpme[hi] <= 5'd16 && hpm_ev[hpme[hi]]",
+  "new": "hpme[hi] <= 5'd15 && hpm_ev[hpme[hi]]",
   "nth": 1,
-  "note": "event 15 never counted",
+  "note": "event 16 never counted",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.8
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1193,7 +1193,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1206,7 +1206,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 2.1
  },
  {
   "unit": "csr",
@@ -1219,7 +1219,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1232,7 +1232,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.8
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1245,7 +1245,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1258,7 +1258,228 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "commit_no_pop",
+  "file": "core/branch_predictor.v",
+  "old": "wire c_pop  = update_jump && upd_pop;",
+  "new": "wire c_pop  = 1'b0;",
+  "nth": 1,
+  "note": "a return leaving EX does not pop the committed stack",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "spec_no_pop",
+  "file": "core/branch_predictor.v",
+  "old": "wire s_pop  = pred_fire && pred_valid && hit_pop;",
+  "new": "wire s_pop  = 1'b0;",
+  "nth": 1,
+  "note": "a predicted return does not pop the speculative stack",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "x5_not_link",
+  "file": "core/branch_predictor.v",
+  "old": "wire upd_rd_link  = (update_rd  == 5'd1) || (update_rd  == 5'd5);",
+  "new": "wire upd_rd_link  = (update_rd  == 5'd1);",
+  "nth": 1,
+  "note": "a call with rd = x5 does not push",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "push_any_rd",
+  "file": "core/branch_predictor.v",
+  "old": "wire upd_push     = upd_rd_link;",
+  "new": "wire upd_push     = 1'b1;",
+  "nth": 1,
+  "note": "every jump pushes, whatever its rd (wrong push condition)",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "pop_ignores_rd_eq_rs1",
+  "file": "core/branch_predictor.v",
+  "old": "(!upd_rd_link || update_rd != update_rs1)",
+  "new": "!upd_rd_link",
+  "nth": 1,
+  "note": "a coroutine swap (rd and rs1 different link registers) pushes but does not pop",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "pop_on_rd_link",
+  "file": "core/branch_predictor.v",
+  "old": "wire upd_pop      = upd_rs1_link && (!upd_rd_link || update_rd != update_rs1);",
+  "new": "wire upd_pop      = upd_rs1_link;",
+  "nth": 1,
+  "note": "a JALR with rd = rs1 = a link register pops and pushes (the hint table says push only)",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "no_restore_ptr",
+  "file": "core/branch_predictor.v",
+  "old": "s_ptr <= restore ? c_ptr_n : s_ptr_n;",
+  "new": "s_ptr <= s_ptr_n;",
+  "nth": 1,
+  "note": "a redirect does not restore the stack pointer",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "no_restore_entries",
+  "file": "core/branch_predictor.v",
+  "old": "if (restore)\n              s_stk[g] <= c_next;",
+  "new": "if (1'b0)\n              s_stk[g] <= c_next;",
+  "nth": 1,
+  "note": "a redirect does not restore the stack entries",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "restore_without_commit",
+  "file": "core/branch_predictor.v",
+  "old": "s_ptr <= restore ? c_ptr_n : s_ptr_n;",
+  "new": "s_ptr <= restore ? c_ptr : s_ptr_n;",
+  "nth": 1,
+  "note": "a redirect restores the committed pointer without the jump committing in the same cycle",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "push_overwrites_top",
+  "file": "core/branch_predictor.v",
+  "old": "wire [PW-1:0] s_widx  = s_pop ? s_ptr : s_ptr + 1'b1;",
+  "new": "wire [PW-1:0] s_widx  = s_ptr;",
+  "nth": 1,
+  "note": "a predicted call writes over the top entry instead of above it",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "swap_moves_ptr",
+  "file": "core/branch_predictor.v",
+  "old": "(c_pop && !c_push) ? c_ptr - 1'b1",
+  "new": "c_pop ? c_ptr - 1'b1",
+  "nth": 1,
+  "note": "a pop-then-push (coroutine swap) moves the committed pointer down",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.3
+ },
+ {
+  "unit": "bp",
+  "id": "target_not_from_stack",
+  "file": "core/branch_predictor.v",
+  "old": "assign pred_target = (RAS_ON && hit_pop) ? ras_top",
+  "new": "assign pred_target = (1'b0) ? ras_top",
+  "nth": 1,
+  "note": "a return's target comes from the BTB, not the stack",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "jump_follows_bht",
+  "file": "core/branch_predictor.v",
+  "old": "assign pred_taken  = dir_taken || hit_jmp;",
+  "new": "assign pred_taken  = dir_taken;",
+  "nth": 1,
+  "note": "a jump in the BTB is predicted taken only if its BHT counter says so",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.1
+ },
+ {
+  "unit": "bp",
+  "id": "jal_not_learned",
+  "file": "core/branch_predictor.v",
+  "old": "(!update_jalr || (RAS_ON && upd_pop) || (JALR_BTB != 0))",
+  "new": "(update_jalr && ((RAS_ON && upd_pop) || (JALR_BTB != 0)))",
+  "nth": 1,
+  "note": "JAL does not train the BTB",
+  "status": "killed",
+  "failed": 2,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "push_on_miss",
+  "file": "core/branch_predictor.v",
+  "old": "wire s_push = pred_fire && pred_valid && btb_push[btb_pred_idx];",
+  "new": "wire s_push = pred_fire && btb_push[btb_pred_idx];",
+  "nth": 1,
+  "note": "a BTB miss still pushes when the aliased entry is a call",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.1
+ },
+ {
+  "unit": "bp",
+  "id": "fire_ignored",
+  "file": "core/branch_predictor.v",
+  "old": "wire s_push = pred_fire && pred_valid && btb_push[btb_pred_idx];",
+  "new": "wire s_push = pred_valid && btb_push[btb_pred_idx];",
+  "nth": 1,
+  "note": "a call held in IF (stall) or not passed to ID pushes anyway",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.2
+ },
+ {
+  "unit": "bp",
+  "id": "link_bit0_kept_c",
+  "file": "core/branch_predictor.v",
+  "old": "? update_link[31:1] : c_stk[g];",
+  "new": "? {update_link[31:2], update_link[0]} : c_stk[g];",
+  "nth": 1,
+  "note": "the committed stack stores the wrong bits of the return address",
+  "status": "killed",
+  "failed": 1,
+  "tests": 2,
+  "seconds": 1.2
  },
  {
   "unit": "dcache",
@@ -1271,7 +1492,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 39.0
+  "seconds": 55.8
  },
  {
   "unit": "dcache",
@@ -1284,7 +1505,7 @@
   "status": "killed",
   "failed": 9,
   "tests": 11,
-  "seconds": 35.9
+  "seconds": 50.1
  },
  {
   "unit": "dcache",
@@ -1297,7 +1518,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 41.1
+  "seconds": 66.6
  },
  {
   "unit": "dcache",
@@ -1310,7 +1531,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 32.4
+  "seconds": 53.3
  },
  {
   "unit": "dcache",
@@ -1323,7 +1544,7 @@
   "status": "killed",
   "failed": 7,
   "tests": 11,
-  "seconds": 31.2
+  "seconds": 54.3
  },
  {
   "unit": "dcache",
@@ -1336,7 +1557,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 35.4
+  "seconds": 52.2
  },
  {
   "unit": "dcache",
@@ -1349,7 +1570,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.3
+  "seconds": 54.2
  },
  {
   "unit": "dcache",
@@ -1362,7 +1583,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 29.3
+  "seconds": 55.3
  },
  {
   "unit": "dcache",
@@ -1375,7 +1596,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.5
+  "seconds": 52.0
  },
  {
   "unit": "dcache",
@@ -1388,7 +1609,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 29.2
+  "seconds": 54.1
  },
  {
   "unit": "dcache",
@@ -1401,7 +1622,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 28.9
+  "seconds": 56.2
  },
  {
   "unit": "dcache",
@@ -1414,7 +1635,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 28.8
+  "seconds": 52.4
  },
  {
   "unit": "dcache",
@@ -1427,7 +1648,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 28.7
+  "seconds": 51.4
  },
  {
   "unit": "dcache",
@@ -1440,7 +1661,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.5
+  "seconds": 53.2
  },
  {
   "unit": "dcache",
@@ -1453,6 +1674,6 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 28.7
+  "seconds": 49.6
  }
 ]

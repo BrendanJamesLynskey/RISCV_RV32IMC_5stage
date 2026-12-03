@@ -127,7 +127,7 @@ def block_diagram():
         s.text(x + 62, 62, st, 14, weight="bold", fill="#ffffff")
         if i < 4:
             s.path(f"M{x + 124},57 L{x + 138},57")
-    base = [["Branch predictor", "BTB 64, BHT 256"], ["Decoder", "RV32C expander"], ["Register file", "32 × 32 bit"],
+    base = [["Branch predictor", "BTB 64, BHT 256", "RAS 4"], ["Decoder", "RV32C expander"], ["Register file", "32 × 32 bit"],
             ["ALU, M unit", "MUL 33×33, DIV"], ["Hazard unit", "forwarding"], ["CSRs, counters", "Zicntr, Zihpm"]]
     ext = [["Zk unit", "Zbkb/c/x Zknh/e/d"], ["Zkr entropy", "health tests"], ["Xbrvdsp MAC", "40-bit acc"],
            ["Xbrvdsp AGU", "and HW loop"], ["GF(2⁸) unit", "gfmul4"], ["mod-q unit", "ML-KEM NTT"]]

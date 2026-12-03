@@ -25,7 +25,7 @@
 //                      branches resolved in EX (conditional branches and
 //                      hardware-loop ends, the ones the predictor learns
 //                      from), and mispredicts split into those, jumps
-//                      (JAL/JALR, which the predictor never learns) and
+//                      (JAL/JALR: a cold BTB, a stack miss, or an indirect jump to a new target) and
 //                      taken predictions for something that is not a branch
 //   +cachelog=<file>  optional: log what the caches saw. "I cyc addr h|m" and
 //                      "D cyc addr h|m r|w" are accesses (hit or miss; runs of

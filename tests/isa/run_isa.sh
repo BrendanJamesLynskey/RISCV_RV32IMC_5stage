@@ -47,8 +47,9 @@ declare -A SRC=( [rv32ui]="$RISCV_TESTS/isa/rv32ui" [rv32um]="$RISCV_TESTS/isa/r
 SUITES=(rv32ui rv32um rv32uc rv32ua rv32ui-c rv32um-c rv32ua-c directed)
 
 # Tests that use the SoC's own peripherals, which Spike does not model
-# (directed/amo_resv_trap: the core clears the LR/SC reservation on a trap, Spike keeps it)
-NO_LOCKSTEP=" directed/zkr_seed directed/zkr_dead directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached directed/amo_periph directed/amo_resv_trap "
+# (directed/amo_resv_trap: the core clears the LR/SC reservation on a trap, Spike keeps it;
+# directed/ras_events: reads the core's own event counters)
+NO_LOCKSTEP=" directed/zkr_seed directed/zkr_dead directed/hpm directed/timer_irq directed/dsp_irq directed/periph_uncached directed/amo_periph directed/amo_resv_trap directed/ras_events "
 
 # Simulation timeout (cycles) per test; the testbench default is 200000.
 # directed/dsp_irq takes a timer interrupt every ~40 cycles, and its handler

@@ -9,7 +9,7 @@ environment is written in SystemVerilog UVM in stage V4, so the two can be read 
 
 ```bash
 python3 -m venv v && v/bin/pip install cocotb==2.0.1 pyuvm==5.0.0 "hypothesis>=6.100,<7" pytest   # once
-v/bin/python tests/units/run_units.py              # six unit benches, about a minute
+v/bin/python tests/units/run_units.py              # seven unit benches, about two minutes
 v/bin/python tests/units/run_units.py alu rvc      # some of them
 v/bin/python tests/pyuvm/run_dcache.py             # the D-cache environment, 4-set cache (frequent evictions)
 v/bin/python tests/pyuvm/run_dcache.py --sets 64   # the shipped size
@@ -44,6 +44,7 @@ Each bench has the same four parts, and the pattern is the useful thing to take 
 | `test_rvc.py` | `compressed_decoder.v` | all 49,152 compressed encodings (the whole 16-bit space with bits [1:0] not 3) against the RV32C tables, with the next instruction's half-word varying; 2,000 32-bit words pass through | 28 |
 | `test_hazard.py` | `hazard_unit.v` | 7,500 input vectors (register numbers from a set of five so equalities are common): forwarding priority and the `x0` rule, load-use, mul-use, csr-use, their priority against a busy divider, mispredict and trap flushes; plus invariants checked without the model | 21 |
 | `test_csr.py` | `csr.v` | 30,000 cycles of random CSR reads and writes, traps, `mret`, interrupt inputs, counter events and `mcountinhibit` against a cycle-accurate model; every output compared every cycle, including the `mret` forwarding cases that V2 found a bug in | 36 |
+| `test_bp.py` | `branch_predictor.v` (default build: 2-bit BHT, 64-entry BTB, 4-entry return-address stack) | 40,000 cycles of random fetch addresses (with BTB and BHT aliases), branch and jump updates (every row of the hint table), redirects and predicted calls and returns against a model written from `doc/branch_prediction.md`; all four prediction outputs compared every cycle; a directed call and return sequence six deep, and a redirect in the cycle a call commits (added 2 Dec 2026) | 21 |
 
 **The multiplier has no unit bench.** The multiplies are not in `muldiv.v`: they are computed inline in the core's
 MEM stage (`brv32p_core.v`, `mul_result`), so there is no module to put on a bench. They are covered by the
@@ -55,7 +56,7 @@ path and was not made for a test's sake.
 
 ### What the benches found
 
-No bench found a wrong result in the RTL: the six units match their models on every vector, and the V1 and V2 bugs
+No bench found a wrong result in the RTL: the seven units match their models on every vector, and the V1 and V2 bugs
 (the `mret` and CSR write ordering, the AXI VALID rule) are fixed. Two differences from the specification were
 found; both are now **fixed** (PR #58, bugs 4 and 5 in the top-level README), and the benches check the fixed
 behaviour:
@@ -186,7 +187,7 @@ the shipped 64 sets passes with the same coverage.
 ## 4. Mutation testing
 
 A bench that passes proves less than it seems. `tests/units/mutate.py` copies an RTL file, applies one seeded fault
-from `tests/units/mutants.py` (112 of them: a sign dropped, two bits swapped, a guard removed, a priority
+from `tests/units/mutants.py` (129 of them: a sign dropped, two bits swapped, a guard removed, a priority
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
@@ -198,12 +199,24 @@ survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass fi
 | decoder | 22 | 22 | 0 | 0 | 100% |
 | rvc | 14 | 14 | 0 | 0 | 100% |
 | csr | 19 | 19 | 0 | 0 | 100% |
+| bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 112 | 108 | 4 | 0 | 96% |
+| all | 129 | 125 | 4 | 0 | 97% |
 
-108 of 112 killed (96%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
+125 of 129 killed (97%), 0 invalid. Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
-The four survivors are not weak spots that more vectors would close; each changes nothing a user of the block can see (so the kill rate over faults that can be seen is 108 of 108):
+**The branch predictor (unit `bp`, added 3 Dec 2026), 17 mutants, all killed:** a return that does not pop the committed or the speculative stack, x5 not a link register,
+every jump pushing, the two pop-and-push rows of the hint table wrong, a redirect that restores neither the
+pointer nor the entries or misses the jump committing in the same cycle, a push over the top entry, a coroutine
+swap moving the pointer, a return's target from the BTB instead of the stack, a jump following its BHT counter,
+JAL not learnt, a push on a BTB miss or on a call held in IF, and a return address with the wrong bits. The
+csr mutant `hpm_event_15` became `hpm_event_16` (the events now run to 16) and is still killed. Four mutants of
+the core's own wiring of the stack were also run against `tests/directed/ras_events.S`: a jump that commits
+although a trap flushes it, no restore at all, and a restore on mispredicts only are each caught (by cases 4 and
+5); the fourth, a predicted call in IF pushing although the same cycle's redirect flushes it, is equivalent (the
+redirect's restore overrides the push in that cycle).
+
+The four survivors are not weak spots that more vectors would close; each changes nothing a user of the block can see (so the kill rate over faults that can be seen is 125 of 125):
 
 * **muldiv, `restart_while_active`**: equivalent under the core's protocol: a start while busy restarts, but the stall holds EX so the core never starts a second division; no legal input reaches it
 * **dcache, `fill_ignores_wbuf`**: equivalent: a line fill reads memory while a store sits in the write buffer, but a fill only starts when the buffer is empty and the stalled core cannot add a store during the fill, so the guard is never false

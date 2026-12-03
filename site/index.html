@@ -254,7 +254,7 @@
   <div class="tw" tabindex="0" role="region" aria-label="Extensions table, scrolls sideways"><table>
     <thead><tr><th>Extension</th><th>Why</th><th>Gain (cycles, measured)</th><th>Cost</th></tr></thead>
     <tbody>
-      <tr><td>Xbrvdsp: MAC, address generators, hardware loop, saturating add</td><td>FIR, biquad, FFT inner loops</td><td>see <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/dsp_extension.md">dsp_extension.md</a></td><td>about 700 LUTs for the address generators and loop unit, 3 DSP48s for the unit</td></tr>
+      <tr><td>Xbrvdsp: MAC, address generators, hardware loop, saturating add</td><td>FIR, biquad, FFT inner loops</td><td>1.8× to 9.6× over plain RV32IM fixed point (<a href="#extensions-dsp-against-m-and-f">against M and F</a>); see <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/dsp_extension.md">dsp_extension.md</a></td><td>about 700 LUTs for the address generators and loop unit, 3 DSP48s for the unit</td></tr>
       <tr><td>Zbkb, Zknh: SHA-256</td><td>rotates, bit ops, sigma functions</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">1.83×</a></td><td>one shared rotator rather than two saves about 400 LUTs</td></tr>
       <tr><td>Zkne, Zknd: AES</td><td>S-box and column mix in one instruction</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">4.7×</a> over a T-table</td><td>489 LUTs</td></tr>
       <tr><td>Zbkc: carry-less multiply</td><td>CRC and GF(2) arithmetic</td><td><a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/crypto_extensions.md" title="source: doc/crypto_extensions.md">4.2×</a> (CRC-32)</td><td>567 LUTs, mostly the 32×32 array</td></tr>
@@ -269,6 +269,31 @@
   </details>
   <details class="dr" id="extensions-the-plain-limits"><summary>The plain limits</summary>
     <p>Whole ML-KEM is <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">1.19×</a> faster; three quarters of its time is Keccak, which the arithmetic unit does not touch. A Keccak instruction is estimated at <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">2.4×</a> (an estimate; the measurement is next). Operand isolation on the mod-q unit saved <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/lattice_crypto.md" title="source: doc/lattice_crypto.md">3 mW</a> of dynamic power in code that does not use it. The energy figure comes from a simulated-activity flow in which 7% of nets matched, and is reported as an estimate.</p>
+  </details>
+  <details class="dr" id="extensions-dsp-against-m-and-f"><summary>The DSP extension against standard RISC-V: plain RV32IM, soft float, and a hardware-float (F) core</summary>
+    <p>The same four signal-processing kernels, written four ways: plain fixed-point C on RV32IM, the same fixed point with Xbrvdsp, float32 C compiled for soft float, and float32 C for a core with the standard F extension. Cycles for each whole kernel, warm caches. Columns 1 to 3 are measured on the RTL, and each matches Spike instruction for instruction. Column 4 is an <b>estimate</b>: Spike's exact instruction stream through a timing model of this pipeline with an FPU of latency 3 (range: latency 2 to 4). On the code without FP or DSP instructions the model is within 2.4% of the RTL.</p>
+    <div class="tw" tabindex="0" role="region" aria-label="DSP comparison table, scrolls sideways"><table>
+      <caption class="sr">Cycles per kernel for four ways of writing it</caption>
+      <thead><tr><th scope="col">Kernel</th><th scope="col">RV32IM fixed point (measured)</th><th scope="col">Xbrvdsp (measured)</th><th scope="col">Soft float (measured)</th><th scope="col">RV32IMF (estimate)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FIR, 16 taps × 64 outputs</th><td>9,465</td><td><b>3,300</b> (2.87×)</td><td>243,379 (0.039×)</td><td>6,964 (1.36×)</td></tr>
+        <tr><th scope="row">Energy, 256 samples</th><td>2,851</td><td><b>298</b> (9.57×)</td><td>59,494 (0.048×)</td><td>1,074 (2.65×)</td></tr>
+        <tr><th scope="row">Biquad, 2 sections × 256</th><td>15,963</td><td><b>8,807</b> (1.81×)</td><td>619,806 (0.026×)</td><td>9,358 (1.71×); 7,822 to 11,917</td></tr>
+        <tr><th scope="row">FFT, 64-point complex</th><td>11,802</td><td><b>6,496</b> (1.82×)</td><td>273,154 (0.043×)</td><td>8,117 (1.45×)</td></tr>
+        <tr><th scope="row">SNR against float64</th><td colspan="2">60 to 87 dB (identical outputs)</td><td>136 to 154 dB</td><td>139 to 154 dB</td></tr>
+        <tr><th scope="row">Added area</th><td>baseline</td><td>+12.3 kGE (tool estimate)</td><td>none</td><td>about +48 kGE (derived from a published FPU)</td></tr>
+      </tbody>
+    </table></div>
+    <figure class="board-photo">
+      <img src="img/dsp_vs_standard.svg" width="792" height="259" decoding="async" loading="lazy" alt="Bar chart of speed-up over plain RV32IM fixed point for the four kernels. Xbrvdsp is tallest on every kernel: 2.87 times for FIR, 9.57 for energy, 1.81 for the biquad and 1.82 for the FFT. The estimated RV32IMF bars reach 1.36, 2.65, 1.71 and 1.45. Soft float is far below 1 on every kernel.">
+      <figcaption>Speed-up over plain RV32IM fixed point. Xbrvdsp and soft float measured on the RTL; RV32IMF estimated.</figcaption>
+    </figure>
+    <ul>
+      <li><b>Xbrvdsp is fastest on every kernel at the nominal FPU latency</b>: 2.1× (FIR), 3.6× (energy), 1.06× (biquad) and 1.25× (FFT) over the F estimate. The biquad is within the latency range either way. Where it wins big, the gain is the address generators and hardware loop, not the MAC: the MAC alone gives the FIR 1.18×.</li>
+      <li><b>A standard F core gets much of the way with standard tools</b>: 1.4× to 2.7× over plain fixed point from plain C, with float's range and 60 to 84 dB more SNR, for about four times the extension's area.</li>
+      <li><b>Soft float is not an option for signal processing here</b>: 21× to 39× slower than fixed point, measured; each float operation is a library call of about 115 to 145 cycles.</li>
+    </ul>
+    <p>Fixed point is also bit-exact across builds, which makes a product's outputs testable against a golden model; float with fused multiply-add is not. The standard route for this kind of arithmetic is RISC-V's draft P extension (v0.6, not ratified): it covers Xbrvdsp's arithmetic, but not its address generators or hardware loop. Method, area derivation and the P-extension comparison: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/dsp_vs_standard.md">doc/dsp_vs_standard.md</a>.</p>
   </details>
   <details class="dr" id="extensions-live-spectrogram-plain-against-xbrvdsp"><summary>Real-time spectrogram on the board: Xbrvdsp keeps real time, plain RV32IMC does not</summary>
     <p>A short-time Fourier transform of the board's microphone, computed by the core: 512 points, Hann window, hop 128, 39.06 kHz sample rate, a Q15 FFT, drawn as a scrolling spectrogram at 1280 by 720 and streamed over USB. A switch selects the plain RV32IMC kernel or the Xbrvdsp one while it runs. A constant-Q view (12 bins per octave) is simulated. Method and the full requirement list: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/stft_demo.md">doc/stft_demo.md</a>.</p>

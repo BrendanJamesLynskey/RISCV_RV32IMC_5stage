@@ -344,7 +344,7 @@ Performance is specified by industry-standard benchmarks at the fixed 50 MHz boa
 The CoreMark and Embench figures are **simulation** (Verilator, cycle-exact for the RTL; `doc/industry_benchmarks.md`);
 neither has been run on the board, and the run rules ask CoreMark for at least 10 s, which takes about 1,300
 iterations at 50 MHz. CoreMark's validation run passes, and a lockstep comparison with Spike matches every
-instruction of the program (3,156,321 at `-O2`). Embench is scored with its own scripts, relative to its Cortex-M4
+instruction of the program (3,156,537 at `-O2`). Embench is scored with its own scripts, relative to its Cortex-M4
 reference (1.0 per MHz), and all 19 programs pass their checks.
 
 <!-- data:results -->

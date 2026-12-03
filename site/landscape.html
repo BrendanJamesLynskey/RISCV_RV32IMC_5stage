@@ -168,9 +168,9 @@
   <div class="uses">
     <p><b>Where BRV32P uses these</b> (details in <a href="index.html#checked">Verification</a> on the main page):</p>
     <ul class="eras">
-      <li><b>Spike lockstep:</b> every retired instruction of the <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a> ISA tests and of whole ML-KEM runs is compared with Spike.</li>
-      <li><b>riscv-formal:</b> <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/verification/01-formal.md" title="source: doc/verification/01-formal.md">76 of 76</a> checks on the retire stream, through RVFI.</li>
-      <li><b>Its own random generators:</b> random instruction streams in lockstep with Spike, and <a class="fact" href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage/blob/main/doc/board_soak.md" title="source: doc/board_soak.md">431,759 programs</a> of random code run on the FPGA board, each compared with Spike.</li>
+      <li><b>Spike lockstep:</b> every retired instruction of the <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/branch_prediction.md" title="source: doc/branch_prediction.md">112</a> ISA tests and of whole ML-KEM runs is compared with Spike.</li>
+      <li><b>riscv-formal:</b> <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/verification/01-formal.md" title="source: doc/verification/01-formal.md">76 of 76</a> checks on the retire stream, through RVFI.</li>
+      <li><b>Its own random generators:</b> random instruction streams in lockstep with Spike, and <a class="fact" href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/board_soak.md" title="source: doc/board_soak.md">431,759 programs</a> of random code run on the FPGA board, each compared with Spike.</li>
       <li><b>Compatibility tests:</b> a published pass of the RISC-V architectural tests is planned, not done.</li>
     </ul>
   </div>
@@ -225,7 +225,7 @@
 </main>
 
 <footer><div class="wrap">
-  <p>Source: <a href="https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage">RISCV_RV32IMC_5stage</a>. Page built by <code>site/build.py</code> from the repository's documents at commit <span id="build-commit">(the deploy script fills in the hash)</span>. Tools: Icarus Verilog and Verilator 5.020 (simulation), Spike (reference model), Vivado 2025.2 (Artix-7 xc7a100tcsg324-1), riscv64-unknown-elf-gcc -O2. H&amp;P is Hennessy and Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed. Colours are the Okabe-Ito palette.</p>
+  <p>Source: <a href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core">BRV32P_RISCV_Core</a>. Page built by <code>site/build.py</code> from the repository's documents at commit <span id="build-commit">(the deploy script fills in the hash)</span>. Tools: Icarus Verilog and Verilator 5.020 (simulation), Spike (reference model), Vivado 2025.2 (Artix-7 xc7a100tcsg324-1), riscv64-unknown-elf-gcc -O2. H&amp;P is Hennessy and Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed. Colours are the Okabe-Ito palette.</p>
 </div></footer>
 <script src="landscape-data.js"></script>
 <script src="app.js"></script>

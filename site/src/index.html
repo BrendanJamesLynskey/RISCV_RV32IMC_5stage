@@ -89,6 +89,30 @@ scripts: data.js app.js
     <p><b>Instruction-cache miss.</b> A miss fills a 16-byte line from the bus. Nothing new enters the pipeline until the line arrives, so the pipeline drains behind it. Larger lines or a prefetcher change this; the cache sweeps below measure how much.</p>
     <p><b>Hardware loop.</b> <code>lp.setup</code> from the DSP extension makes the loop-back a fetch-side decision with no branch instruction. Three loop bodies stream with no bubble; only the exit is a mispredict, which is the cost the CPI table shows as the last remaining loss in the DSP kernels.</p>
   </details>
+  <details class="dr" id="pipeline-stage-balance"><summary>How well the stages are balanced, and why it matters for the clock</summary>
+    <p><b>Why balance matters.</b> Every stage gets the same clock period, so the slowest stage sets the clock for all of them. With N stages, the best possible clock is about N times the clock of an unpipelined design, less the register overhead. That only holds if the logic is split evenly; any stage that is slower than the rest wastes time in all the others. Balancing the stages raises Fmax without adding stages, so the cycle counts stay the same.</p>
+    <p><b>Measured as a chip.</b> The open-source ASIC flow reports the worst path into each group of registers. Grouped by the stage whose logic ends at those registers, at a 10 ns (sky130) and a 1 ns (ASAP7) target:</p>
+    <div class="tw" tabindex="0" role="region" aria-label="Stage balance table, scrolls sideways"><table>
+      <caption class="sr">Fastest clock each stage would allow on its own, by process kit</caption>
+      <thead><tr><th scope="col">Stage (logic ending at)</th><th scope="col">Registers</th><th scope="col">sky130 (130 nm)</th><th scope="col">ASAP7 (7 nm)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fetch: the next instruction address</th><td><code>imem_addr</code>, <code>pc_if</code></td><td>97 MHz</td><td>850 MHz</td></tr>
+        <tr><th scope="row">Fetch to decode</th><td><code>instr_id</code>, <code>pc_id</code></td><td>100 MHz or more (met)</td><td>1,000 MHz or more (met)</td></tr>
+        <tr><th scope="row">Decode (ID)</th><td><code>rs1/rs2_data_ex</code>, <code>raw_ex</code>, <code>ctrl_ex</code></td><td>98 MHz</td><td>1,000 MHz</td></tr>
+        <tr><th scope="row">Execute (EX)</th><td><code>ex_result_mem</code></td><td>96 MHz</td><td>995 MHz</td></tr>
+        <tr><th scope="row">Memory (MEM), with the mod-q finish</th><td><code>mem_result_wb</code></td><td><b>89 MHz</b> (the limit)</td><td><b>781 MHz</b> (the limit)</td></tr>
+        <tr><th scope="row">Not a stage: the 64-bit performance counters</th><td><code>hpmcounter</code></td><td>96 MHz</td><td>993 MHz</td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">Tool results: OpenROAD-flow-scripts, routed, the 2 KB I-cache build (<a href="{{repo}}/blob/main/asic/results/sky130hd/families_final.txt">sky130</a>, <a href="{{repo}}/blob/main/asic/results/asap7/families_final.txt">ASAP7</a>, made by <code>asic/report_endpoints.sh</code>). A stage that meets its target shows only that it is at least as fast as the target; the flow stops working on paths once they pass.</p>
+    <ul>
+      <li><b>On sky130 the stages are well balanced:</b> all five fall between 89 and 100 MHz, within about 11% of each other. On ASAP7 they are less even: decode and execute reach about 1 GHz, while fetch (850 MHz) and MEM (781 MHz) lag, MEM by about 22%.</li>
+      <li><b>The balance was made, not found.</b> In the first build the <code>dmac</code> multiply-accumulate and the mod-q products sat in EX, behind the forwarding multiplexers. Moving them into MEM, from registered operands, raised the clock by 29% on sky130 and 31% on ASAP7, for 1.2% to 2% more area and a few cycles in 6 of 70 kernels (<a href="{{repo}}/blob/main/doc/fmax_study.md#step-1b-built-the-multiplier-paths">step 1b</a>).</li>
+      <li><b>MEM is the next to split:</b> what is left there is the mod-q unit's 16 × 16 multiply-add and its carry. Splitting it again would cost a cycle per butterfly, so it is a trade-off against cycles, not a free gain.</li>
+      <li><b>The fetch figure includes a loop.</b> The next instruction address depends on a branch resolved in EX in the same cycle. That path runs across stages, so balancing the stages cannot shorten it; only moving the decision earlier, or adding a cycle to every mispredict, can.</li>
+    </ul>
+    <p><b>On the FPGA the limit is that loop, not one stage.</b> The worst path ({{fact:levels}} logic levels, mostly routing) runs from a forwarding compare through branch resolve and the redirect into the performance counters' clock enable (<a href="#clock-why-the-clock-is-where-it-is">the critical paths</a>). The FPGA hides the multipliers in DSP slices, so the MEM-stage imbalance that limits the chip does not show there. The board runs at a fixed 50 MHz, with margin to spare.</p>
+  </details>
 </div></section>
 
 <section id="bugs"><div class="wrap">
@@ -337,7 +361,7 @@ scripts: data.js app.js
     <p>A processor can speed up cryptography in two ways. BRV32P adds <b>instructions to the core's pipeline</b>: the ratified Zk instructions for AES and SHA-2, and its own mod-q instructions for ML-KEM. A typical silicon root of trust, the chip that checks a device's firmware and holds its keys, does the opposite. It keeps a <b>small, hardened core</b> and puts the cryptography in <b>separate accelerator blocks</b> on the bus (AES, SHA-2, SHA-3, a programmable big-number unit for RSA and elliptic curves, an entropy source), with the keys held inside them.</p>
     <div class="tw" tabindex="0" role="region" aria-label="Design-point comparison table, scrolls sideways"><table>
       <caption class="sr">Instructions in the pipeline against accelerator blocks</caption>
-      <thead><tr><th scope="col"></th><th scope="col">Instructions in the pipeline (BRV32P)</th><th scope="col">Accelerator blocks beside a small core</th></tr></thead>
+      <thead><tr><th scope="col">Aspect</th><th scope="col">Instructions in the pipeline (BRV32P)</th><th scope="col">Accelerator blocks beside a small core</th></tr></thead>
       <tbody>
         <tr><th scope="row">Area</th><td>Small: a few functional units that share the pipeline's registers, forwarding and memory path</td><td>Larger: each block has its own datapath, registers and bus interface</td></tr>
         <tr><th scope="row">Cost per operation</th><td>None beyond the instructions; no driver, no copying</td><td>A driver call and data moved to and from the block each time</td></tr>

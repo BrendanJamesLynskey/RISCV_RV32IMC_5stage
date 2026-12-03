@@ -95,14 +95,15 @@ Forwarding priority: EX/MEM result takes priority over MEM/WB result (covers bac
 
 ## 5. Cache Organisation
 
-Both caches share the same organisation:
+Both caches share the same organisation apart from their size (`rtl/pkg/brv32p_cache.vh`; the I-cache default
+became 8 KB on 2 Dec 2026, chosen from Embench IoT and CoreMark in `doc/cache_sweeps.md`):
 
 | Parameter | Value |
 |---|---|
-| Capacity | 2 KB |
+| Capacity | I-cache 8 KB, D-cache 2 KB |
 | Associativity | 2-way set-associative |
 | Line size | 16 bytes (4 words) |
-| Sets | 64 |
+| Sets | I-cache 256, D-cache 64 |
 | Replacement | LRU (1-bit pseudo-LRU per set) |
 | Write policy (D-cache) | Write-through, write-allocate |
 
@@ -226,7 +227,7 @@ Estimated resource utilisation (rough, unmapped):
 |---|---|
 | LUTs (FPGA) | ~8,000 – 12,000 |
 | FFs | ~2,500 – 3,500 |
-| BRAM | 1× 32 KB (SRAM), 2× 2 KB (caches) |
+| BRAM | 1× 32 KB (SRAM), the 8 KB I-cache (the 2 KB D-cache is LUT RAM) |
 
 ---
 

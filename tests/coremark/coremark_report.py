@@ -18,8 +18,16 @@ counter read. stats.txt (+stats=) gives the branches and mispredicts in it.
 Exits 1 if any check fails.
 """
 import argparse
+import os
 import re
 import sys
+
+
+def cache_kb():
+    """The default I- and D-cache sizes in KB, from the RTL's macro defaults (32 bytes per set)."""
+    vh = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rtl", "pkg", "brv32p_cache.vh")
+    txt = open(vh).read()
+    return [32 * int(re.search(rf"define {c}C_SETS_DEFAULT (\d+)", txt).group(1)) // 1024 for c in "ID"]
 
 
 def main():
@@ -92,7 +100,7 @@ def main():
     print(f"CoreMark/MHz: {cm_mhz:.3f}  (simulation, cycle-exact RTL; at the 50 MHz board clock: "
           f"{cm_mhz * 50:.1f} iterations/s)")
     print(f"CoreMark/MHz 1.0 : {cm_mhz:.2f} / {a.gcc.split(' (')[0]} {a.gcc.split()[-1]} {a.flags} / "
-          f"Stack, on-chip SRAM 1:1 core clock, 2 KB 2-way I- and D-caches 1:1")
+          f"Stack, on-chip SRAM 1:1 core clock, {cache_kb()[0]} KB 2-way I-cache and {cache_kb()[1]} KB 2-way D-cache 1:1")
     sys.exit(0 if ok else 1)
 
 

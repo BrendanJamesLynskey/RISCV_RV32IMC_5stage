@@ -4,7 +4,8 @@ stream the testbench logged (+cachelog=) through caches of any size,
 associativity and line size, and classifies every miss.
 
 Usage: cache_model.py <cachelog> [--json out.json] [--check]
-(--check: exit 1 unless the model reproduces the RTL's miss counts for the default cache)
+(--check: exit 1 unless the model reproduces the RTL's miss counts for the default
+caches, whose sizes are read from rtl/pkg/brv32p_cache.vh: 32 bytes per set)
 
 Stream (tb_isa.v): "I cyc addr h|m" and "D cyc addr h|m r|w" are the accesses
 the RTL cache saw (consecutive hits to the same 16-byte line are dropped: they
@@ -19,10 +20,19 @@ A miss is
   conflict    the rest: only the set mapping made it miss.
 """
 import json
+import os
+import re
 import sys
 from collections import OrderedDict
 
-SIZES = [512, 1024, 2048, 4096, 8192]
+SIZES = [512, 1024, 2048, 4096, 8192, 16384]
+
+
+def default_bytes():
+    """The default size of each cache in bytes, from the RTL's macro defaults."""
+    vh = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rtl", "pkg", "brv32p_cache.vh")
+    txt = open(vh).read()
+    return {c: 32 * int(re.search(rf"define {c}C_SETS_DEFAULT (\d+)", txt).group(1)) for c in ("I", "D")}
 WAYS = [1, 2, 4]
 LINES = [16, 32]
 
@@ -136,12 +146,12 @@ def main():
                     res["configs"][f"{cache}:{size}:{ways}:{line}"] = c
     if "--check" in sys.argv:
         bad = False
-        for cache in ("I", "D"):
-            c = res["configs"][f"{cache}:2048:2:16"]
+        for cache, size in default_bytes().items():
+            c = res["configs"][f"{cache}:{size}:2:16"]
             m = c["comp"] + c["cap"] + c["conf"]
             ok = m == rtl_miss[cache]
             bad |= not ok
-            print(f"{cache}-cache, default 2 KB: model {m} misses, RTL {rtl_miss[cache]}: {'ok' if ok else 'MISMATCH'}")
+            print(f"{cache}-cache, default {size // 1024} KB: model {m} misses, RTL {rtl_miss[cache]}: {'ok' if ok else 'MISMATCH'}")
         if bad:
             sys.exit(1)
     if out:

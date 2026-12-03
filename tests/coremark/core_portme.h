@@ -27,7 +27,7 @@
 #define COMPILER_FLAGS FLAGS_STR
 #endif
 #ifndef MEM_LOCATION
-#define MEM_LOCATION "STACK (on-chip SRAM, 2 KB 2-way I- and D-caches)"
+#define MEM_LOCATION "STACK (on-chip SRAM, 8 KB 2-way I-cache, 2 KB 2-way D-cache)"
 #endif
 
 typedef signed short   ee_s16;

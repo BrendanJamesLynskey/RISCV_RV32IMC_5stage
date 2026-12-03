@@ -36,7 +36,7 @@ described here.
 |---|---|---|
 | Core | Five-stage pipeline, RV32I, M, C, A (one hart), Zicsr, machine-mode traps and interrupts, branch predictors, counters | Privilege modes below machine mode, virtual memory, PMP (not implemented: REQ-ISA-5) |
 | Extensions | Xbrvdsp, Zbkb/Zbkc/Zbkx, Zknh/Zkne/Zknd, Zkr, GF(2⁸), mod-q | Multi-hart behaviour; a second bus master |
-| Memory system | 2 KB two-way I- and D-caches, the AXI4-Lite fabric, the peripheral window | Gate-level and post-route timing simulation |
+| Memory system | 8 KB two-way I-cache and 2 KB two-way D-cache, the AXI4-Lite fabric, the peripheral window | Gate-level and post-route timing simulation |
 | Peripherals | GPIO, UART, timer, secure-boot fuse block and gate | Analogue and board-level signal integrity |
 | Board | Board-level behaviour on the Nexys A7 (Artix-7 xc7a100t) at 50 MHz, by the soak and the in-FPGA harness | Power, EM or fault-injection measurement on hardware |
 | Security | Timing side channel (cycles) and a simulated power-leakage assessment of the masked ML-KEM Decaps | Silicon: the ASIC figures are tool estimates and are not verification evidence |
@@ -260,14 +260,14 @@ differences (R6, "Permitted differences"); any other difference is a defect.
 
 Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock (REQ-PERF-1 to 4), so it is
 verified by running the benchmarks and counting cycles, not by timing analysis. The board clock itself is a timing
-requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, partly met), checked from each
+requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, partly met: the board-top and soak builds with the 8 KB I-cache have +0.613 ns and +0.654 ns, and the other builds are still to be rebuilt at 8 KB), checked from each
 build's Vivado report.
 
 | Requirement | Method | Status |
 |---|---|---|
-| REQ-PERF-1, CoreMark/MHz | CoreMark under EEMBC's rules in RTL simulation, its CRC validation passing, then on the board with the same cycle counts | Partly met: 2.53 CoreMark/MHz at `-O2` and 2.73 at `-O3 -funroll-loops`, validation passing, Spike lockstep, all in simulation; the board run is not yet made (`doc/industry_benchmarks.md`) |
-| REQ-PERF-2, Embench-IoT | The Embench scorer's speed and size scores for the default build | Met: speed 0.59 per MHz, size 1.20, 19 of 19 programs pass their own checks (simulation; `doc/industry_benchmarks.md`) |
-| REQ-PERF-3, ML-KEM-512 Decaps | `tests/bench/run_kem.sh` in lockstep with Spike, run in CI (`ci-mlkem.yml`) | Partly met: 800,126 cycles (simulation), under the 888,653 minimum, short of the 428,167 target |
+| REQ-PERF-1, CoreMark/MHz | CoreMark under EEMBC's rules in RTL simulation, its CRC validation passing, then on the board with the same cycle counts | Partly met: 2.56 CoreMark/MHz at `-O2` and 2.91 at `-O3 -funroll-loops` (8 KB I-cache; 2.53 and 2.73 with the 2 KB one), validation passing, Spike lockstep, all in simulation; the board run is not yet made (`doc/industry_benchmarks.md`) |
+| REQ-PERF-2, Embench-IoT | The Embench scorer's speed and size scores for the default build | Met: speed 0.75 per MHz (8 KB I-cache; 0.59 with the 2 KB one), size 1.20, 19 of 19 programs pass their own checks (simulation; `doc/industry_benchmarks.md`) |
+| REQ-PERF-3, ML-KEM-512 Decaps | `tests/bench/run_kem.sh` in lockstep with Spike, run in CI (`ci-mlkem.yml`) | Partly met: 762,812 cycles (simulation, 8 KB I-cache; 800,126 with the 2 KB one), under the 888,653 minimum, short of the 428,167 target |
 | REQ-PERF-4, no unrecorded slowdown | A CI job that compares every kernel's cycles with a committed baseline | Pending: every run prints its cycles; the gate is not built |
 
 ## Features and testpoints

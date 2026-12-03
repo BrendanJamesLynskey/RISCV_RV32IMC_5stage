@@ -23,7 +23,7 @@ _pos = [a for a in sys.argv[1:] if not a.startswith("--") and a != PLOTS]
 D = _pos[0] if _pos else os.path.join(HERE, "build", "cache")
 PROGS = [("dsp", "DSP benchmark program"), ("kem_ref", "ML-KEM-512, reference arithmetic"), ("kem_ext", "ML-KEM-512, Xbrvdsp arithmetic")]
 SIZES = [512, 1024, 2048, 4096, 8192]
-SETS = {512: 16, 1024: 32, 2048: 64, 4096: 128, 8192: 256}
+SETS = {512: 16, 1024: 32, 2048: 64, 4096: 128, 8192: 256, 16384: 512}
 
 
 def kb(n):

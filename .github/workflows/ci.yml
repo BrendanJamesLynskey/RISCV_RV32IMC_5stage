@@ -276,6 +276,9 @@ jobs:
       - name: Random streams with the A extension (the amo block), seeds 1 to 40
         run: AMO=1 TAG=rnda BUILD="$PWD/tests/random/build-amo" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
 
+      - name: Random streams with calls and returns (the call block), seeds 1 to 40
+        run: CALLS=1 TAG=rndc BUILD="$PWD/tests/random/build-calls" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
+
       - name: covtrace unit tests and cross-check against Python
         run: |
           cd tools/covtrace && cargo test --locked 2>&1 | tail -5 && cargo build --release

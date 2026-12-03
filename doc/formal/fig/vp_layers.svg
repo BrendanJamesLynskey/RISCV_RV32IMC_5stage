@@ -36,13 +36,13 @@
 <text x="26" y="286" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Unit benches, pyuvm D-cache env</text>
 <text x="26" y="305" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">Python models from the spec</text>
 <text x="746" y="286" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V3 | CI on RTL change, nightly</text>
-<text x="746" y="305" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">34 of 34 tests; 244 of 244 bins</text>
+<text x="746" y="305" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">36 of 36 tests; 287 of 287 bins</text>
 <rect x="6" y="318" width="748" height="47" rx="3" fill="#f3f3f0" stroke="#9a9a94" stroke-width="0.8"/>
 <rect x="6" y="318" width="10" height="47" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0"/>
 <text x="26" y="338" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">Mutation check of the benches</text>
 <text x="26" y="357" font-size="14.5" text-anchor="start" font-weight="normal" fill="#55554f">the benches themselves</text>
 <text x="746" y="338" font-size="14.5" text-anchor="end" font-weight="normal" fill="#141414">V3 | nightly</text>
-<text x="746" y="357" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">108 of 112 killed; 4 equivalent</text>
+<text x="746" y="357" font-size="14.5" text-anchor="end" font-weight="bold" fill="#141414">125 of 129 killed; 4 equivalent</text>
 <rect x="6" y="370" width="748" height="47" rx="3" fill="white" stroke="#9a9a94" stroke-width="0.8"/>
 <rect x="6" y="370" width="10" height="47" rx="2" fill="#E69F00" stroke="#E69F00" stroke-width="0"/>
 <text x="26" y="390" font-size="15.5" text-anchor="start" font-weight="bold" fill="#141414">UVM 1.2 environment, whole SoC</text>

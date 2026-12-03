@@ -71,7 +71,7 @@ module zkr_props (input clk, input rst_n);
 	csr c (.clk(clk), .rst_n(rst_n), .csr_en(csr_en), .csr_addr(csr_addr), .csr_op(csr_op), .csr_wdata(csr_wdata),
 		.csr_rdata(csr_rdata), .trap_enter(1'b0), .trap_cause(32'd0), .trap_val(32'd0), .trap_pc(32'd0),
 		.mtvec_out(mtv), .mepc_out(mepc), .mret(1'b0), .ext_irq(1'b0), .timer_irq(1'b0), .instr_retired(1'b0),
-		.perf_cnt(perf), .seed_val(sv), .seed_rd(sr), .hpm_ev(15'd0), .irq_pending(ip), .irq_code(ic));
+		.perf_cnt(perf), .seed_val(sv), .seed_rd(sr), .hpm_ev(16'd0), .irq_pending(ip), .irq_code(ic));
 	always @* begin
 		assert (sr == (csr_en && csr_addr == 12'h015));
 		if (csr_addr == 12'h015) assert (csr_rdata == sv);

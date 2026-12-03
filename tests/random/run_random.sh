@@ -10,6 +10,8 @@
 # SPIKE, CROSS and IVFLAGS work as in tests/isa/run_isa.sh. TAG names the batch (default "rnd").
 # AMO=1 adds the A-extension block to the generator (and the A extension to the assembler and Spike);
 # the seeds of a run without AMO=1 are unchanged. Use another TAG for it (the CI uses "rnda").
+# CALLS=1 adds the call/return block (nested calls deeper than the return-address stack, x5 links, coroutine
+# swaps, calls on a skipped path, ECALL in a subroutine); the seeds without it are unchanged too (TAG "rndc").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -24,6 +26,7 @@ mkdir -p "$B"
 MARCH=rv32imc_zicsr_zifencei
 GENARG=""
 if [ "${AMO:-0}" = 1 ]; then MARCH=rv32imac_zicsr_zifencei; GENARG=amo; fi
+if [ "${CALLS:-0}" = 1 ]; then GENARG="$GENARG calls"; fi
 [ -x "$SPIKE" ] || { echo "spike not found (set SPIKE)"; exit 2; }
 
 iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl/core" \

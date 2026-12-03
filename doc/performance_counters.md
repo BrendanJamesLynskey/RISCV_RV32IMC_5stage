@@ -58,6 +58,12 @@ program can read them with no set-up.
 | 5 | mispredict flush cycles | 12 | mispredicted branches |
 | 6 | trap, MRET, FENCE.I cycles | 13 | I-cache stalls begun |
 | 7 | I-cache miss cycles | 14 | D-cache stalls begun |
+| | | 15 | mispredicted jumps (JAL/JALR redirects; part of 12) |
+| | | 16 | returns predicted from the return-address stack, and right |
+
+Events 15 and 16 have no counter by default: select them with `mhpmevent` (any value from 1 to 16 is
+accepted). They measure the jump prediction of [branch_prediction.md](branch_prediction.md#jumps-calls-and-returns),
+and `tests/directed/ras_events.S` checks their exact counts on four patterns.
 
 Events 1 to 10 are the causes of `doc/cpi_breakdown.md`. They are not independent signals: every cycle in which
 no instruction retires is charged to exactly one of them, so together with `minstret` they add up to `mcycle`
@@ -69,7 +75,7 @@ own counters to match at every marker: `mcycle`, `minstret` and the ten cause co
 passes on the CPI micro-test (38 snapshots) and on `tests/bench/hpm_mix.S` (a program that meets divides, mul-use,
 load-use, csr-use, mispredicts, D- and I-cache misses, straddles, FENCE.I and ECALL/MRET: 9 snapshots; at the
 end, 15,391 cycles, 4,086 instructions, of which 1,584 cycles waiting on the divider, 7,849 on the D-cache, 624
-on load-use). One cycle is outside the trace (the hardware counts the first clock after reset; the testbench's
+on load-use). Those end-of-program figures are from an earlier version of the program; on 2 Dec 2026 the whole run is 24,101 instructions in 66,759 cycles before call and return prediction and 51,762 after it (Icarus), and the counters match the trace at every marker in both (0 differences). One cycle is outside the trace (the hardware counts the first clock after reset; the testbench's
 first line is half a cycle later), and the checker requires exactly that constant offset at every marker.
 `tests/directed/hpm.S` tests the registers themselves.
 

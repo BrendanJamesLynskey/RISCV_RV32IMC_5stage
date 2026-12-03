@@ -129,7 +129,7 @@ nexys_a7_top                rtl/board/nexys_a7_top.v (board top level)
 ├── brv32p_soc  [u_soc]     rtl/brv32p_soc.v
 │   ├── brv32p_core [u_core]           rtl/core/brv32p_core.v
 │   │   ├── compressed_decoder [u_cdec]   RVC expander (IF2)
-│   │   ├── branch_predictor [u_bp]       BHT + BTB, BP_KIND 0..4
+│   │   ├── branch_predictor [u_bp]       BHT + BTB + return-address stack, BP_KIND 0..4
 │   │   ├── decoder [u_decoder]           44-bit control bundle
 │   │   ├── regfile [u_regfile]           32 x 32, 2 read, 1 write
 │   │   ├── alu [u_alu]
@@ -207,7 +207,9 @@ The core's own ports, for re-use of `brv32p_core` without the SoC:
 | `BP_KIND` | `brv32p_core`; macro `BP_KIND_DEFAULT` (`rtl/pkg/brv32p_bp.vh`) | 2 | Branch predictor: 0 static not-taken, 1 one-bit, 2 two-bit counters, 3 gshare, 4 tournament |
 | `BP_BHT_ENTRIES` | macro `BP_BHT_DEFAULT` | 256 | Direction-table entries |
 | `BP_GH_BITS` | macro `BP_GH_DEFAULT` | 8 | Global history length (kinds 3 and 4) |
-| `BTB_ENTRIES` | `branch_predictor` | 64 | BTB entries (direct mapped) |
+| `BTB_ENTRIES` | `branch_predictor`; macro `BP_BTB_DEFAULT` | 64 | BTB entries (direct mapped), shared by taken branches and jumps |
+| `RAS_DEPTH` | `branch_predictor` (`BP_RAS_DEPTH` in `brv32p_core`); macro `BP_RAS_DEFAULT` | 4 | Return-address stack entries, 0 (none) or a power of two |
+| `JALR_BTB` | `branch_predictor` (`BP_JALR_BTB` in `brv32p_core`); macro `BP_JALR_BTB_DEFAULT` | 1 | 1: a JALR that is not a return is predicted to its last target from the BTB; 0: not predicted |
 | `` BRV32P_ENTROPY_RO `` | define | not set | Use the ring-oscillator entropy source; without it the simulation noise model is used, which synthesises to a stuck source that the health tests reject (fail-safe) |
 | `` RISCV_FORMAL ``, `` RISCV_FORMAL_ALTOPS `` | define | not set | Add the RVFI port; replace the multiplier and divider by riscv-formal's stand-ins |
 | `USE_MMCM`, `HARNESS_EN`, `DASH_EN`, `STFT`, `SOAK_BREAK_RESET` | `nexys_a7_top` | 1, 0, 1, 0, 0 | Board options: MMCM or simulation clock, test harness, dashboard, spectrogram, serial BREAK reset |
@@ -261,6 +263,7 @@ Pipeline flushes are synchronous and load the same values as reset: a flushed pi
 | `mcountinhibit` | 0 | All counters run |
 | BHT counters | `01` (weakly not taken) | |
 | BTB entries, cache valid bits, LRU bits | invalid / 0 | Cold caches and predictor after reset |
+| Return-address stack (speculative and committed copies) | pointers 0, entries 0 | A return before any call predicts address 0 and is corrected in EX |
 | Register file | all 0 | |
 | `acc`; `ar0`–`ar3` (address and stride); `lc`, `lp_start` | 0 | |
 | `poly` (GF unit) | `0x1D` | The Reed–Solomon field x⁸ + x⁴ + x³ + x² + 1 |
@@ -371,10 +374,11 @@ redirect, the price of reading the I-cache's block RAM a cycle ahead (section 11
 |---|---|
 | Direction predictor (default, `BP_KIND = 2`) | 256 two-bit saturating counters, indexed by `pc[8:1]` (halfword addresses, so two RVC instructions in one word do not share an entry); reset to weakly not-taken |
 | Other kinds | 0 static not-taken, 1 one bit per entry, 3 gshare (counters indexed by `pc ⊕` 8 bits of resolved-branch history), 4 tournament (a chooser of two-bit counters picks kind 2 or kind 3 per branch) |
-| BTB | 64 entries, direct mapped, indexed by `pc[6:1]`, tagged with `pc[31:7]`, holding a 32-bit target and a valid bit |
-| Lookup | In IF2, combinationally from `pc_if`. Fetch follows the BTB target when the BTB hits **and** the direction predictor says taken |
-| Update | In EX, once per conditional branch or loop-end instruction, on a cycle when the pipeline advances: the counter moves toward the outcome; the BTB entry is written only when the branch is taken |
-| Jumps | JAL and JALR are not trained: each costs the three-bubble redirect (see section 13) |
+| BTB | 64 entries, direct mapped, indexed by `pc[6:1]`, tagged with `pc[31:7]`, holding a 32-bit target, a valid bit, and three bits for jumps: unconditional, push, pop |
+| Lookup | In IF2, combinationally from `pc_if`. Fetch follows the BTB target when the BTB hits **and** the direction predictor says taken, or the entry is a jump; for a return (pop) the target is the top of the return-address stack |
+| Update | In EX, once per conditional branch or loop-end instruction, on a cycle when the pipeline advances: the counter moves toward the outcome; the BTB entry is written only when the branch is taken. Jumps write their BTB entry as they leave EX for MEM, and do not train the counters or the history |
+| Jumps | JAL always trains the BTB; JALR too unless it is a return (with a stack) or `JALR_BTB` is 0. A predicted jump costs no bubble; a mispredicted one the three-bubble redirect |
+| Return-address stack | 4 entries, circular. Push and pop follow the hint table of the unprivileged specification (section 2.5), x1 and x5 the links: rd a link pushes; rs1 a link and rd not, or a different link, pops (with a push too: a coroutine swap); rd = rs1 = a link only pushes. A speculative copy changes in IF when a predicted call or return enters ID; a committed copy when a jump leaves EX (not if a trap flushes it); every redirect copies the committed stack, with that cycle's commit, into the speculative one |
 | Loop ends | A hardware-loop end (`*.lp`, `lp.end`) is resolved like a branch (taken while `lc > 1`, to `lp_start`), so the predictor learns it and predicts it taken; the last pass is an ordinary mispredict |
 | gshare history | Updated from outcomes resolved in EX, not speculatively; each prediction's history is remembered by fetch address in a 64-entry table, so a branch trains the counter it was predicted from |
 
@@ -498,7 +502,7 @@ CSRRS sets bits, CSRRC clears bits; the immediate forms take `zimm` through the 
 | Counter set | Design |
 |---|---|
 | `mcycle`, `minstret` | 64 bits, with high halves and the read-only user aliases `cycle`, `instret`, `cycleh`, `instreth`. Writable in M-mode (a write replaces that cycle's increment) |
-| `mhpmcounter3`–`16` | 64 bits each; each counts the event its `mhpmevent` selects (0 counts nothing, 1–14 the events below); user aliases `hpmcounter3`–`16` |
+| `mhpmcounter3`–`16` | 64 bits each; each counts the event its `mhpmevent` selects (0 counts nothing, 1–16 the events below); user aliases `hpmcounter3`–`16` |
 | `mcountinhibit` | Bit 0 stops `mcycle`, bit 2 `minstret`, bit N counter N |
 | Hardware read-out | `perf_cnt[479:0]` (`minstret` and counters 3–16, low halves) to the dashboard and the harness snapshot |
 
@@ -879,12 +883,12 @@ Target: Artix-7 xc7a100tcsg324-1 (Nexys A7-100T), Vivado 2025.2.
 | Figure | Value | Kind | Source |
 |---|---|---|---|
 | Board clock (REQ-FPGA-2, Met) | **50 MHz**, fixed; every board build meets timing, setup slack +0.220 ns (soak build with the dashboard) to +1.685 ns (bring-up), one run per build | Tool estimate (slack); board (the runs) | [RS], [FM] |
-| Timing margin (REQ-FPGA-5, at least +0.5 ns; Partly met) | With the 8 KB I-cache (2 Dec 2026): board top +0.613 ns, soak +0.654 ns. Built with the 2 KB I-cache: bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; an earlier board top +0.349 ns and soak with the dashboard +0.220 ns. The other builds are not yet rebuilt at 8 KB | Tool estimate | [RS], [TH] |
-| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **57.2 MHz** (WNS −7.49 ns, 8 KB I-cache build, 2 Dec 2026; 58.7 MHz with the 2 KB I-cache, inside the ±1.5 MHz run-to-run noise) | Tool estimate | [RM], FPGA results; [FM], step 1b |
-| LUTs / registers / DSP48 slices, same run | 15,008 (23.7%) / 10,473 (8.3%) / 17 | Tool estimate | [RM], FPGA results |
+| Timing margin (REQ-FPGA-5, at least +0.5 ns; Partly met) | With the 8 KB I-cache and call and return prediction (3 Dec 2026): board top +0.910 ns, soak +0.695 ns (+0.613 and +0.654 ns before call and return prediction). Built with the 2 KB I-cache: bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; an earlier board top +0.349 ns and soak with the dashboard +0.220 ns. The other builds are not yet rebuilt at 8 KB | Tool estimate | [RS], [TH] |
+| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **60.0 MHz** (WNS −6.66 ns, 8 KB I-cache and call and return prediction, 3 Dec 2026; 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool estimate | [RM], FPGA results; [FM], step 1b |
+| LUTs / registers / DSP48 slices, same run | 15,124 (23.9%) / 10,885 (8.6%) / 17 | Tool estimate | [RM], FPGA results |
 | Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache | Tool estimate | [RM], FPGA results |
-| Power, vectorless, in the out-of-context run at its 10 ns constraint | 255 mW (170 mW dynamic, 85 mW static); default toggle rates, a comparison between designs, not a program's power | Tool estimate | [RM], FPGA results |
-| Critical path, same run | 25 logic levels, 17.2 ns, 74% routing: the redirect and counter loop | Tool estimate | [RM], FPGA results |
+| Power, vectorless, in the out-of-context run at its 10 ns constraint | 285 mW (200 mW dynamic, 85 mW static); default toggle rates, a comparison between designs, not a program's power | Tool estimate | [RM], FPGA results |
+| Critical path, same run | 25 logic levels, 16.4 ns, 74% routing: the redirect and counter loop | Tool estimate | [RM], FPGA results |
 | Soak build at a 10 ns constraint (a measurement, not committed) | WNS −7.404 ns: about 57 MHz achievable | Tool estimate | [FM] |
 | Branch predictor tables; register file | 4,224 and 992 flip-flops (reset per entry, so not RAM) | Tool estimate | [FM], [BP] |
 
@@ -990,11 +994,11 @@ Each open limitation, with its effect and what comes next. Requirement statuses 
 | Limitation | Effect | Next |
 |---|---|---|
 | Timing margin at the 50 MHz board clock below +0.5 ns in two builds: soak with the dashboard +0.220 ns, board top +0.349 ns (REQ-FPGA-5, **Partly met**) | Placement noise or a new feature on the critical path could cost the board clock | Next: step 1a of [FM] (the redirect and counter loop, 22 to 24 logic levels), aimed at margin; each new feature reports its effect on the slack |
-| CoreMark 2.56 per MHz at `-O2`, 2.91 at `-O3 -funroll-loops` (8 KB I-cache), measured in simulation only (REQ-PERF-1, **Partly met**: the 3.0 target is not reached, no board run); Embench-IoT 0.75 per MHz speed (0.59 with the 2 KB I-cache) and 1.20 size (REQ-PERF-2, **Met**); no CI gate on benchmark cycles (REQ-PERF-4, **Pending**) | Lost cycles in CoreMark are 26% load-use, 25% jumps, calls and returns, 20% conditional-branch mispredicts, 12% multiply-use; in Embench 22% are instruction-cache misses (55% with the 2 KB I-cache); a slowdown is caught only by reading the printed cycles | Next: call and return prediction; the CoreMark board run; a CI job comparing kernel cycles with a committed baseline |
-| ML-KEM-512 Decaps 762,812 cycles (8 KB I-cache; 800,126 with the 2 KB one): under the portable-C Cortex-M4 figure (888,653), 1.78 times the hand-optimised one (428,167) (REQ-PERF-3, **Partly met**) | Keccak is about half of Decaps on this core | Next: Keccak acceleration (see below) |
+| CoreMark 2.66 per MHz at `-O2`, 3.01 at `-O3 -funroll-loops` (8 KB I-cache, call and return prediction), measured in simulation only (REQ-PERF-1, **Partly met**: the 3.0 target is reached in simulation, no board run); Embench-IoT 0.78 per MHz speed (0.75 before call and return prediction, 0.59 with the 2 KB I-cache) and 1.20 size (REQ-PERF-2, **Met**); no CI gate on benchmark cycles (REQ-PERF-4, **Pending**) | Lost cycles in CoreMark are 32% load-use, 29% conditional-branch mispredicts, 15% multiply-use, 13% straddles, 5% jumps, calls and returns; in Embench 22% are instruction-cache misses (55% with the 2 KB I-cache); a slowdown is caught only by reading the printed cycles | Next: the CoreMark board run; a CI job comparing kernel cycles with a committed baseline |
+| ML-KEM-512 Decaps 761,315 cycles (8 KB I-cache and call and return prediction; 762,812 before it, 800,126 with the 2 KB I-cache): under the portable-C Cortex-M4 figure (888,653), 1.78 times the hand-optimised one (428,167) (REQ-PERF-3, **Partly met**) | Keccak is about half of Decaps on this core | Next: Keccak acceleration (see below) |
 | Chip estimate states the clock (88.7 MHz sky130, 781 MHz ASAP7), area and the extrapolated benchmarks, but not the ASAP7 area in kGE (REQ-ASIC-2, **Partly met**) | The extrapolations rest on simulated cycles and an estimated clock | Next: the ASAP7 area in kGE; slow-corner timing on sky130 and the typical corner on ASAP7 |
-| JAL and JALR are not predicted | Every call and return costs 3 bubbles | Next: train the BTB on JAL; add a return-address stack for JALR returns |
-| Predictor tables and register file in flip-flops | 4,224 flip-flops on the FPGA; 31.6% of the core's area on sky130 | Next: the tables in block RAM indexed from the next PC on the FPGA; SRAM or register-file macros on a chip |
+| A 4-entry return-address stack and a 64-entry BTB shared by branches and jumps | Calls nested deeper than 4 mispredict the outer returns; jumps take BTB entries from taken branches (CoreMark's conditional mispredicts rise from 8.9% to 10.3%) | A 128-entry BTB was measured (+0.9% CoreMark, +1,175 LUTs and +3,773 flip-flops) and not taken; the BTB in block RAM would change that trade |
+| Predictor tables and register file in flip-flops | 4,668 flip-flops on the FPGA (the predictor); 31.6% of the core's area on sky130 | Next: the tables in block RAM indexed from the next PC on the FPGA; SRAM or register-file macros on a chip |
 | No clock gating | Clock tree and register power about 80% of the ASIC core's power | Next: gate the BTB, the counters and the DSP and mod-q units when idle |
 | Machine mode only; no MMU (REQ-SW-4, Linux on the RTL, **Pending**) | Programs that need virtual memory cannot run | Next: the stages planned in [RS] (Linux already boots on a Linux-capable variant of the QEMU model) |
 | Interrupts: one external line (GPIO or UART) and the timer; no MSIP, no interrupt controller, `mtvec` direct mode only; the GPIO interrupt test is pending (REQ-INT-4) | Software demultiplexes the external line | Next: the GPIO interrupt directed test; a PLIC-style controller with the MMU work |
@@ -1015,14 +1019,13 @@ measured; none is claimed as done.
 
 | Order | Improvement | Why |
 |---|---|---|
-| 1 | Calls and returns predicted: jumps train the BTB, and a return-address stack | Every call and return costs three bubbles today ([CPI]) |
-| 2 | Bit manipulation (Zba, Zbb, Zbs) and compact code (Zcb, Zicond) | Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zbkb, already built, shares part of the logic |
-| 3 | WFI legal in Machine mode and unimplemented CSRs trapping, then the RISC-V architectural tests (RISCOF) as a pass table | What the privileged specification requires; compliance evidence beside the riscv-formal proofs and the Spike lockstep |
-| 4 | Keccak acceleration | Keccak is about half of ML-KEM Decaps on this core; a Keccak unit is estimated at about 2.4× on the whole ML-KEM build (an estimate in [LC]; no RTL written) |
-| 5 | Memory protection and User mode (PMP or ePMP, `mseccfg`), the standard `mtime` timer and a standard interrupt controller | Isolation of untrusted code; the platform pieces operating systems expect |
-| 6 | A RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace over the board's Ethernet | Breakpoints and register inspection on the board; the Ethernet PHY's 50 MHz reference is the core clock, so trace needs no clock crossing |
-| 7 | Security evidence to standard methods: the leakage test scaled to 100,000 traces, the SP 800-90B assessment of the entropy source on board samples, a simulated fault-injection campaign on the secure-boot and Decaps compares | Moves the security results from self-assessment towards standard evidence |
-| 8 | Linux in stages (it already boots on the QEMU model), and a measured comparison with a vendor soft core | REQ-SW-4; a reference point for the benchmarks |
+| 1 | Bit manipulation (Zba, Zbb, Zbs) and compact code (Zcb, Zicond) | Standard extensions the compiler uses directly; they raise CoreMark and Embench and shrink code. Zbkb, already built, shares part of the logic |
+| 2 | WFI legal in Machine mode and unimplemented CSRs trapping, then the RISC-V architectural tests (RISCOF) as a pass table | What the privileged specification requires; compliance evidence beside the riscv-formal proofs and the Spike lockstep |
+| 3 | Keccak acceleration | Keccak is about half of ML-KEM Decaps on this core; a Keccak unit is estimated at about 2.4× on the whole ML-KEM build (an estimate in [LC]; no RTL written) |
+| 4 | Memory protection and User mode (PMP or ePMP, `mseccfg`), the standard `mtime` timer and a standard interrupt controller | Isolation of untrusted code; the platform pieces operating systems expect |
+| 5 | A RISC-V Debug Module with GDB and OpenOCD, verified with the RISC-V debug tests, and RISC-V Efficient Trace over the board's Ethernet | Breakpoints and register inspection on the board; the Ethernet PHY's 50 MHz reference is the core clock, so trace needs no clock crossing |
+| 6 | Security evidence to standard methods: the leakage test scaled to 100,000 traces, the SP 800-90B assessment of the entropy source on board samples, a simulated fault-injection campaign on the secure-boot and Decaps compares | Moves the security results from self-assessment towards standard evidence |
+| 7 | Linux in stages (it already boots on the QEMU model), and a measured comparison with a vendor soft core | REQ-SW-4; a reference point for the benchmarks |
 
 ### What it would take to use this core in a real product
 

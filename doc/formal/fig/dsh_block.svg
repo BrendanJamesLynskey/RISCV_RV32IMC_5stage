@@ -18,8 +18,9 @@
 <rect x="574" y="44" width="124" height="26" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1.2"/>
 <text x="636" y="62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff">WB</text>
 <rect x="22" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
-<text x="75.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Branch predictor</text>
-<text x="75.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
+<text x="75.0" y="99.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Branch predictor</text>
+<text x="75.0" y="115.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">BTB 64, BHT 256</text>
+<text x="75.0" y="131.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">RAS 4</text>
 <rect x="136" y="84" width="106" height="54" rx="3" fill="#E3EFF8" stroke="#0072B2" stroke-width="1.2"/>
 <text x="189.0" y="107.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#141414">Decoder</text>
 <text x="189.0" y="123.2" font-size="12" text-anchor="middle" font-weight="normal" fill="#141414">RV32C expander</text>

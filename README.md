@@ -14,7 +14,7 @@ Features a classic 5-stage in-order pipeline with full forwarding, 2-way set-ass
 - **ML-KEM-512 on the board, with constant-time Decaps measured there:** KeyGen, Encaps and Decaps take the cycles the simulation predicts, and Decaps takes equal cycles for valid and tampered ciphertexts for six keys ([doc/kem_demo.md](doc/kem_demo.md), [doc/constant_time.md](doc/constant_time.md)).
 - **Secure boot on the board:** a genuine image boots, an image with one bit flipped is refused ([doc/secure_boot.md](doc/secure_boot.md)).
 - **A real-time spectrogram on the board:** with the Xbrvdsp DSP extension the core keeps real time with 0 frames dropped; plain RV32IMC does not ([doc/stft_demo.md](doc/stft_demo.md)).
-- **Industry-standard benchmarks in RTL simulation:** 2.56 CoreMark/MHz at `-O2` (2.91 at `-O3 -funroll-loops`) and an Embench IoT speed of 0.75 per MHz against its Cortex-M4 reference, with the lost cycles attributed: in CoreMark to jumps and calls the predictor does not learn, load-use and multiply-use. The instruction cache's size was chosen from these benchmarks: 8 KB instead of 2 KB took Embench from 0.59 to 0.75 per MHz with no benchmark slower, within the board's timing margin ([doc/industry_benchmarks.md](doc/industry_benchmarks.md), [doc/cache_sweeps.md](doc/cache_sweeps.md)).
+- **Industry-standard benchmarks in RTL simulation:** 2.66 CoreMark/MHz at `-O2` (3.01 at `-O3 -funroll-loops`) and an Embench IoT speed of 0.78 per MHz against its Cortex-M4 reference, with the lost cycles attributed: in CoreMark to load-use, conditional branches, multiply-use and straddles. Call and return prediction (the BTB learns jumps, a 4-entry return-address stack predicts returns) took CoreMark from 2.56 to 2.66 and Embench from 0.75 to 0.78, with the stack depth, JALR handling and BTB size chosen by measurement ([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)). The instruction cache's size was chosen from these benchmarks: 8 KB instead of 2 KB took Embench from 0.59 to 0.75 per MHz with no benchmark slower, within the board's timing margin ([doc/industry_benchmarks.md](doc/industry_benchmarks.md), [doc/cache_sweeps.md](doc/cache_sweeps.md)).
 - **A specification with evidence for each requirement**, including a traceability table with a board column ([doc/specification.md](doc/specification.md)).
 
 Results are labelled as board measurements, simulation or tool results throughout, so the evidence behind each number is clear.
@@ -28,7 +28,7 @@ Results are labelled as board measurements, simulation or tool results throughou
 | **ISA** | RV32IMAC — Base Integer, Multiply/Divide, Atomics (LR.W, SC.W and the nine AMO*.W for one hart; word reservation cleared by SC, traps and MRET; `misa` reads `0x40001105`; [doc/a_extension.md](doc/a_extension.md)), Compressed — with the ratified scalar-crypto extensions **Zbkb**, **Zbkc**, **Zbkx**, **Zknh**, **Zkne** and **Zknd** ([doc/crypto_extensions.md](doc/crypto_extensions.md)), plus **Xbrvdsp**, its own DSP extension (multiply-accumulate into a 40-bit accumulator, address generators that load and step a pointer in one instruction (linear or bit-reversed), a hardware loop, saturating and packed-halves arithmetic, a packed GF(2⁸) multiply, and packed arithmetic mod q with NTT butterflies for ML-KEM; [doc/dsp_extension.md](doc/dsp_extension.md), [doc/finite_fields.md](doc/finite_fields.md), [doc/lattice_crypto.md](doc/lattice_crypto.md)) |
 | **Pipeline** | 5-stage (IF / ID / EX / MEM / WB), in-order |
 | **Hazards** | Full data forwarding; load-use, mul-use and csr-use stalls; flush on misprediction |
-| **Branch prediction** | 2-bit saturating BHT + Branch Target Buffer (BTB) |
+| **Branch prediction** | 2-bit saturating BHT + Branch Target Buffer (BTB) for branches and jumps + 4-entry return-address stack |
 | **I-cache** | 2-way set-associative, 8 KB (the default since 2 Dec 2026, chosen from Embench IoT and CoreMark within the board's timing margin; [doc/cache_sweeps.md](doc/cache_sweeps.md)), 16-byte lines, read-only (filled on a miss), in block RAM |
 | **D-cache** | 2-way set-associative, 2 KB, write-through; the peripheral window is uncached |
 | **Bus** | AXI4-Lite, 2-master / 2-slave interconnect with priority arbiter |
@@ -372,8 +372,8 @@ board; method, per-benchmark table and the causes of the lost cycles in [doc/ind
 
 | Benchmark | Result (simulation) | Conditions |
 |---|---|---|
-| EEMBC CoreMark 1.0 | 2.56 CoreMark/MHz (2.91 with `-O3 -funroll-loops`) | GCC 13.2.0 `-O2 -march=rv32imac_zicsr -mabi=ilp32`; CRCs validated, Spike lockstep matches |
-| Embench IoT 1.0, speed | 0.75 per MHz against the Cortex-M4 reference (geometric SD 1.49; 0.59 with the earlier 2 KB I-cache) | `-O2`, 19 of 19 benchmarks pass their checks |
+| EEMBC CoreMark 1.0 | 2.66 CoreMark/MHz (3.01 with `-O3 -funroll-loops`; 2.56 and 2.91 before call and return prediction) | GCC 13.2.0 `-O2 -march=rv32imac_zicsr -mabi=ilp32`; CRCs validated, Spike lockstep matches |
+| Embench IoT 1.0, speed | 0.78 per MHz against the Cortex-M4 reference (geometric SD 1.51; 0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) | `-O2`, 19 of 19 benchmarks pass their checks |
 | Embench IoT 1.0, size | 1.20 relative to the reference (geometric SD 1.17) | `-Os`, dummy libraries |
 
 DSP kernels in plain C (`tests/bench/dsp.c`, `-O2`, RV32IMC), with inputs and expected results generated by
@@ -477,13 +477,13 @@ implicit-rejection key for a tampered ciphertext ([doc/lattice_crypto.md](doc/la
 
 | Operation | Reference | Xbrvdsp | Speed-up | Keccak's share with Xbrvdsp |
 |---|---|---|---|---|
-| KeyGen | 781,322 | 637,036 | 1.23× | 67% |
-| Encaps | 903,490 | 679,080 | 1.33× | 61% |
-| Decaps | 1,082,940 | 762,812 | 1.42× | 55% |
+| KeyGen | 777,812 | 636,533 | 1.22× | 68% |
+| Encaps | 898,164 | 677,959 | 1.32× | 61% |
+| Decaps | 1,075,374 | 761,315 | 1.41× | 55% |
 
 These use the fastest Keccak-f[1600]: bit-interleaved 32-bit lanes with Zbkb (`rori`, `andn`, `zip`/`unzip`),
-15,973 cycles a permutation (15,937 in the reference build) against 39,174 for 64-bit lanes in plain C (29,258 for
-interleaved lanes without Zbkb; both measured with the 2 KB I-cache). The whole of ML-KEM-512 takes 2,840,519 cycles with Xbrvdsp (3,849,641 for the reference arithmetic; 8 KB I-cache, 2 Dec 2026). With the 2 KB I-cache the same build took 2,982,301, 2.15× faster than the original reference
+15,970 cycles a permutation (15,934 in the reference build) against 39,174 for 64-bit lanes in plain C (29,258 for
+interleaved lanes without Zbkb; both measured with the 2 KB I-cache). The whole of ML-KEM-512 takes 2,835,898 cycles with Xbrvdsp (3,825,685 for the reference arithmetic; simulation, 3 Dec 2026, with call and return prediction and the 8 KB I-cache; 2,840,519 and 3,849,641 before call and return prediction). With the 2 KB I-cache the same build took 2,982,301, 2.15× faster than the original reference
 build (6,406,500, plain-C Keccak, also 2 KB); the arithmetic mod q alone gave 1.19× while Keccak took three quarters of the time
 ([details](doc/lattice_crypto.md#step-6-a-faster-keccak)).
 
@@ -515,11 +515,11 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 |---|---|---|
 | riscv-tests `rv32ui`, `rv32um`, `rv32uc` | Every RV32I, M and C instruction, with bypass and hazard cases | all pass |
 | The same `rv32ui`/`rv32um` sources assembled **with C** | Mixed 16/32-bit code: 32-bit instructions straddling words, branches sharing a word | all pass |
-| Directed (`tests/directed`) | The DSP extension (every instruction, rounding, saturation, 40-bit wrap and readback; a MAC interrupted in EX leaves the accumulator untouched; the address generators' strides, extension, readback and precise misaligned traps, and interrupted `lw.a` loops; `sadd`/`ssub` at and across both limits; `radd16`/`rsub16`/`pk16` at the extremes; bit-reversed addressing (8, 4 and 1024 points, and the wrap); hardware loops of 0 to many passes, one-instruction bodies, branches and compressed code in the body, save and restore around an inner loop, and interrupts at the loop end; the packed GF(2⁸) multiply in two fields and a polynomial with bit 7 set, `gf.cfg` straight before its use, and a `gf.cfg` behind a trapping load; arithmetic mod q, every instruction, with ML-KEM's and Falcon's q, `mq.zeta` and `mq.cfg` straight before their use, `mqmul2`'s second MEM cycle with a load miss and a dependent instruction behind it, and `mq.cfg`/`mq.zeta` behind trapping loads); Zbkb, Zbkc, Zbkx, Zknh, Zkne and Zknd, every instruction (AES with every byte select, carry-less products at the edges, permutes with out-of-range indexes) against Python and Spike, with forwarding; a multiply's or a CSR instruction's result used by the next instruction in every role (rs1, rs2, branch, store data, load address, JALR target, MAC operand, the next multiply or CSR instruction); FENCE.I on cached code, and in the cycle an I-cache fill completes; a divide that the predictor takes for a taken branch (`btb_alias_div`, found by the board soak); misaligned-access traps; WFI as a no-op, and illegal-instruction traps for unimplemented CSRs and writes to read-only CSRs (`csr_illegal`); the Zkr `seed` CSR (states, consuming a read, a dead source, read-only accesses trapping); timer interrupts (cause, and nothing lost or run twice); peripheral loads and stores bypass the D-cache (the timer count read twice, back to back, after a store, and in bytes and halves) | all pass |
+| Directed (`tests/directed`) | The DSP extension (every instruction, rounding, saturation, 40-bit wrap and readback; a MAC interrupted in EX leaves the accumulator untouched; the address generators' strides, extension, readback and precise misaligned traps, and interrupted `lw.a` loops; `sadd`/`ssub` at and across both limits; `radd16`/`rsub16`/`pk16` at the extremes; bit-reversed addressing (8, 4 and 1024 points, and the wrap); hardware loops of 0 to many passes, one-instruction bodies, branches and compressed code in the body, save and restore around an inner loop, and interrupts at the loop end; the packed GF(2⁸) multiply in two fields and a polynomial with bit 7 set, `gf.cfg` straight before its use, and a `gf.cfg` behind a trapping load; arithmetic mod q, every instruction, with ML-KEM's and Falcon's q, `mq.zeta` and `mq.cfg` straight before their use, `mqmul2`'s second MEM cycle with a load miss and a dependent instruction behind it, and `mq.cfg`/`mq.zeta` behind trapping loads); Zbkb, Zbkc, Zbkx, Zknh, Zkne and Zknd, every instruction (AES with every byte select, carry-less products at the edges, permutes with out-of-range indexes) against Python and Spike, with forwarding; a multiply's or a CSR instruction's result used by the next instruction in every role (rs1, rs2, branch, store data, load address, JALR target, MAC operand, the next multiply or CSR instruction); FENCE.I on cached code, and in the cycle an I-cache fill completes; a divide that the predictor takes for a taken branch (`btb_alias_div`, found by the board soak); calls and returns that the BTB and the return-address stack predict, nested past the stack, around ECALL/MRET, with mispredicts on a full stack, compressed and x5-linked, and inside hardware loops (`ras_calls`, `dsp_ras_loop`; `ras_events` counts the prediction events); misaligned-access traps; WFI as a no-op, and illegal-instruction traps for unimplemented CSRs and writes to read-only CSRs (`csr_illegal`); the Zkr `seed` CSR (states, consuming a read, a dead source, read-only accesses trapping); timer interrupts (cause, and nothing lost or run twice); peripheral loads and stores bypass the D-cache (the timer count read twice, back to back, after a store, and in bytes and halves) | all pass |
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |
-| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, divider, decoder, RV32C, hazard unit, CSR file against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 12/12 and 22/22 (4 and 64 sets), 244/244 coverage bins |
+| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, divider, decoder, RV32C, hazard unit, CSR file, branch predictor against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 14/14 and 22/22 (4 and 64 sets), 287/287 coverage bins |
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
@@ -536,10 +536,10 @@ on an RVFI port (`rtl/pkg/brv32p_rvfi.vh`, formal builds only), plus proofs of t
 larger batch nightly); the Rust crate `tools/covtrace` reports functional coverage per source from the pipeline traces.
 **Unit benches and the D-cache environment** (V3, [`doc/verification/03-cocotb-pyuvm.md`](doc/verification/03-cocotb-pyuvm.md)):
 `tests/units/run_units.py` runs cocotb benches for the ALU, divider, decoder (with the extension encodings), RV32C
-expander, hazard unit and CSR file against Python models, with Hypothesis stimulus and coverage bins;
+expander, hazard unit, CSR file and branch predictor (with the return-address stack) against Python models, with Hypothesis stimulus and coverage bins;
 `tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
 replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
-`tests/units/mutate.py` seeds 112 faults to show the benches can fail (108 of them are caught). CI runs the benches on every
+`tests/units/mutate.py` seeds 129 faults to show the benches can fail (125 of them are caught). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 
@@ -653,7 +653,11 @@ ID meanwhile).
 ### Branch prediction
 
 The BHT uses a 2-bit saturating counter per entry; the BHT and BTB are indexed and tagged by halfword address
-(`pc[31:1]`). The BTB caches the resolved target. A misprediction, including a taken prediction for an instruction
+(`pc[31:1]`). The BTB caches the resolved target of taken branches and of jumps: a JAL, or a JALR that is not a
+return, is predicted taken to its last target. A return-address stack (4 entries; `BP_RAS_DEFAULT`) is pushed by
+calls and popped by returns, following the hint table of the unprivileged specification (x1 and x5 are link
+registers), and is restored from a committed copy on every redirect
+([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)). A misprediction, including a taken prediction for an instruction
 that turns out not to be a branch, flushes the younger instructions in the front end (3-cycle penalty).
 
 ### Cache coherence
@@ -672,7 +676,7 @@ A single arbiter in `axi_interconnect.v` serves one master at a time: the D-cach
 - No virtual memory or privilege levels below Machine mode
 - UART baud rate resets to the `CLK_DIV_RESET` parameter of `uart.v` (867, 115200 baud at 100 MHz) and software can change it through the `CLK_DIV` register
 - `WFI` executes as a no-op (the privileged specification allows that): it does not stall the core until an interrupt, so an idle loop around it still burns cycles and power (see [doc/rtos.md](doc/rtos.md))
-- JAL and JALR never train the BTB, so every call and return costs a mispredict
+- The return-address stack has 4 entries: calls nested deeper mispredict the outer returns; the BTB (64 entries, shared by branches and jumps) is too small for programs with very large code such as Embench's `nsichneu`
 - A CSR access to an address the core does not implement (`time`, `mcounteren`, PMP, debug triggers, `mhpmcounter17` and up, the supervisor CSRs) raises illegal instruction (mcause 2, `mtval` 0), as does a write to a read-only CSR (address bits [11:10] = `0b11`, such as `mhartid` and the user counter aliases)
 - No DMA engine; peripheral access is polled or interrupt-driven
 - Misaligned loads and stores trap (cause 4/6) rather than being split in hardware
@@ -724,16 +728,16 @@ Artix-7 on a Digilent Nexys A7-100T; a 10 ns constraint, to measure the achievab
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| LUTs | 15,008 | 63,400 | 23.7% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
-| Registers | 10,473 | 126,800 | 8.3% |
+| LUTs | 15,124 | 63,400 | 23.9% (per-unit costs are in the Fmax history below, each measured when the unit was added) |
+| Registers | 10,885 | 126,800 | 8.6% |
 | Block RAM (36 Kb tiles) | 11 | 135 | 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache |
 | DSP48 | 17 | 240 | the 33×33 RV32M multiplier, the DSP unit's 16×16 multipliers and the mod-q unit's |
-| **Fmax** | **57.2 MHz** | | WNS −7.49 ns at 10 ns (2 Dec 2026, the 8 KB I-cache build; the 2 KB build before it gave 58.7 MHz and a 16 KB build 60.1 MHz, all inside the ±1.5 MHz run-to-run noise; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
-| Power (vectorless) | 255 mW | | 170 mW dynamic and 85 mW static at the 100 MHz constraint; default toggle rates, so a comparison between designs, not a program's power |
+| **Fmax** | **60.0 MHz** | | WNS −6.66 ns at 10 ns (3 Dec 2026, the build with call and return prediction and the 8 KB I-cache; the 8 KB build before it gave 57.2 MHz, the 2 KB build 58.7 MHz and a 16 KB build 60.1 MHz, the same worst path each time, so the spread is run-to-run noise (about ±1.5 MHz) rather than a gain; earlier builds reached 63.9 to 67.4 MHz, see the history below) |
+| Power (vectorless) | 285 mW | | 200 mW dynamic and 85 mW static at the 100 MHz constraint (255 mW for the build before call and return prediction); default toggle rates, so a comparison between designs, not a program's power |
 | Power (simulated activity) | 256 / 200 mW | | Measured on the 63.9 MHz build. ML-KEM polynomial products, pq-crystals' reference C / the `mq_unit` kernels (`tests/power/run_saif.sh`): 241 vs 30.9 µJ per product, 7.8× less energy; RTL SAIF, 7% of nets matched, so estimates ([details](doc/lattice_crypto.md#step-5-power-from-simulated-activity)) |
 
-**Critical path** (25 logic levels, 17.2 ns, 74% routing): the redirect and counter loop, from the forwarding
-compare on `rs2_addr_ex` through branch resolve, the BTB target and the loop unit's redirect compare into the
+**Critical path** (25 logic levels, 16.4 ns, 74% routing): the redirect and counter loop, from the forwarding
+compare on `rd_addr_mem` through branch resolve, the BTB target and the loop unit's redirect compare into the
 clock enable of a 64-bit performance counter ([doc/fmax_study.md](doc/fmax_study.md), step 1a, is the plan).
 
 In the 63.9 MHz build (25 logic levels, 15.5 ns, 68% routing) it was the accumulator readback (`acc.rd`'s rounding and
@@ -778,6 +782,7 @@ predicting in one cycle is what limits the clock now; splitting fetch into two s
 | Main re-measured, 2 Dec 2026 (every feature merged since the rows above) | 58.5 MHz (WNS −7.11 ns; one run) | the redirect and counter loop: the forwarding compare on `rd_addr_mem`, branch resolve, the BTB target, the loop unit's `last_redirect` compare, the performance events, into the clock enable of a 64-bit `hpmcounter` (22 logic levels, 74% routing). 13,659 LUTs, 9,888 FFs, 16 DSP. Vivado 2025.2, OOC, xc7a100tcsg324-1; step 1a of [doc/fmax_study.md](doc/fmax_study.md) is the plan for this path |
 | Multiplier paths pipelined into MEM (step 1b of [doc/fmax_study.md](doc/fmax_study.md)) | **58.7 MHz** (WNS −7.05 ns; a tie with main; one run) | the same redirect and counter loop (16.8 ns); 14,073 LUTs, 9,884 FFs, 10 RAMB tiles, 17 DSP. The FPGA gains nothing from this step, the multipliers were not its limit; as a chip it raises the clock 29% (sky130) and 31% (ASAP7) ([doc/asic_estimate.md](doc/asic_estimate.md)) |
 | 8 KB I-cache by default, chosen from Embench IoT and CoreMark ([doc/cache_sweeps.md](doc/cache_sweeps.md)) | **57.2 MHz** (WNS −7.49 ns; a tie with the 2 KB build, inside the noise; one run) | the same redirect and counter loop (17.2 ns, 25 logic levels): the cache is not on it at any size (2, 4, 8 and 16 KB were each built; 16 KB gave 60.1 MHz). 15,008 LUTs (+935), 10,473 FFs (+589), 11 RAMB tiles (+1), 17 DSP; the extra LUTs and FFs are mostly the I-cache's valid and LRU bits, kept in flip-flops for the one-cycle FENCE.I clear. Embench IoT 0.59 to 0.75 per MHz, CoreMark 2.54 to 2.56, no benchmark slower (simulation). 16 KB was not taken: it left the soak board build +0.12 ns of slack at 50 MHz |
+| Call and return prediction: the BTB learns JAL and JALR, a 4-entry return-address stack predicts returns ([doc/branch_prediction.md](doc/branch_prediction.md#jumps-calls-and-returns)) | **60.0 MHz** (WNS −6.66 ns; a tie with the step before, inside the noise; one run) | the same redirect and counter loop (16.4 ns, 25 logic levels), not through the stack. 15,124 LUTs (+116), 10,885 FFs (+412: the two 4-entry stacks of return addresses and three bits per BTB entry), 11 RAMB tiles, 17 DSP. Board builds at 50 MHz: board-top +0.910 ns, soak +0.695 ns of setup slack (tool estimates) |
 
 Moving the multiply also cut the DSP48s from 15 to 7: the old RTL wrote three 64-bit products (signed × signed,
 signed × unsigned, unsigned × unsigned), and Vivado built each. One 33×33 signed multiply with the operands
@@ -791,4 +796,4 @@ registers; it did not fit an Artix-7 35T). Two coding changes fixed it:
   arrays became LUT RAM.
 - The cache arrays are now 1-D: Vivado does not map a 3-D array to RAM.
 
-The branch predictor's tables are still registers (4,224), because each entry is reset.
+The branch predictor's tables are still registers (4,668 with the return-address stack), because each entry is reset.

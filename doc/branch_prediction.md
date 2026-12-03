@@ -26,12 +26,193 @@ branch is trained in the counter it was predicted from, using the history it saw
 which the predictor remembers by fetch address in a small table (`hs_*`). A full design
 carries that history down the pipeline with the branch; this keeps the interface unchanged. (A
 first-cut would train the counter today's history selects, and would be wrong whenever an
-older branch is still in flight.) Jumps (JAL, JALR) never train the predictor in this core and cost two
-bubbles whatever the kind.
+older branch is still in flight.) Jumps (JAL, JALR) were added later: see [Jumps, calls and
+returns](#jumps-calls-and-returns). The sweep below was measured before that, on conditional branches only.
 
 **The default is unchanged.** With `BP_KIND` 2 the ISA suite (112 tests) gives the same
 cycle count in every test as the unmodified core, the DSP program the same 2,555,964
 cycles (Icarus 12 and Verilator 5.020), and all four other kinds pass the whole ISA suite.
+
+## Jumps, calls and returns
+
+Until December 2026 JAL and JALR never trained the predictor, so every jump, call and return was a
+mispredict resolved in EX: three bubbles each, 24% of CoreMark's lost cycles at `-O2`
+([industry_benchmarks.md](industry_benchmarks.md)). Three changes, all in `branch_predictor.v`:
+
+1. **The BTB learns jumps.** A BTB entry gains a bit that marks it unconditional. JAL always trains it
+   (its target is fixed); a hit on a jump predicts taken whatever the BHT counter says, so a JAL the BTB
+   holds costs no bubble. Jumps do not train the BHT, the gshare counters or the global history, so the
+   conditional-branch predictors are unchanged, apart from sharing the 64 BTB entries with the jumps.
+2. **A return-address stack (RAS).** `BP_RAS_DEFAULT` entries (default 4; 0 builds none). A BTB entry also
+   records the jump's stack action, from the hint table of the unprivileged specification (section 2.5,
+   "Return-address stack prediction hints"); x1 and x5 are the link registers:
+
+   | Jump | rd a link? | rs1 a link? | Action |
+   |---|---|---|---|
+   | JAL | no | | none |
+   | JAL | yes | | push (a call) |
+   | JALR | no | no | none (an indirect jump: item 3) |
+   | JALR | no | yes | pop (a return) |
+   | JALR | yes | no | push (an indirect call) |
+   | JALR | yes | yes, rd ≠ rs1 | pop, then push (a coroutine swap) |
+   | JALR | yes | yes, rd = rs1 | push |
+
+   A predicted pop takes its target from the top of the stack instead of the BTB; a push writes the return
+   address, pc + 2 or 4 by the instruction's length. There are two copies of the stack. The **speculative**
+   one changes in IF, when a predicted call or return passes to ID. The **committed** one changes when a jump
+   leaves EX for MEM, and not if a trap flushes it there (an interrupt taken at the jump, or an exception of
+   the instruction in MEM). Every redirect (a mispredict, a trap, MRET, FENCE.I) copies the committed stack,
+   with that cycle's commit, into the speculative one, so whatever a wrong path pushed or popped is gone. The
+   stack is circular and keeps no count: a call deeper than the stack overwrites its oldest entry, and the
+   return that later needs it is mispredicted. A wrong prediction is only ever a mispredict: the target is
+   still checked in EX against the computed one, as for every branch.
+3. **Other JALR.** With `BP_JALR_BTB_DEFAULT` 1 (the default) a JALR that is not a return (an indirect
+   jump or call through a function pointer or a jump table) is predicted to go where it went last time;
+   with 0 it is not predicted (three bubbles). With no stack (`BP_RAS_DEFAULT` 0) returns are treated as
+   other JALR.
+
+Two events count the result ([performance_counters.md](performance_counters.md)): 15, mispredicted
+jumps (part of event 12), and 16, returns predicted from the stack and right. The pipeline, the
+mispredict check and the cost of a mispredict are unchanged.
+
+### How it is checked
+
+* `tests/units/test_bp.py`: the predictor against a model written from this page and the hint table,
+  40,000 random cycles with BTB and BHT aliases (21 coverage bins: every stack action, wrap-around both
+  ways, a redirect in the cycle a jump commits, a redirect over a predicted call), and a directed call and
+  return sequence six deep. 17 mutants of the stack and the jump entries (`tests/units/mutants.py`, unit
+  `bp`) are all killed.
+* `tests/directed/ras_calls.S` and `dsp_ras_loop.S`, in lockstep with Spike: nesting deeper than the
+  stack, recursion, an ECALL and an EBREAK inside a call chain with MRET landing on a return, mispredicts
+  with a full stack, `c.jal`/`c.jr`/`c.jalr`/`c.j`, x5 links and a coroutine swap, and calls inside
+  Xbrvdsp hardware loops (a return landing on the loop end).
+* `tests/directed/ras_events.S` (core only) counts events 15 and 16 for four patterns and requires the
+  exact numbers the design predicts for the default build: a missing restore after a mispredict or after a
+  trap, or a jump that commits although a trap flushes it, each changes a count.
+* `tests/random/gen_random.py calls` (`CALLS=1 tests/random/run_random.sh`): random programs with nested
+  subroutines up to seven deep, called through x1 or x5 by every encoding, coroutine swaps, calls on a
+  skipped path, ECALLs inside subroutines and tail jumps, in lockstep with Spike.
+
+### Measured on the default build (simulation, 3 Dec 2026)
+
+The default build since 2 Dec 2026 has an 8 KB I-cache ([cache_sweeps.md](cache_sweeps.md)). Before is main with
+it; after is the same with call and return prediction (stack of 4, BTB of 64, other JALR from the BTB). Verilator
+5.055, GCC 13.2.0; every figure is RTL simulation, cycle-exact for the RTL; the instruction counts are identical.
+
+| Benchmark | Before | After | Change |
+|---|--:|--:|--:|
+| CoreMark/MHz, `-O2` (100 iterations; validation run 2.649, Spike lockstep matches) | 2.564 | 2.658 | +3.7% |
+| CoreMark/MHz, `-O3 -funroll-loops` (validation run 3.002, Spike lockstep matches) | 2.909 | 3.009 | +3.4% |
+| CoreMark cycles per iteration, `-O2` | 390,062 | 376,253 | -13,809 |
+| Embench IoT 1.0 speed, geometric mean per MHz (19 of 19) | 0.752 | 0.780 | +3.7% |
+| DSP and crypto kernels, whole program (`run_bench.sh`), cycles | not re-measured | 2,576,931 | |
+| ML-KEM-512 Decaps, reference C, bit-interleaved Keccak with Zbkb (lockstep) | 1,082,940 | 1,075,374 | -0.7% |
+| ML-KEM-512 Decaps, Xbrvdsp kernels, the same Keccak (lockstep) | 762,812 | 761,315 | -0.2% |
+| ML-KEM-512, all four operations, Xbrvdsp / reference | 2,840,519 / 3,849,641 | 2,835,898 / 3,825,685 | -0.2% / -0.6% |
+
+The per-benchmark change in Embench and the CoreMark lost cycles are in
+[industry_benchmarks.md](industry_benchmarks.md#before-and-after-call-and-return-prediction).
+
+### Measured first, with the 2 KB I-cache (simulation, 2 Dec 2026)
+
+The design was measured and its parameters chosen on the build of the time, with the 2 KB I-cache: the sweep
+below. The jump and branch counts do not depend on the I-cache; the cycles do.
+
+Verilator 5.055, the testbench `tests/isa/tb_isa.v`, GCC 13.2.0, the default build (2-bit BHT of 256
+entries, 64-entry BTB); "before" is main at `50c0567`, "after" is this design with a 4-entry stack.
+Every figure is from RTL simulation, cycle-exact for the RTL; none is from the board.
+
+| Benchmark | Before | After | Change |
+|---|--:|--:|--:|
+| CoreMark/MHz, `-O2` (100 iterations) | 2.535 | 2.627 | +3.6% |
+| CoreMark/MHz, `-O3 -funroll-loops` | 2.735 | 2.823 | +3.2% |
+| CoreMark cycles per iteration, `-O2` | 394,454 | 380,663 | -13,791 |
+| ... mispredicted jumps per iteration, `-O2` | 6,501 | 1,065 | -5,436 |
+| ... mispredicted conditional branches per iteration, `-O2` | 5,199 | 6,017 | +818 |
+| Embench IoT 1.0 speed, geometric mean per MHz (19 benchmarks) | 0.5886 | 0.6093 | +3.5% |
+| DSP and crypto kernels, whole program (`run_bench.sh`), cycles | 2,591,988 | 2,579,132 | -0.5% |
+| ML-KEM-512 Decaps, reference C, cycles | 1,764,793 | 1,757,099 | -0.4% |
+| ML-KEM-512 Decaps, Xbrvdsp kernels, cycles | 1,443,942 | 1,442,208 | -0.1% |
+
+The instruction counts are identical before and after in every program (CoreMark 31,323,088 in the timed
+region at `-O2`), as they must be: only the cycles change.
+
+**Where it pays.** CoreMark's jumps were 24% of its lost cycles; five in six of their mispredicts are gone
+(6,501 to 1,065 per iteration). Most of what is left are cold misses and BTB conflicts. In Embench the
+largest gains are where calls sit in hot loops: `crc32` -19.4% cycles (348,505 mispredicted jumps to 4),
+`sglib-combined` -7.9%, `slre` -7.3%, `ud` -7.1%, `wikisort` -4.9%, `huffbench` -4.0%. `nsichneu` (one
+very large function of straight-line code) is unchanged: its 236,357 jumps still all miss, because its
+code is far larger than the 64-entry BTB reaches. Of the kernels only `biquad` has a jump in its inner loop
+(the compiler closes it with a `j`; CPI 1.153 to 1.042); ML-KEM gains 0.1 to 0.4%, as its loops make few calls per instruction.
+
+**What it costs: BTB entries.** The jumps now share the 64 BTB entries with the taken branches, so some
+branches lose their entry and are mispredicted: CoreMark's conditional mispredicts rise from 8.9% to 10.3%
+of branches (+818 per iteration, about 2,450 cycles), which takes back about a sixth of the gain. Embench
+shows the same in `cubic`, `minver`, `nbody`, `st` and `ud`. The sweep below measures what a larger BTB
+returns.
+
+**Choices, measured.** CoreMark, 10 iterations (the cycles per iteration are the same as at 100 to within
+0.05%), and Embench for some:
+
+| Configuration | CoreMark/MHz `-O2` | `-O3 -funroll-loops` | Mispredicted jumps per iteration (`-O2`) | Mispredicted cond. branches per iteration (`-O2`) | Embench speed |
+|---|--:|--:|--:|--:|--:|
+| Before: jumps not predicted (100 iterations) | 2.535 | 2.735 | 6,501 | 5,199 | 0.5886 |
+| BTB learns JAL only (no stack, JALR not predicted) | 2.587 | 2.796 | 3,039 | 5,944 | |
+| BTB learns JAL and every JALR (no stack) | 2.619 | 2.818 | 1,376 | 6,017 | 0.6066 |
+| Stack of 4, other JALR not predicted | 2.620 | 2.822 | 1,376 | 6,017 | |
+| Stack of 2 | 2.626 | 2.822 | 1,083 | 6,017 | |
+| **Stack of 4 (the default)** | 2.626 | 2.822 | 1,066 | 6,017 | 0.6093 |
+| Stack of 8 | 2.626 | 2.822 | 1,065 | 6,017 | 0.6094 |
+| Stack of 16 | 2.626 | 2.822 | 1,065 | 6,017 | |
+| Stack of 4, BTB of 128 entries | 2.649 | 2.845 | 616 | 5,333 | 0.6156 |
+| Stack of 4, BTB of 256 entries | 2.670 | 2.851 | 75 | 4,864 | |
+
+* **The JAL entries give most of the gain** (2.535 to 2.587), JALR from the BTB most of the rest (2.619):
+  in CoreMark most functions are called from one or two places, so a return's last target is usually
+  right, and the stack adds only 0.3% (2.619 to 2.626) in CoreMark and 0.45% in Embench (0.6066 to 0.6093).
+  The stack is still the design that is right by construction for a function called from many places, and
+  it costs about 250 flip-flops at 4 entries (see the cost below).
+* **4 entries are enough.** CoreMark's and Embench's returns are as well predicted with 4 as with 8 or 16;
+  2 misses 17 more per CoreMark iteration. Deeper recursion would need more, and the directed test
+  `ras_events.S` shows the cost when calls nest past the stack.
+* **Predicting other JALR from the BTB** (indirect calls through CoreMark's function pointers, jump tables)
+  is worth 0.2% at `-O2` over not predicting them, for no extra state (the BTB entry is there anyway).
+* **The BTB size now matters.** For conditional branches alone the kernels have only a few dozen
+  static branches and the table sizes hardly mattered (below); CoreMark and Embench have hundreds of
+  branches and jumps, and the jumps compete for the same 64 entries. A 128-entry BTB gives back most of the branch
+  entries the jumps took (5,333 conditional mispredicts per iteration, against 5,199 before jumps were
+  learnt) and 0.9% more CoreMark; 256 entries a further 0.8%.
+  **The default stays at 64 entries**: the BTB is held in flip-flops (each entry a 32-bit target, a tag and
+  its flags), so 128 entries cost 1,175 LUTs and 3,773 flip-flops more than 64 (below) and leave the board
+  build +0.614 ns of slack, close to the specification's +0.5 ns, for 0.9% of CoreMark and 1.0% of Embench
+  (0.6093 to 0.6156). `BP_BTB_DEFAULT=128` builds it (`-DBP_BTB_DEFAULT=128`; Vivado `-verilog_define`). A BTB
+  in distributed or block RAM, without a per-entry reset, would change that trade, and is not done here.
+
+### Cost: LUTs, flip-flops, timing (tool estimates)
+
+Vivado 2025.2, one run each. Out of context: `scripts/vivado_ooc.tcl` (whole SoC, xc7a100tcsg324-1, 10 ns).
+Board: `scripts/vivado_board.tcl` with the bring-up image (`board/sw/build.sh bringup`), the Nexys A7 top
+level with the dashboard, 50 MHz core clock; the slack is the core clock's (`g_mmcm.clk0`) worst setup slack.
+
+| Build | LUTs (SoC, OOC) | Flip-flops (OOC) | Predictor LUTs / FFs | WNS at 10 ns, Fmax (OOC) | Board: LUTs / FFs | Board: setup slack at 50 MHz |
+|---|--:|--:|--:|--:|--:|--:|
+| Before (main `50c0567`) | 14,073 | 9,884 | 2,274 / 4,224 | -7.046 ns, 58.7 MHz | 15,716 / 12,649 | +1.047 ns |
+| After (stack of 4, BTB of 64) | 14,247 | 10,322 | 2,340 / 4,668 | -6.226 ns, 61.6 MHz | 15,969 / 13,099 | +0.942 ns |
+| Stack of 4, BTB of 128 (`BP_BTB_DEFAULT=128`) | 15,422 | 14,095 | 3,375 / 8,444 | -6.707 ns, 59.9 MHz | 17,070 / 16,895 | +0.614 ns |
+| **8 KB I-cache, 3 Dec 2026:** before (main with the 8 KB I-cache; `cache_sweeps.md`) | 15,008 | 10,473 | 2,274 / 4,224 | -7.494 ns, 57.2 MHz | 16,542 / not reported | +0.613 ns (soak build +0.654 ns) |
+| **8 KB I-cache, 3 Dec 2026:** after (stack of 4, BTB of 64: the default) | 15,124 | 10,885 | 2,340 / 4,668 | -6.657 ns, 60.0 MHz | 16,806 / 13,681 | +0.910 ns (soak build +0.695 ns) |
+
+* **Area.** +174 LUTs (+1.2%) and +438 flip-flops (+4.4%) for the SoC: the two 4-entry stacks of 31-bit
+  addresses (248 flip-flops), three bits per BTB entry (192), and their muxes.
+* **Timing.** The board builds keep their margin. With the 8 KB I-cache (the default): board top +0.910 ns and
+  soak build +0.695 ns at 50 MHz, against the +0.5 ns the specification asks for (+0.613 and +0.654 ns before).
+  With the 2 KB I-cache: +0.942 ns (+1.047 ns before). In both the worst core-clock path is the one that was already worst: from the
+  forwarding compare through the mispredict decision to the enables of the event counters, not through the
+  stack. Out of context the Fmax went up (58.7 to 61.6 MHz) on the same path. One run each cannot separate
+  that from placement (the specification allows about 1.5 MHz of run-to-run noise, and earlier builds of
+  main reached 63.9 MHz); it is not claimed as a speed-up: the new logic adds one 2:1 mux
+  (stack top or BTB target) and one OR (jump or BHT) after the BTB read on the next-PC path, and that path
+  is not the critical one.
 
 ## Method
 
@@ -194,3 +375,9 @@ SIM=verilator VERILATOR=<verilator> tests/bench/bp_sweep.sh     # about 40 minut
 python3 tests/bench/bp_report.py > tables.md
 ```
 Icarus works too (`SIM` unset) and takes about half an hour for each DSP run.
+
+The jump measurements: `SIM=verilator tests/coremark/run_coremark.sh perf` (with `OPT=`, `CPI=1`, and `VTB=` a
+testbench built by `tests/bench/sim.sh`'s `sim_build` with `-DBP_RAS_DEFAULT=n -DBP_JALR_BTB_DEFAULT=0|1
+-DBP_BTB_DEFAULT=n`), `tests/embench/run_embench.sh speed`, `tests/bench/run_bench.sh`, `tests/bench/run_kem_cpi.sh`;
+the checks: `tests/units/run_units.py bp`, `tests/units/mutate.py bp`, `tests/isa/run_isa.sh directed/ras_calls
+directed/dsp_ras_loop directed/ras_events`, `CALLS=1 TAG=rndc tests/random/run_random.sh 200 1 60`.

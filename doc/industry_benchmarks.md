@@ -12,18 +12,19 @@ measured on the board yet; see [Simulation and the board](#simulation-and-the-bo
 
 | Benchmark | Result | Conditions |
 |---|---|---|
-| CoreMark 1.0 | **2.56 CoreMark/MHz** (`-O2`) | 2K performance run, 100 iterations, 390,062 cycles per iteration; validation run passes |
-| CoreMark 1.0 | 2.91 CoreMark/MHz (`-O3 -funroll-loops`) | 343,784 cycles per iteration; validation run passes |
-| Embench IoT 1.0, speed | **0.75 per MHz** (geometric SD 1.49; one-SD range 0.51 to 1.12) | 19 of 19 benchmarks, `-O2`, relative to Embench's Cortex-M4 reference; 37.6 at the 50 MHz board clock (0.59 with the earlier 2 KB I-cache) |
+| CoreMark 1.0 | **2.66 CoreMark/MHz** (`-O2`) | 2K performance run, 100 iterations, 376,253 cycles per iteration; validation run passes (2.649). 2.56 before call and return prediction |
+| CoreMark 1.0 | 3.01 CoreMark/MHz (`-O3 -funroll-loops`) | 332,283 cycles per iteration; validation run passes (3.002). 2.91 before call and return prediction |
+| Embench IoT 1.0, speed | **0.78 per MHz** (geometric SD 1.51; one-SD range 0.52 to 1.17) | 19 of 19 benchmarks, `-O2`, relative to Embench's Cortex-M4 reference; 39.0 at the 50 MHz board clock (0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) |
 | Embench IoT 1.0, size | **1.20** (geometric SD 1.17) | 19 of 19, `-Os` with Embench's dummy libraries, `.text` relative to the reference (smaller is better) |
 
 In the EEMBC reporting form (simulation):
 
-    CoreMark/MHz 1.0 : 2.56 / GCC 13.2.0 -O2 -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
-    CoreMark/MHz 1.0 : 2.91 / GCC 13.2.0 -O3 -funroll-loops -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
+    CoreMark/MHz 1.0 : 2.66 / GCC 13.2.0 -O2 -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
+    CoreMark/MHz 1.0 : 3.01 / GCC 13.2.0 -O3 -funroll-loops -march=rv32imac_zicsr -mabi=ilp32 / Stack, on-chip SRAM 1:1, 8 KB 2-way I-cache and 2 KB 2-way D-cache 1:1
 
 The CoreMark figure meets the specification's 2.5 target (REQ-PERF-1; VexRiscv, another five-stage RV32 core,
-publishes 2.30 to 2.57) and is still short of the 3.0 target for the fastest configuration (2.91). The
+publishes 2.30 to 2.57), and the fastest configuration reaches the 3.0 target in simulation (3.01 at `-O3
+-funroll-loops`; 2.91 before call and return prediction, [below](#before-and-after-call-and-return-prediction)). The
 Embench figure is lower than CoreMark suggests, mainly because of the soft-float benchmarks (below). With the
 earlier 2 KB instruction cache it was 0.59 per MHz, and the I-cache was 55% of the lost cycles: that finding is
 what set the cache's size, now 8 KB ([Before and after the 8 KB I-cache](#before-and-after-the-8-kb-i-cache)).
@@ -65,9 +66,10 @@ other, and requires the CRCs to match. Cycles per iteration are nearly constant 
 store. `LOCKSTEP=1` builds a second ELF in which the two clock reads are `addi rd, zero, 0` (same 4-byte length,
 `.option norvc`); the script checks that its symbol table is identical to the timed build's, so every address and
 every other instruction is the same. That build is compared with Spike instruction by instruction:
-**3,156,537 instructions match at `-O2`, 2,828,678 at `-O3 -funroll-loops`** (10 iterations, the whole program
-including start-up and printing; the counts differ from the 2 KB build's by the length of the printed memory
-description, which names the cache sizes).
+**31,347,389 instructions match at `-O2`, 28,088,490 at `-O3 -funroll-loops`** (3 Dec 2026, the build with call
+and return prediction; 100 iterations, the whole program including start-up and printing). Before call and return
+prediction, 10-iteration runs matched 3,156,537 and 2,828,678; the counts differ from the 2 KB build's by the
+length of the printed memory description, which names the cache sizes.
 
 ### Embench IoT
 
@@ -84,7 +86,7 @@ data and gives the same numbers.
   cycles / 1000: the time at 1 MHz. The speed ratio (reference time / this time) is therefore the speed
   per MHz, and **the clock is not needed to compute it**. Embench's reference times are those of the
   Cortex-M4 (STM32F4 Discovery, FPU disabled, GCC 9.2, newlib-nano) normalised the same way, so the reference
-  scores 1.0 per MHz (16 at its 16 MHz). At the board's 50 MHz the same runs score 50 × 0.752 = 37.6.
+  scores 1.0 per MHz (16 at its 16 MHz). At the board's 50 MHz the same runs score 50 × 0.780 = 39.0.
 - The size build links Embench's dummy C, maths, GCC and start-up libraries, so only the benchmark and the
   support code are counted, and sums every section whose name starts with `.text`, as `benchmark_size.py` does.
 
@@ -97,82 +99,88 @@ sum exactly to cycles minus instructions; the CPI breakdown of the 100-iteration
 
 | Per iteration | `-O2` | share of lost | `-O3 -funroll-loops` | share of lost |
 |---|--:|--:|--:|--:|
-| Cycles | 390,344 | | 344,286 | |
+| Cycles | 376,533 | | 332,784 | |
 | Instructions | 313,226 | | 280,660 | |
-| CPI | 1.246 | | 1.227 | |
-| Lost cycles | 77,118 | 100% | 63,626 | 100% |
-| Jumps, calls and returns (3 bubbles each) | 19,505 | 25.3% | 14,326 | 22.5% |
-| Load-use | 20,335 | 26.4% | 20,350 | 32.0% |
-| Conditional-branch mispredicts (3 each) | 15,598 | 20.2% | 11,703 | 18.4% |
-| Multiply-use | 9,396 | 12.2% | 72 | 0.1% |
-| Straddle (32-bit instruction across a fetch word) | 8,457 | 11.0% | 5,750 | 9.0% |
-| I-cache misses | 237 | 0.3% | 4,992 | 7.8% |
-| D-cache misses and write-buffer waits | 3,590 | 4.7% | 6,433 | 10.1% |
+| CPI | 1.202 | | 1.186 | |
+| Lost cycles | 63,307 | 100% | 52,124 | 100% |
+| Load-use | 20,335 | 32.1% | 20,350 | 39.0% |
+| Conditional-branch mispredicts (3 each) | 18,051 | 28.5% | 12,414 | 23.8% |
+| Multiply-use | 9,396 | 14.8% | 72 | 0.1% |
+| Straddle (32-bit instruction across a fetch word) | 8,457 | 13.4% | 5,749 | 11.0% |
+| Jumps, calls and returns mispredicted (3 each) | 3,197 | 5.1% | 1,961 | 3.8% |
+| D-cache misses and write-buffer waits | 3,634 | 5.7% | 6,523 | 12.5% |
+| I-cache misses | 237 | 0.4% | 5,055 | 9.7% |
 | Multiply/divide busy, CSR-use, traps | 0 | 0% | 0 | 0% |
+
+With call and return prediction (3 Dec 2026). Before it the same table had 390,344 and 344,286 cycles, 77,118 and
+63,626 lost, of which jumps, calls and returns were 19,505 (25.3%) and 14,326 (22.5%), and conditional-branch
+mispredicts 15,598 and 11,703: the jumps now share the 64-entry BTB with the taken branches, so 818 more
+conditional branches per iteration at `-O2` lose their entry and are mispredicted.
 
 The instruction mix of the `-O2` window (Spike commit log, `insn_mix.py`), per iteration: 58,267 conditional
 branches (18.6% of instructions), 54,378 loads (17.4%), 14,436 stores, 9,396 multiplies, no divides, and
-6,502 jumps: 1,819 calls, 1,819 returns and 2,864 other jumps. The jump count equals the testbench's count of
-jumps redirected in EX (65,017 in 10 iterations), which confirms that every jump pays.
+6,502 jumps: 1,819 calls, 1,819 returns and 2,864 other jumps. Before call and return prediction the jump count
+equalled the testbench's count of jumps redirected in EX (65,017 in 10 iterations): every jump paid. Now 1,066 per
+iteration are redirected (10,658 in 10 iterations), one in six.
 
 ### What limits it
 
-1. **Control flow: 46% of the lost cycles at `-O2` (35,103 per iteration).** Branches resolve in EX, so a
-   redirect costs three bubbles. The predictor learns only conditional branches; `JAL` and `JALR` never train
-   it (`brv32p_core.v`), so every call, every return and every unconditional jump costs three bubbles:
-   19,505 cycles per iteration, more than the 15,598 lost to the 8.9% of conditional branches that are
-   mispredicted. Removing the jump cost alone would give 2.70 CoreMark/MHz at `-O2`. That needs a BTB that
-   also holds `JAL` targets and a return-address stack, or a decode-stage redirect for `JAL` (one bubble
-   instead of three, no table). [branch_prediction.md](branch_prediction.md) measures five predictors on
-   conditional branches only.
-2. **Load-use: 26% (20,335 per iteration).** A load followed by its use costs one bubble; CoreMark's list and
+1. **Load-use: 32% (20,335 per iteration).** A load followed by its use costs one bubble; CoreMark's list and
    state code chase pointers, so the compiler often cannot schedule an independent instruction in between.
-   Removing it would give 2.70 CoreMark/MHz. Unrolling does not help (the count is the same at `-O3`).
-3. **Multiply-use: 12% at `-O2` (9,396 per iteration, one per multiply).** The product is ready after MEM,
+   Removing it would give 2.81 CoreMark/MHz. Unrolling does not help (the count is the same at `-O3`).
+2. **Control flow: 34% (21,248 per iteration).** Branches resolve in EX, so a redirect costs three bubbles. Jumps,
+   calls and returns were a quarter of the lost cycles until the BTB learnt them and a 4-entry return-address stack
+   took over the returns (3 Dec 2026, [branch_prediction.md](branch_prediction.md#jumps-calls-and-returns)): their
+   cost fell from 19,505 to 3,197 cycles per iteration. What is left is mostly conditional branches (8.9% of them
+   mispredicted before jumps shared the BTB, 10.3% now); a 128-entry BTB gives some of that back (measured with the
+   2 KB I-cache: +0.9% CoreMark) at 1,175 LUTs and 3,773 flip-flops, and was not taken.
+3. **Multiply-use: 15% at `-O2` (9,396 per iteration, one per multiply).** The product is ready after MEM,
    and every one of the 9,396 multiplies in the matrix code is used by the next instruction. `-O3
    -funroll-loops` schedules them apart and the cost falls to 72.
 
-Then come straddles (11%: a 32-bit instruction at an address that is 2 mod 4 needs two fetch words;
+Then come straddles (13%: a 32-bit instruction at an address that is 2 mod 4 needs two fetch words;
 `-falign-loops=4`, which the kernel benchmarks use, gave 2.55 instead of 2.53 at `-O2` with the 2 KB I-cache,
-not counted in the headline), and the caches (5% at `-O2`, almost all of it the D-cache). At `-O3 -funroll-loops`
+not counted in the headline), and the caches (6% at `-O2`, almost all of it the D-cache). At `-O3 -funroll-loops`
 the code grows to 24 KB: with the old 2 KB I-cache its misses were 30% of the lost cycles (25,543 per iteration)
 and `-O3` gained only through 10% fewer instructions; the 8 KB I-cache holds most of the unrolled code (4,992
-per iteration), so `-O3` now also has the lower CPI (1.227 against 1.246) and reaches 2.91 CoreMark/MHz (2.93
-with a 16 KB I-cache). With no lost cycles at all CoreMark would be 3.19/MHz at `-O2`: the ceiling for this instruction
+per iteration before call and return prediction, 5,055 after), so `-O3` now also has the lower CPI (1.186 against
+1.202) and reaches 3.01 CoreMark/MHz (2.91 before call and return prediction; 2.93 with a 16 KB I-cache and no
+call and return prediction). With no lost cycles at all CoreMark would be 3.19/MHz at `-O2`: the ceiling for this instruction
 count on a single-issue pipeline.
 
 ## Embench IoT: per benchmark
 
 Cycles are those of the timed (warm) call. The CPI and the instruction and branch counts are over the same
-window (`+stats=`); "JAL/JALR" counts the jumps redirected in EX, which on this core is every jump, call and
-return. "Fits 32 KB" asks for the program's code and data plus 8 KB of stack in the SoC's default SRAM.
+window (`+stats=`); "JAL/JALR" counts the jumps redirected in EX: the mispredicted ones (until call and return
+prediction it was every jump, call and return). Cycles, CPI and the branch counts are with call and return
+prediction (3 Dec 2026); code size does not depend on it. "Fits 32 KB" asks for the program's code and data plus 8 KB of stack in the SoC's default SRAM.
 
 | Benchmark | Cycles (timed, warm) | Time at 1 MHz (ms) | Reference (ms) | Speed ratio | Instructions | CPI | Mispredicted branches | JAL/JALR | .text -Os (B) | Size ratio | Fits 32 KB |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
-| aha-mont64 | 5,000,903 | 5,000.9 | 4,004 | 0.80 | 4,531,261 | 1.104 | 87,141 of 458,956 | 5,927 | 1,146 | 1.07 | yes |
-| crc32 | 5,399,988 | 5,400.0 | 4,010 | 0.74 | 4,005,407 | 1.348 | 173 of 174,251 | 348,505 | 260 | 0.92 | yes |
-| cubic | 13,447,002 | 13,447.0 | 3,931 | 0.29 | 7,104,666 | 1.893 | 198,039 of 745,021 | 145,665 | 2,702 | 1.71 | no (36.3 KB + stack) |
-| edn | 4,368,156 | 4,368.2 | 4,010 | 0.92 | 3,499,648 | 1.248 | 11,308 of 355,135 | 788 | 1,508 | 1.14 | yes |
-| huffbench | 3,615,734 | 3,615.7 | 4,120 | 1.14 | 2,765,719 | 1.307 | 78,961 of 580,504 | 48,295 | 1,846 | 1.49 | yes |
-| matmult-int | 4,354,755 | 4,354.8 | 3,985 | 0.92 | 3,183,120 | 1.368 | 19,461 of 396,567 | 97 | 500 | 1.02 | yes |
-| minver | 8,120,356 | 8,120.4 | 3,998 | 0.49 | 4,929,591 | 1.647 | 176,488 of 712,066 | 205,910 | 1,268 | 1.09 | yes |
-| nbody | 4,667,184 | 4,667.2 | 2,808 | 0.60 | 3,475,818 | 1.343 | 97,342 of 469,058 | 84,162 | 1,018 | 1.07 | yes |
-| nettle-aes | 9,730,454 | 9,730.5 | 4,026 | 0.41 | 4,406,513 | 2.208 | 5,848 of 76,519 | 1,019 | 2,860 | 1.33 | yes |
-| nettle-sha256 | 4,478,440 | 4,478.4 | 3,997 | 0.89 | 4,201,909 | 1.066 | 7,124 of 83,126 | 8,080 | 5,602 | 1.65 | yes |
-| nsichneu | 10,524,084 | 10,524.1 | 4,001 | 0.38 | 2,236,760 | 4.705 | 176,033 of 769,376 | 236,357 | 16,256 | 1.36 | yes |
-| picojpeg | 5,069,440 | 5,069.4 | 4,030 | 0.79 | 3,854,289 | 1.315 | 25,918 of 347,137 | 66,341 | 9,254 | 1.33 | yes |
-| qrduino | 3,437,235 | 3,437.2 | 4,253 | 1.24 | 2,822,176 | 1.218 | 101,499 of 397,181 | 25,170 | 6,430 | 1.11 | yes |
-| sglib-combined | 4,340,883 | 4,340.9 | 3,981 | 0.92 | 2,536,173 | 1.712 | 104,110 of 522,842 | 127,518 | 2,540 | 1.12 | yes |
-| slre | 3,853,736 | 3,853.7 | 4,010 | 1.04 | 2,473,062 | 1.558 | 82,719 of 534,711 | 129,695 | 2,612 | 1.19 | yes |
-| st | 5,725,215 | 5,725.2 | 4,080 | 0.71 | 3,911,813 | 1.464 | 40,832 of 407,954 | 129,095 | 1,092 | 1.09 | yes |
-| statemate | 3,333,007 | 3,333.0 | 4,001 | 1.20 | 2,056,338 | 1.621 | 17,679 of 218,005 | 35,357 | 5,370 | 1.20 | yes |
-| ud | 5,419,972 | 5,420.0 | 3,999 | 0.74 | 3,350,681 | 1.618 | 101,985 of 480,351 | 116,767 | 792 | 1.10 | yes |
-| wikisort | 2,531,879 | 2,531.9 | 2,779 | 1.10 | 1,545,460 | 1.638 | 17,794 of 183,227 | 78,484 | 4,554 | 1.06 | yes |
+| aha-mont64 | 4,983,137 | 4,983.1 | 4,004 | 0.80 | 4,531,261 | 1.100 | 87,142 of 458,956 | 4 | 1,146 | 1.07 | yes |
+| crc32 | 4,354,485 | 4,354.5 | 4,010 | 0.92 | 4,005,407 | 1.087 | 173 of 174,251 | 4 | 260 | 0.92 | yes |
+| cubic | 13,352,604 | 13,352.6 | 3,931 | 0.29 | 7,104,666 | 1.879 | 216,781 of 745,021 | 92,155 | 2,702 | 1.71 | no (36.3 KB + stack) |
+| edn | 4,366,599 | 4,366.6 | 4,010 | 0.92 | 3,499,648 | 1.248 | 11,309 of 355,135 | 268 | 1,508 | 1.14 | yes |
+| huffbench | 3,471,623 | 3,471.6 | 4,120 | 1.19 | 2,765,719 | 1.255 | 78,984 of 580,504 | 235 | 1,846 | 1.49 | yes |
+| matmult-int | 4,354,479 | 4,354.5 | 3,985 | 0.92 | 3,183,120 | 1.368 | 19,462 of 396,567 | 4 | 500 | 1.02 | yes |
+| minver | 7,831,207 | 7,831.2 | 3,998 | 0.51 | 4,929,591 | 1.589 | 204,795 of 712,066 | 79,925 | 1,268 | 1.09 | yes |
+| nbody | 4,605,598 | 4,605.6 | 2,808 | 0.61 | 3,475,818 | 1.325 | 111,061 of 469,058 | 50,517 | 1,018 | 1.07 | yes |
+| nettle-aes | 9,727,883 | 9,727.9 | 4,026 | 0.41 | 4,406,513 | 2.208 | 5,848 of 76,519 | 162 | 2,860 | 1.33 | yes |
+| nettle-sha256 | 4,459,452 | 4,459.5 | 3,997 | 0.90 | 4,201,909 | 1.061 | 7,601 of 83,126 | 957 | 5,602 | 1.65 | yes |
+| nsichneu | 10,535,166 | 10,535.2 | 4,001 | 0.38 | 2,236,760 | 4.710 | 179,727 of 769,376 | 236,357 | 16,256 | 1.36 | yes |
+| picojpeg | 4,940,809 | 4,940.8 | 4,030 | 0.82 | 3,854,289 | 1.282 | 30,102 of 347,137 | 18,318 | 9,254 | 1.33 | yes |
+| qrduino | 3,377,295 | 3,377.3 | 4,253 | 1.26 | 2,822,176 | 1.197 | 103,544 of 397,181 | 3,190 | 6,430 | 1.11 | yes |
+| sglib-combined | 3,994,510 | 3,994.5 | 3,981 | 1.00 | 2,536,173 | 1.575 | 103,965 of 522,842 | 11,084 | 2,540 | 1.12 | yes |
+| slre | 3,582,259 | 3,582.3 | 4,010 | 1.12 | 2,473,062 | 1.449 | 83,050 of 534,711 | 37,405 | 2,612 | 1.19 | yes |
+| st | 5,549,513 | 5,549.5 | 4,080 | 0.74 | 3,911,813 | 1.419 | 57,693 of 407,954 | 53,697 | 1,092 | 1.09 | yes |
+| statemate | 3,291,769 | 3,291.8 | 4,001 | 1.22 | 2,056,338 | 1.601 | 23,572 of 218,005 | 15,718 | 5,370 | 1.20 | yes |
+| ud | 5,198,275 | 5,198.3 | 3,999 | 0.77 | 3,350,681 | 1.551 | 121,199 of 480,351 | 23,654 | 792 | 1.10 | yes |
+| wikisort | 2,362,846 | 2,362.8 | 2,779 | 1.18 | 1,545,460 | 1.529 | 21,693 of 183,227 | 17,870 | 4,554 | 1.06 | yes |
 
-- Speed (per MHz, 19 benchmarks): geometric mean 0.752, geometric SD 1.487, range 0.613 (one GSD: 0.506 to 1.119); at the 50 MHz board clock 37.6
+- Speed (per MHz, 19 benchmarks): geometric mean 0.780, geometric SD 1.505, range 0.655 (one GSD: 0.518 to 1.173); at the 50 MHz board clock 39.0 (before call and return prediction: 0.752, geometric SD 1.487, 37.6)
 - Size (19 benchmarks): geometric mean 1.195, geometric SD 1.174, range 0.386
 
-CPI by cause over the same windows (`run_embench.sh cpi`: `cpi_breakdown.py` on each pipeline trace; every
+CPI by cause, measured before call and return prediction (2 Dec 2026), over the same windows (`run_embench.sh cpi`: `cpi_breakdown.py` on each pipeline trace; every
 benchmark's cycle count in this second run equals the speed run's). Each cause column is stall cycles per
 instruction, so CPI = 1 + the row's columns; "-" is zero.
 
@@ -200,7 +208,8 @@ instruction, so CPI = 1 + the row's columns; "-" is zero.
 
 ### What limits it
 
-Over the 19 timed windows together, 107.4 million cycles run 66.9 million instructions (CPI 1.61, against
+Measured before call and return prediction (2 Dec 2026; the update follows the list). Over the 19 timed windows
+together, 107.4 million cycles run 66.9 million instructions (CPI 1.61, against
 1.25 for CoreMark), and the 40.5 million lost cycles divide as follows (with the 2 KB I-cache: 144.2 million
 cycles, CPI 2.16, 77.4 million lost, 55% of them I-cache misses):
 
@@ -237,7 +246,12 @@ testbench's `+stats=` counts times three.)
 4. **The divider: 12%.** It takes 32 steps per divide, and matters in `ud` (50% of its lost cycles), `st` (44%)
    and the soft-float division routines of `minver` (37%) and `wikisort` (32%).
 
-The float-heavy benchmarks (`cubic` 0.29, `minver` 0.49, `nbody` 0.60, `st` 0.71) are still the lowest
+**With call and return prediction** (3 Dec 2026) the 19 timed calls take 104.3 million cycles (2.9% fewer). The
+mispredicted jumps, calls and returns fall from 1,793,232 to 641,524 (5.38 to 1.92 million cycles); the
+conditional-branch mispredicts rise from 1,350,454 to 1,467,701 (4.05 to 4.40 million cycles) because jumps now
+share the BTB; the other causes are as above. Control flow is therefore 6.3 million cycles instead of 9.4 million.
+
+The float-heavy benchmarks (`cubic` 0.29, `minver` 0.51, `nbody` 0.61, `st` 0.74) are still the lowest
 scores, and they are where the reference is strongest: the Cortex-M4 runs the same soft-float code with its FPU
 disabled, at 16 MHz from flash with no wait states.
 
@@ -248,7 +262,8 @@ to be 55% of Embench's lost cycles. The size was then swept (2, 4, 8 and 16 KB, 
 CoreMark, the DSP kernels and ML-KEM-512, and 8 KB became the default (2 Dec 2026): the largest size whose board
 builds keep +0.5 ns of setup slack at 50 MHz. The sweep, the cost in the FPGA and the reasons are in
 [cache_sweeps.md](cache_sweeps.md#choosing-the-default-i-cache-size-from-embench-and-coremark-2-dec-2026-8-kb).
-Every figure on this page is now for the 8 KB build. Simulation, the same programs and tools:
+The figures in this section are for the 8 KB build before call and return prediction (next section). Simulation,
+the same programs and tools:
 
 | | 2 KB I-cache | **8 KB I-cache (default)** | 16 KB I-cache (not taken) |
 |---|--:|--:|--:|
@@ -263,6 +278,32 @@ The largest gains at 8 KB are where the 2 KB cache missed most: `nettle-sha256` 
 `statemate` 1.8, `wikisort` 1.6, `cubic` 1.5, `st` 1.5, `minver` 1.4, `nsichneu` 1.4. The FPGA cost is 935 LUTs,
 589 flip-flops and one block-RAM tile (Vivado tool estimates).
 
+## Before and after call and return prediction
+
+Until 3 Dec 2026 JAL and JALR never trained the branch predictor, so every jump, call and return cost three
+bubbles: a quarter of CoreMark's lost cycles. The BTB now learns jumps (JAL always, other JALR as their last target)
+and a 4-entry return-address stack predicts returns, following the RISC-V hint table; the design, its checks and
+the measurements that chose the stack depth, the JALR handling and the BTB size are in
+[branch_prediction.md](branch_prediction.md#jumps-calls-and-returns). Simulation, 8 KB I-cache, the same binaries
+(the instruction counts are identical):
+
+| | Before | **After** |
+|---|--:|--:|
+| CoreMark/MHz, `-O2` (cycles per iteration) | 2.564 (390,062) | **2.658 (376,253)** |
+| CoreMark/MHz, `-O3 -funroll-loops` | 2.909 (343,784) | **3.009 (332,283)** |
+| CoreMark mispredicted jumps per iteration, `-O2` | 6,501 | **1,066** |
+| CoreMark mispredicted conditional branches per iteration, `-O2` | 5,199 | 6,017 |
+| Embench IoT speed, per MHz (geometric SD) | 0.752 (1.487) | **0.780 (1.505)** |
+| Embench, the 19 timed calls together (cycles) | 107,418,423 | **104,339,509** |
+| Benchmarks slower | | `nsichneu` +0.1% (its jumps miss the 64-entry BTB either way), no other |
+
+Per Embench benchmark, the timed cycles and the mispredicted jumps: `crc32` -19.4% (348,505 jumps to 4),
+`sglib-combined` -8.0% (127,518 to 11,084), `slre` -7.0% (129,695 to 37,405), `wikisort` -6.7% (78,484 to 17,870),
+`ud` -4.1%, `huffbench` -4.0%, `minver` -3.6%, `st` -3.1%, `picojpeg` -2.5%, `qrduino` -1.7%, `nbody` -1.3%,
+`statemate` -1.2%, `cubic` -0.7%, `aha-mont64` and `nettle-sha256` -0.4%, `edn`, `matmult-int` and
+`nettle-aes` 0.0%, `nsichneu` +0.1%. The FPGA cost is 116 LUTs and 412 flip-flops; the board builds keep +0.910 ns
+(board top) and +0.695 ns (soak) of setup slack at 50 MHz (Vivado tool estimates).
+
 ## Comparison with other cores
 
 Published figures, from each core's own documentation; the conditions behind them (compiler, flags, memory) differ
@@ -271,7 +312,7 @@ on the core's own published page are listed.
 
 | Core | Organisation | CoreMark/MHz | Source |
 |---|---|--:|---|
-| **BRV32P** (this page, simulation) | 5-stage in-order RV32IMAC, 8 KB I-cache + 2 KB D-cache | **2.56** (`-O2`), 2.91 (`-O3 -funroll-loops`) | this document |
+| **BRV32P** (this page, simulation) | 5-stage in-order RV32IMAC, 8 KB I-cache + 2 KB D-cache, call and return prediction | **2.66** (`-O2`), 3.01 (`-O3 -funroll-loops`) | this document |
 | VexRiscv, full, no cache | 5-stage RV32IM | 2.30 | VexRiscv README, https://github.com/SpinalHDL/VexRiscv |
 | VexRiscv, full max perf, 8 KB caches | 5-stage RV32IM | 2.57 | VexRiscv README, https://github.com/SpinalHDL/VexRiscv |
 | NEORV32 (rv32imc_Zicsr_Zicntr) | mostly 2-stage | 0.95 (flags not stated) | NEORV32 README, https://github.com/stnolting/neorv32 |
@@ -286,7 +327,7 @@ fabric and the caches are on the core clock and modelled cycle for cycle. The bo
 same cycle counts on the board at 50 MHz as in the simulation of the same build (REQ-FPGA-4 in
 [specification.md](specification.md)), so these cycle counts are expected to hold on the board for the same
 binaries loaded at the same addresses. That is an expectation, not a measurement: the CoreMark run that meets
-the 10-second rule (about 1,300 iterations at 50 MHz and 2.56 CoreMark/MHz; 2,000 gives margin) and the Embench
+the 10-second rule (about 1,350 iterations at 50 MHz and 2.66 CoreMark/MHz; 2,000 gives margin) and the Embench
 runs have not been made on the board.
 
 ## What was not done

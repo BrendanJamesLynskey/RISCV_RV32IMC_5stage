@@ -6,11 +6,12 @@ Usage: insn_mix.py <spike.log> [start_mark] [end_mark]      (default 0 and 1)
 Counts the instructions retired between BENCH_MARK(start) and BENCH_MARK(end)
 ("slti zero, zero, n", tests/bench/bench.h) by class: calls (JAL/C.JAL with
 rd = ra, JALR/C.JALR with rd = ra), returns (JALR/C.JR x0, 0(ra)), other jumps,
-conditional branches, loads, stores, multiplies, divides and the rest. On
-BRV32P every jump and every call and return costs three bubbles, because the
-branch predictor learns only conditional branches (doc/cpi_breakdown.md), so
-the jump counts here times three is what jumps cost; the testbench's +stats=
-count of jumps redirected in EX should equal the jump total.
+conditional branches, loads, stores, multiplies, divides and the rest. A jump
+that is mispredicted costs three bubbles. Before the BTB learned jumps and the
+return-address stack predicted returns (doc/branch_prediction.md), every jump
+was mispredicted, so the jump total times three was what jumps cost and equalled
+the testbench's +stats= count of jumps redirected in EX; now that count is the
+mispredicted ones only.
 """
 import re
 import sys
@@ -87,7 +88,7 @@ def main():
         v = counts.get(c, 0)
         print(f"  {c:9s} {v:10,}  {100.0 * v / max(n, 1):5.1f}%")
     j = sum(counts.get(c, 0) for c in ("call", "return", "jump"))
-    print(f"  all jumps (calls, returns, other) {j:,}: {3 * j:,} bubbles at 3 each")
+    print(f"  all jumps (calls, returns, other) {j:,}: {3 * j:,} bubbles at 3 each if every one is mispredicted")
 
 
 if __name__ == "__main__":

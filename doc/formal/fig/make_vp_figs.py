@@ -89,7 +89,7 @@ def layers():
         ("Unit benches, pyuvm D-cache env", "Python models from the spec", "V3", "rtl",
          "34 of 34 tests; 244 of 244 bins"),
         ("Mutation check of the benches", "the benches themselves", "V3", "night",
-         "105 of 109 killed; 4 equivalent"),
+         "108 of 112 killed; 4 equivalent"),
         ("UVM 1.2 environment, whole SoC", "Spike and interrupt rules", "V4", "local",
          "56 of 56 runs; 1,164 interrupts"),
         ("Board soak on the Nexys A7", "Spike signature per program", "board", "board",

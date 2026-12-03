@@ -366,7 +366,7 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | K5 | Random programs in lockstep | 40 of 40 seeds per pull request, 300 nightly; with the A extension 300 of 300 seeds | simulation | `02-random-and-coverage.md`, `doc/a_extension.md` |
 | K6 | Unit benches and D-cache environment | 34 of 34 tests; 244 of 244 bins | simulation | `03-cocotb-pyuvm.md` |
 | K7 | Eviction under load (REQ-MEM-3) | 483 evictions in 622 accesses, 581 held, all checked | simulation | `03-cocotb-pyuvm.md` |
-| K8 | Mutation check | 105 of 109 killed (96%); the 4 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
+| K8 | Mutation check | 108 of 112 killed (96%); the 4 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
 | K9 | UVM regression | 56 of 56 runs; 72,086 instructions compared with Spike; 1,164 interrupts checked (677 timer, 487 external, 59 nested) | simulation, local | `04-uvm.md` |
 | K10 | UVM mutants | 8 of 9 killed; M4 probably equivalent (an argument, not a proof) | simulation, local | `04-uvm.md` |
 | K11 | Board soak | 431,759 programs, 21.7 billion instructions, 19.54 million interrupts; 0 mismatches in the seven configurations without the A extension, 0 hangs | measured on the board | `doc/board_soak.md` |

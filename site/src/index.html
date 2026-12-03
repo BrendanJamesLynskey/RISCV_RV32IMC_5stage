@@ -333,6 +333,24 @@ scripts: data.js app.js
   </ul>
   <p><b>What it means here:</b> nothing in this project changes. The work on this page is about implementing ML-KEM-512 as standardised (FIPS 203): correctness against the reference, cycles, constant time and power leakage. A change to the standard would change the arithmetic the extensions accelerate, not the method. This note will be updated when the paper is published. Source: <a href="https://www.npr.org/2026/11/30/nx-s1-6058206/anthropic-ai-lattice-advanced-encryption">NPR, 30 Nov 2026</a>.</p>
   </details>
+  <details class="dr" id="security-two-design-points"><summary>Crypto instructions in the pipeline, or crypto blocks beside the core: two design points</summary>
+    <p>A processor can speed up cryptography in two ways. BRV32P adds <b>instructions to the core's pipeline</b>: the ratified Zk instructions for AES and SHA-2, and its own mod-q instructions for ML-KEM. A typical silicon root of trust, the chip that checks a device's firmware and holds its keys, does the opposite. It keeps a <b>small, hardened core</b> and puts the cryptography in <b>separate accelerator blocks</b> on the bus (AES, SHA-2, SHA-3, a programmable big-number unit for RSA and elliptic curves, an entropy source), with the keys held inside them.</p>
+    <div class="tw" tabindex="0" role="region" aria-label="Design-point comparison table, scrolls sideways"><table>
+      <caption class="sr">Instructions in the pipeline against accelerator blocks</caption>
+      <thead><tr><th scope="col"></th><th scope="col">Instructions in the pipeline (BRV32P)</th><th scope="col">Accelerator blocks beside a small core</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Area</th><td>Small: a few functional units that share the pipeline's registers, forwarding and memory path</td><td>Larger: each block has its own datapath, registers and bus interface</td></tr>
+        <tr><th scope="row">Cost per operation</th><td>None beyond the instructions; no driver, no copying</td><td>A driver call and data moved to and from the block each time</td></tr>
+        <tr><th scope="row">Flexibility</th><td>The algorithm stays in software; the same mod-q instructions serve the NTT, its inverse and the products</td><td>Fixed function, except a programmable unit; a new algorithm needs new hardware or new code for that unit</td></tr>
+        <tr><th scope="row">Where the secrets go</th><td>Through the general registers, the forwarding network and the pipeline registers</td><td>Can stay inside the block and never reach the CPU</td></tr>
+        <tr><th scope="row">Side channels and faults</th><td>Countermeasures (masking, checks) are in software and must hold across the whole pipeline</td><td>Each block is hardened on its own: masking, redundant state machines, alerts</td></tr>
+        <tr><th scope="row">The CPU</th><td>Busy for the whole operation</td><td>Free while the block runs</td></tr>
+        <tr><th scope="row">Verification</th><td>The extensions are verified as part of the core: Spike lockstep, formal, constant-time checks</td><td>Each block has its own testbench and sign-off; the small core is easier to harden and prove</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>What this project shows on its side:</b> the in-pipeline approach is fast and small. The mod-q instructions make ML-KEM's polynomial arithmetic about 6 times faster (<a href="#extensions">the extensions</a>), and the DSP extension costs about +12.3 kGE (tool estimate, <a href="#extensions-dsp-against-m-and-f">against M and F</a>). <b>It also shows the cost:</b> the first masked message decode leaked, because the two shares of a value passed through the same pipeline registers one after the other (the t-test above). That is the exposure a separate block avoids by design.</p>
+    <p><b>What BRV32P does not have</b>, all of which a root-of-trust core typically does: memory protection (PMP), a second core in lockstep, ECC on the register file and caches, and fault-injection countermeasures. They are on the list of <a href="#next-real-product">what a real product would need</a>.</p>
+  </details>
   <details class="dr" id="security-what-it-does-not-cover"><summary>Scope, and the next step</summary>
   <p>Next: mask Keccak and the re-encryption. Until then the recovered message is recombined before the hashes, the one first-order exposure in the masked path. Whether the masked code has a first-order leak on this pipeline is answered in a model: it did as first written and passes after the share separation; glitches are not in the model and the board measurement is a later step. Higher orders, EM probing and fault injection are out of scope. The Xbrvdsp build of the masked Decaps is checked in CI; reporting it here is next. Requirement <a href="#REQ-SEC-6">REQ-SEC-6</a> states the acceptance criteria.</p>
   </details>

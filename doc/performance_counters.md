@@ -42,7 +42,7 @@ built so that an event reaches two flip-flops and nothing wider.
 |---|---|---|
 | Counter | one 64-bit register, a 64-bit increment, enabled by the event (and by `mcountinhibit`) | two 32-bit halves, `cnt_lo` and `cnt_hi`, in `rtl/core/csr.v` |
 | Event | the enable of the 64-bit register in the same cycle | registered as `cnt_pend` (one bit per counter) and added to the low half in the next cycle |
-| Carry | out of the 64-bit increment, same cycle | registered as `cnt_cy` with the event (the low half, with any pending event added, was all ones) and added to the high half in the next cycle |
+| Carry | out of the 64-bit increment, same cycle | registered as two bits, the event (`cy_ev`) and "the low half, with any pending event added, was all ones and the high half was not written" (`cy_ok`), and their AND (`cnt_cy`) added to the high half in the next cycle; the AND sits after the flip-flops so that the late event reaches a flip-flop through no carry logic |
 | Read | the register | the value the next cycle stores: the low half plus `cnt_pend`, the high half plus `cnt_cy` |
 
 The counter is late by one cycle in the flip-flops and **not** late to software: every read, the dashboard's

@@ -187,7 +187,7 @@ the shipped 64 sets passes with the same coverage.
 ## 4. Mutation testing
 
 A bench that passes proves less than it seems. `tests/units/mutate.py` copies an RTL file, applies one seeded fault
-from `tests/units/mutants.py` (212 of them: a sign dropped, two bits swapped, a guard removed, a priority
+from `tests/units/mutants.py` (218 of them: a sign dropped, two bits swapped, a guard removed, a priority
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
@@ -197,14 +197,14 @@ survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass fi
 | zb | 40 | 38 | 2 | 0 | 95% |
 | muldiv | 14 | 13 | 1 | 0 | 93% |
 | hazard | 16 | 16 | 0 | 0 | 100% |
-| decoder | 34 | 34 | 0 | 0 | 100% |
+| decoder | 35 | 35 | 0 | 0 | 100% |
 | rvc | 26 | 26 | 0 | 0 | 100% |
-| csr | 38 | 38 | 0 | 0 | 100% |
+| csr | 43 | 42 | 1 | 0 | 98% |
 | bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 212 | 206 | 6 | 0 | 97% |
+| all | 218 | 211 | 7 | 0 | 97% |
 
-206 of 212 killed (97%), 0 invalid (4 Dec 2026, with the B extension, Zcb and Zicond, and the counters counted one cycle late: 20 Zcb and Zicond mutants and 18 CSR mutants for the pending bit, the carry and the read path). Log: `tests/units/logs/mutation.md`, `mutation.json`.
+211 of 218 killed (97%), 0 invalid (4 Dec 2026, with the B extension, Zcb and Zicond, and the counters counted one cycle late: 20 Zcb and Zicond mutants and 18 CSR mutants for the pending bit, the carry and the read path; then 5 CSR mutants and 1 decoder mutant for the read-only forms that no longer write, of which one CSR mutant survives as an equivalent fault: a read of `mstatus` beside an `mret` takes the stored MPIE either way). Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
 **The B extension (unit `zb`, the Zba, Zbb and Zbs instructions of `zk_unit.v`; 35 mutants, 9 more in the decoder and 1 in the CSR file).** The bench
 (`test_zb.py`) drives all 29 instructions against `refmodels.zb`, a Python model written from the bit-manipulation specification,

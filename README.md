@@ -528,7 +528,7 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 | Lockstep with Spike | Every ISA and directed test except `timer_irq`, `dsp_irq` and `periph_uncached` (Spike has no timer; all three check themselves), compared instruction by instruction; tests of the DSP extension use its Spike model (`tools/spike_xbrvdsp`) | all match |
 | Pipeline trace | Every ISA and directed test: the rebuilt pipeline matches the RTL's stage registers every cycle, and its retirements match the retire trace | all check |
 | SoC testbench + cocotb | Directed SoC program: GPIO, UART byte, caches, predictor training, ECALL | 30/30, 14/14 |
-| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, B extension, divider, decoder, RV32C, hazard unit, CSR file, branch predictor against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 15/15 and 22/22 (4 and 64 sets), 349/349 coverage bins |
+| cocotb unit benches and pyuvm D-cache environment (V3) | ALU, B extension, divider, decoder, RV32C, hazard unit, CSR file, branch predictor against Python models; the D-cache and AXI fabric under random, eviction-storm and peripheral-bypass sequences | 15/15 and 22/22 (4 and 64 sets), 349/376 coverage bins |
 | ML-KEM-512 on the core (`tests/bench/run_kem.sh`) | KeyGen, Encaps, Decaps and a rejected Decaps, reference and Xbrvdsp builds, each in lockstep with Spike and checked byte for byte against the ACVP-checked model | both match |
 | Verilator lint | `-Wall`, with four documented waivers | clean |
 
@@ -548,7 +548,7 @@ larger batch nightly); the Rust crate `tools/covtrace` reports functional covera
 expander, hazard unit, CSR file and branch predictor (with the return-address stack) against Python models, with Hypothesis stimulus and coverage bins;
 `tests/pyuvm/run_dcache.py` runs a pyuvm environment around the D-cache and the AXI fabric (flat-memory scoreboard,
 replacement-policy model, 56 coverage bins, eviction under load with slow memory and the core holding MEM);
-`tests/units/mutate.py` seeds 212 faults to show the benches can fail (206 of them are caught; the other six change nothing the block's pins show). CI runs the benches on every
+`tests/units/mutate.py` seeds 218 faults to show the benches can fail (211 of them are caught; the other seven change nothing the block's pins show). CI runs the benches on every
 change under `rtl/`; a nightly workflow runs the mutation check and keeps the numbers for the site. The test plan with
 its sign-off table is [`doc/verification/testplan.md`](doc/verification/testplan.md).
 

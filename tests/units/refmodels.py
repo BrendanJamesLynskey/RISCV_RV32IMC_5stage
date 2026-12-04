@@ -185,6 +185,7 @@ def decode(x):
                      csr_addr=bits(x, 31, 20), reg_wr=1, wb_sel=WB_CSR)
             a = bits(x, 31, 20)
             writes = (f3 & 3) == 1 or bits(x, 19, 15) != 0      # CSRRW/CSRRWI always write; CSRRS/CSRRC only with rs1 (zimm) != 0
+            if not writes: d["csr_op"] = f3 & 4      # a read-only form: op[1:0] = 0, csr.v writes nothing
             if (a == 0x015 and (f3 & 2) and bits(x, 19, 15) == 0) \
                or not csr_implemented(a) or (a >> 10 == 3 and writes) or f3 == 4:   # Zkr: seed needs a write; unimplemented; read-only write; reserved funct3
                 d.update(illegal=1, csr_en=0, reg_wr=0)

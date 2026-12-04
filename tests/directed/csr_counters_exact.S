@@ -1,15 +1,16 @@
 /*
  * csr_counters_exact.S — what a read of a counter returns, cycle by cycle, around events, writes, the 32-bit
- * boundary and mcountinhibit. The counters count one cycle late in hardware (registered events, 32 + 32 bits with
- * a pending carry, rtl/core/csr.v; doc/performance_counters.md) and a read adds the pending event, so none of this
- * may differ from a counter that counts at once. Each result below is a difference of two reads, or a value read
- * back from a counter just written, so it does not depend on what ran before; the expected values are the ones
- * the counters gave before the late count was built, the exceptions being the two cases written out in
- * doc/performance_counters.md (a read or a write of one half in the cycle the low half wraps).
+ * boundary and mcountinhibit, and what the read-only forms of a CSR instruction do (nothing: csrr is CSRRS with rs1 = x0,
+ * and a CSR instruction that does not write must not write: privileged spec, CSR instructions). The counters count
+ * one cycle late in hardware (registered events, 32 + 32 bits with a pending carry, rtl/core/csr.v;
+ * doc/performance_counters.md) and a read adds the pending event, so none of this may differ from a counter that counts
+ * at once. Each result below is a difference of two reads, or a value read back from a counter just written, so it
+ * does not depend on what ran before. A read takes nothing away from the counter: back-to-back reads of minstret
+ * differ by 1, 2, ... (before the read-only forms stopped writing back they differed by 0, 0, ...).
  *
- * Core only (no lockstep): Spike counts one cycle per instruction, and its event registers are not these.
- * A CSR read of a counter writes the counter back (the read-modify-write of every CSR instruction), which takes
- * that cycle's event away: this is why the value read behind a read is not always one more (case 2).
+ * Core only (no lockstep): Spike counts one cycle per instruction, and a read of minstret in the core does not see the
+ * instruction retiring from WB in that cycle (0 or 1 behind Spike, depending on a bubble), so only differences of
+ * reads with no bubble between are exact. Case 15 and 16 are the read-only forms on writable CSRs.
  */
 
 #include "riscv_test.h"
@@ -223,6 +224,152 @@ RVTEST_CODE_BEGIN
   OUT     a1
   OUT     a2
   OUT     a3
+  # --- case 12: reads of mcycle, back to back: a read takes no cycle away (it writes nothing back)
+  li      TESTNUM, 12
+  csrr    a0, mcycle
+  csrr    a1, mcycle
+  csrr    a2, mcycle
+  csrr    a3, cycle
+  csrr    a4, mcycle
+  sub     a1, a1, a0
+  sub     a2, a2, a0
+  sub     a3, a3, a0
+  sub     a4, a4, a0
+  OUT     a1                        # one cycle per read, so the counter has moved by exactly the reads between
+  OUT     a2
+  OUT     a3
+  OUT     a4
+  # --- case 13: minstret, instret and an hpm counter (event 11, retired conditional branches), each read three times
+  li      TESTNUM, 13
+  csrw    0xB04, zero
+  csrr    a0, instret
+  csrr    a1, instret
+  csrr    a2, instret
+  csrr    a3, minstret
+  sub     a1, a1, a0
+  sub     a2, a2, a0
+  sub     a3, a3, a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
+  li      t0, 2
+6: addi    t0, t0, -1
+  bnez    t0, 6b                    # two branches
+  csrr    a0, 0xB04
+  csrr    a1, 0xB04                 # a read of the counter changes nothing: still two
+  csrr    a2, 0xC04
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  # --- case 14: the low half of minstret wraps on a read: the read does not stop the wrap, the high half is exact
+  li      TESTNUM, 14
+  csrw    minstreth, zero
+  li      t0, -1
+  csrw    minstret, t0
+  csrr    a0, minstret              # reads all ones; it retires and the low half wraps in this cycle
+  csrr    a1, minstret
+  csrr    a2, minstreth
+  csrr    a3, minstret
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
+  # --- case 15: the read-only forms leave writable CSRs as they are, and the read value is the CSR's
+  li      TESTNUM, 15
+  li      t0, 0x1234
+  csrw    mscratch, t0
+  csrrs   a0, mscratch, x0
+  csrrc   a1, mscratch, x0
+  csrrsi  a2, mscratch, 0
+  csrrci  a3, mscratch, 0
+  csrr    a4, mscratch
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
+  OUT     a4
+  li      t0, 0x80
+  csrw    mstatus, t0               # MPIE only: no interrupt can be taken
+  csrrs   a0, mstatus, x0
+  csrrc   a1, mstatus, x0
+  csrrsi  a2, mstatus, 0
+  csrrci  a3, mstatus, 0
+  csrr    a4, mstatus
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
+  OUT     a4
+  csrw    mstatus, zero
+  li      t0, 0x80
+  csrw    mie, t0
+  csrrs   a0, mie, x0
+  csrrc   a1, mie, x0
+  csrrsi  a2, mie, 0
+  csrrci  a3, mie, 0
+  csrr    a4, mie
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
+  OUT     a4
+  csrw    mie, zero
+  li      t0, 0x2000
+  csrw    mepc, t0
+  csrrs   a0, mepc, x0
+  csrrci  a1, mepc, 0
+  csrr    a2, mepc
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  # --- the read-only forms of read-only CSRs (and of the user aliases) are legal: no trap
+  csrr    a0, mhartid
+  csrr    a1, misa
+  csrrsi  a2, cycle, 0
+  csrrci  a3, instret, 0
+  csrrs   a4, cycleh, x0
+  OUT     a0
+  OUT     a1
+  sltiu   a2, a2, -1                # a value: not all ones
+  sltiu   a4, a4, 100               # mcycleh: small
+  OUT     a2
+  OUT     a4
+  # --- case 16: mcountinhibit: the read-only forms neither clear nor set a bit, and minstret stays stopped
+  li      TESTNUM, 16
+  li      t0, 4
+  csrw    0x320, t0
+  csrr    t1, 0x320
+  csrrsi  t2, 0x320, 0
+  csrrci  t3, 0x320, 0
+  csrrs   t4, 0x320, x0
+  csrr    a0, minstret
+  csrrc   t5, 0x320, x0
+  csrr    a1, minstret
+  csrr    t6, 0x320
+  csrw    0x320, zero
+  sub     a1, a1, a0
+  OUT     t1
+  OUT     t2
+  OUT     t3
+  OUT     t4
+  OUT     t5
+  OUT     a1
+  OUT     t6
+  # mhpmevent 4 (event 11): a read of it leaves it, and the counter keeps counting the branches
+  li      t0, 11
+  csrw    0x324, t0
+  csrw    0xB04, zero
+  csrrs   a0, 0x324, x0
+  csrrsi  a1, 0x324, 0
+  li      t0, 3
+7: addi    t0, t0, -1
+  bnez    t0, 7b
+  csrr    a2, 0xB04
+  csrr    a3, 0x324
+  OUT     a0
+  OUT     a1
+  OUT     a2
+  OUT     a3
   addi    s11, s11, -1
   bnez    s11, 10b
 
@@ -230,13 +377,13 @@ RVTEST_CODE_BEGIN
   la      s0, out
   li      TESTNUM, 2
   lw      t0, 0(s0)
-  li      t1, 0x0
+  li      t1, 0x1
   bne     t0, t1, fail
   lw      t0, 4(s0)
-  li      t1, 0x0
+  li      t1, 0x2
   bne     t0, t1, fail
   lw      t0, 8(s0)
-  li      t1, 0x5
+  li      t1, 0x8
   bne     t0, t1, fail
   li      TESTNUM, 3
   lw      t0, 12(s0)
@@ -253,7 +400,7 @@ RVTEST_CODE_BEGIN
   li      t1, 0x3e8
   bne     t0, t1, fail
   lw      t0, 28(s0)
-  li      t1, 0x3e8
+  li      t1, 0x3e9
   bne     t0, t1, fail
   lw      t0, 32(s0)
   li      t1, 0x1
@@ -272,25 +419,25 @@ RVTEST_CODE_BEGIN
   li      t1, 0x0
   bne     t0, t1, fail
   lw      t0, 52(s0)
-  li      t1, 0xfffffffe
+  li      t1, 0xffffffff
   bne     t0, t1, fail
   lw      t0, 56(s0)
-  li      t1, 0x0
+  li      t1, 0x1
   bne     t0, t1, fail
   lw      t0, 60(s0)
-  li      t1, 0xffffffff
+  li      t1, 0x1
   bne     t0, t1, fail
   lw      t0, 64(s0)
   li      t1, 0x1
   bne     t0, t1, fail
   lw      t0, 68(s0)
-  li      t1, 0x0
+  li      t1, 0x3
   bne     t0, t1, fail
   lw      t0, 72(s0)
   li      t1, 0x1
   bne     t0, t1, fail
   lw      t0, 76(s0)
-  li      t1, 0x1
+  li      t1, 0x5
   bne     t0, t1, fail
   lw      t0, 80(s0)
   li      t1, 0x1
@@ -346,7 +493,7 @@ RVTEST_CODE_BEGIN
   li      t1, 0x0
   bne     t0, t1, fail
   lw      t0, 144(s0)
-  li      t1, 0x0
+  li      t1, 0x1
   bne     t0, t1, fail
   li      TESTNUM, 11
   lw      t0, 148(s0)
@@ -356,7 +503,153 @@ RVTEST_CODE_BEGIN
   li      t1, 0x0
   bne     t0, t1, fail
   lw      t0, 156(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  li      TESTNUM, 12
+  lw      t0, 160(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  lw      t0, 164(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  lw      t0, 168(s0)
+  li      t1, 0x3
+  bne     t0, t1, fail
+  lw      t0, 172(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  li      TESTNUM, 13
+  lw      t0, 176(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  lw      t0, 180(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  lw      t0, 184(s0)
+  li      t1, 0x3
+  bne     t0, t1, fail
+  lw      t0, 188(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  lw      t0, 192(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  lw      t0, 196(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  li      TESTNUM, 14
+  lw      t0, 200(s0)
+  li      t1, 0xffffffff
+  bne     t0, t1, fail
+  lw      t0, 204(s0)
   li      t1, 0x0
+  bne     t0, t1, fail
+  lw      t0, 208(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  lw      t0, 212(s0)
+  li      t1, 0x2
+  bne     t0, t1, fail
+  li      TESTNUM, 15
+  lw      t0, 216(s0)
+  li      t1, 0x1234
+  bne     t0, t1, fail
+  lw      t0, 220(s0)
+  li      t1, 0x1234
+  bne     t0, t1, fail
+  lw      t0, 224(s0)
+  li      t1, 0x1234
+  bne     t0, t1, fail
+  lw      t0, 228(s0)
+  li      t1, 0x1234
+  bne     t0, t1, fail
+  lw      t0, 232(s0)
+  li      t1, 0x1234
+  bne     t0, t1, fail
+  lw      t0, 236(s0)
+  li      t1, 0x1880
+  bne     t0, t1, fail
+  lw      t0, 240(s0)
+  li      t1, 0x1880
+  bne     t0, t1, fail
+  lw      t0, 244(s0)
+  li      t1, 0x1880
+  bne     t0, t1, fail
+  lw      t0, 248(s0)
+  li      t1, 0x1880
+  bne     t0, t1, fail
+  lw      t0, 252(s0)
+  li      t1, 0x1880
+  bne     t0, t1, fail
+  lw      t0, 256(s0)
+  li      t1, 0x80
+  bne     t0, t1, fail
+  lw      t0, 260(s0)
+  li      t1, 0x80
+  bne     t0, t1, fail
+  lw      t0, 264(s0)
+  li      t1, 0x80
+  bne     t0, t1, fail
+  lw      t0, 268(s0)
+  li      t1, 0x80
+  bne     t0, t1, fail
+  lw      t0, 272(s0)
+  li      t1, 0x80
+  bne     t0, t1, fail
+  lw      t0, 276(s0)
+  li      t1, 0x2000
+  bne     t0, t1, fail
+  lw      t0, 280(s0)
+  li      t1, 0x2000
+  bne     t0, t1, fail
+  lw      t0, 284(s0)
+  li      t1, 0x2000
+  bne     t0, t1, fail
+  lw      t0, 288(s0)
+  li      t1, 0x0
+  bne     t0, t1, fail
+  lw      t0, 292(s0)
+  li      t1, 0x40001107
+  bne     t0, t1, fail
+  lw      t0, 296(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  lw      t0, 300(s0)
+  li      t1, 0x1
+  bne     t0, t1, fail
+  li      TESTNUM, 16
+  lw      t0, 304(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 308(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 312(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 316(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 320(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 324(s0)
+  li      t1, 0x0
+  bne     t0, t1, fail
+  lw      t0, 328(s0)
+  li      t1, 0x4
+  bne     t0, t1, fail
+  lw      t0, 332(s0)
+  li      t1, 0xb
+  bne     t0, t1, fail
+  lw      t0, 336(s0)
+  li      t1, 0xb
+  bne     t0, t1, fail
+  lw      t0, 340(s0)
+  li      t1, 0x3
+  bne     t0, t1, fail
+  lw      t0, 344(s0)
+  li      t1, 0xb
   bne     t0, t1, fail
 
   .option pop
@@ -368,5 +661,5 @@ RVTEST_CODE_END
   .data
 RVTEST_DATA_BEGIN
   TEST_DATA
-out: .space 256
+out: .space 512
 RVTEST_DATA_END

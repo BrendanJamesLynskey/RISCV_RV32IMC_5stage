@@ -95,6 +95,10 @@ module csr (
   endgenerate
 
 
+  // A write happens only for CSRRW/CSRRWI and for CSRRS/CSRRC(I) with a non-zero operand; the decoder gives the
+  // read-only forms op[1:0] = 2'b00, so a plain read (csrr) writes nothing back
+  wire csr_wr = csr_en && csr_op[1:0] != 2'b00;
+
   assign mtvec_out = mtvec;
   assign seed_rd   = csr_en && csr_addr == CSR_SEED;   // writes to seed are ignored (default case below)
 
@@ -161,7 +165,7 @@ module csr (
   end
 
   // mret in EX can meet an older CSR write to mepc in MEM (csrw mepc; mret): return to the value being written
-  assign mepc_out  = (csr_en && csr_addr == CSR_MEPC) ? {nv[31:1], 1'b0} : mepc;
+  assign mepc_out  = (csr_wr && csr_addr == CSR_MEPC) ? {nv[31:1], 1'b0} : mepc;
 
   // Counter events this cycle: which counters an event reaches, before mcountinhibit's bit and a write to the
   // counter (the registered "pending" bit takes the event, cnt_pend below)
@@ -179,7 +183,7 @@ module csr (
   // half replaces it. A write to the low half also replaces the cycle's increment of it (the event is not
   // registered), but not that increment's carry; a write to the high half replaces the carry that cycle would
   // add to it. What is not written takes the pending event and the registered carry, as in any other cycle.
-  wire        cnt_wr = csr_en && !trap_enter;
+  wire        cnt_wr = csr_wr && !trap_enter;
   reg  [16:0] cnt_wlo, cnt_whi;
   always @(*) begin
     cnt_wlo = 17'b0;
@@ -223,7 +227,7 @@ module csr (
         mstatus[7] <= mstatus[3];
         mstatus[3] <= 1'b0;
       end else begin
-        if (csr_en) begin
+        if (csr_wr) begin
           case (csr_addr)
             CSR_MSTATUS:  mstatus  <= nv & 32'h88;
             CSR_MIE:      mie      <= nv;
@@ -247,7 +251,7 @@ module csr (
         end
         // mret acts after an older CSR write in the same cycle (csrw mstatus; mret): it sees the written value
         if (mret) begin
-          mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS) ? nv[7] : mstatus[7];
+          mstatus[3] <= (csr_wr && csr_addr == CSR_MSTATUS) ? nv[7] : mstatus[7];
           mstatus[7] <= 1'b1;
         end
       end

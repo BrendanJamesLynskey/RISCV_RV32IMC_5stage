@@ -10,7 +10,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.4
+  "seconds": 3.7
  },
  {
   "unit": "alu",
@@ -23,7 +23,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 3.9
+  "seconds": 3.8
  },
  {
   "unit": "alu",
@@ -36,7 +36,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.9
+  "seconds": 3.8
  },
  {
   "unit": "alu",
@@ -49,7 +49,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 3.8
+  "seconds": 3.7
  },
  {
   "unit": "alu",
@@ -62,7 +62,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 6.0
+  "seconds": 3.7
  },
  {
   "unit": "alu",
@@ -101,7 +101,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 3.9
  },
  {
   "unit": "alu",
@@ -127,7 +127,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 6.2
+  "seconds": 3.7
  },
  {
   "unit": "alu",
@@ -140,7 +140,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.7
+  "seconds": 3.8
  },
  {
   "unit": "alu",
@@ -153,7 +153,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.7
+  "seconds": 3.9
  },
  {
   "unit": "zb",
@@ -192,7 +192,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 4.2
+  "seconds": 2.3
  },
  {
   "unit": "zb",
@@ -205,7 +205,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.2
+  "seconds": 2.4
  },
  {
   "unit": "zb",
@@ -218,7 +218,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 3.6
+  "seconds": 3.7
  },
  {
   "unit": "zb",
@@ -231,7 +231,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.7
+  "seconds": 4.6
  },
  {
   "unit": "zb",
@@ -244,7 +244,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 3.5
+  "seconds": 3.6
  },
  {
   "unit": "zb",
@@ -257,7 +257,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 1,
-  "seconds": 20.9
+  "seconds": 19.0
  },
  {
   "unit": "zb",
@@ -270,7 +270,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 5.8
+  "seconds": 5.5
  },
  {
   "unit": "zb",
@@ -283,7 +283,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.3
+  "seconds": 5.5
  },
  {
   "unit": "zb",
@@ -296,7 +296,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 8.0
+  "seconds": 6.8
  },
  {
   "unit": "zb",
@@ -309,7 +309,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.1
+  "seconds": 6.3
  },
  {
   "unit": "zb",
@@ -322,7 +322,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.1
+  "seconds": 5.8
  },
  {
   "unit": "zb",
@@ -335,7 +335,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.5
+  "seconds": 5.8
  },
  {
   "unit": "zb",
@@ -348,7 +348,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 22.9
+  "seconds": 14.9
  },
  {
   "unit": "zb",
@@ -361,7 +361,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 23.5
+  "seconds": 15.3
  },
  {
   "unit": "zb",
@@ -374,7 +374,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 15.5
+  "seconds": 15.3
  },
  {
   "unit": "zb",
@@ -387,7 +387,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 1,
-  "seconds": 25.2
+  "seconds": 19.1
  },
  {
   "unit": "zb",
@@ -400,7 +400,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 16.7
+  "seconds": 15.9
  },
  {
   "unit": "zb",
@@ -413,7 +413,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 19.9
+  "seconds": 16.4
  },
  {
   "unit": "zb",
@@ -426,7 +426,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 17.0
+  "seconds": 16.6
  },
  {
   "unit": "zb",
@@ -439,7 +439,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 20.4
+  "seconds": 16.7
  },
  {
   "unit": "zb",
@@ -452,7 +452,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 24.8
+  "seconds": 17.3
  },
  {
   "unit": "zb",
@@ -465,7 +465,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 16.8
+  "seconds": 17.2
  },
  {
   "unit": "zb",
@@ -478,7 +478,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 25.5
+  "seconds": 16.7
  },
  {
   "unit": "zb",
@@ -504,7 +504,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 18.1
+  "seconds": 19.5
  },
  {
   "unit": "zb",
@@ -517,7 +517,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 26.6
+  "seconds": 19.4
  },
  {
   "unit": "zb",
@@ -530,7 +530,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 20.2
+  "seconds": 17.5
  },
  {
   "unit": "zb",
@@ -543,7 +543,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.2
+  "seconds": 2.5
  },
  {
   "unit": "zb",
@@ -556,7 +556,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 10.7
+  "seconds": 10.3
  },
  {
   "unit": "zb",
@@ -569,7 +569,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 8.3
+  "seconds": 8.5
  },
  {
   "unit": "zb",
@@ -582,7 +582,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 7.8
+  "seconds": 8.6
  },
  {
   "unit": "zb",
@@ -595,7 +595,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 8.5
+  "seconds": 8.4
  },
  {
   "unit": "zb",
@@ -608,7 +608,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 12.4
+  "seconds": 10.6
  },
  {
   "unit": "zb",
@@ -621,7 +621,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 10.3
+  "seconds": 11.1
  },
  {
   "unit": "zb",
@@ -634,7 +634,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 10.7
+  "seconds": 10.2
  },
  {
   "unit": "zb",
@@ -647,7 +647,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 10.3
+  "seconds": 10.7
  },
  {
   "unit": "zb",
@@ -660,7 +660,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 14.8
+  "seconds": 12.9
  },
  {
   "unit": "zb",
@@ -673,7 +673,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 18.7
+  "seconds": 20.0
  },
  {
   "unit": "muldiv",
@@ -699,7 +699,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "unit": "muldiv",
@@ -712,7 +712,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "unit": "muldiv",
@@ -725,7 +725,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "unit": "muldiv",
@@ -738,7 +738,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.2
+  "seconds": 1.9
  },
  {
   "unit": "muldiv",
@@ -751,7 +751,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.0
+  "seconds": 1.3
  },
  {
   "unit": "muldiv",
@@ -764,7 +764,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.0
+  "seconds": 1.2
  },
  {
   "unit": "muldiv",
@@ -790,7 +790,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.0
+  "seconds": 1.1
  },
  {
   "unit": "muldiv",
@@ -803,7 +803,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 2.3
+  "seconds": 3.3
  },
  {
   "unit": "muldiv",
@@ -829,7 +829,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 3,
-  "seconds": 1.0
+  "seconds": 1.1
  },
  {
   "unit": "muldiv",
@@ -842,7 +842,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 3,
-  "seconds": 1.2
+  "seconds": 2.0
  },
  {
   "unit": "muldiv",
@@ -855,7 +855,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 3,
-  "seconds": 2.3
+  "seconds": 2.5
  },
  {
   "unit": "hazard",
@@ -868,7 +868,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.0
+  "seconds": 21.6
  },
  {
   "unit": "hazard",
@@ -881,7 +881,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 23.8
+  "seconds": 23.3
  },
  {
   "unit": "hazard",
@@ -894,7 +894,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.3
+  "seconds": 23.8
  },
  {
   "unit": "hazard",
@@ -907,7 +907,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.0
+  "seconds": 25.0
  },
  {
   "unit": "hazard",
@@ -920,7 +920,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 22.2
+  "seconds": 21.1
  },
  {
   "unit": "hazard",
@@ -933,7 +933,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 24.9
+  "seconds": 23.7
  },
  {
   "unit": "hazard",
@@ -946,7 +946,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 24.1
+  "seconds": 22.4
  },
  {
   "unit": "hazard",
@@ -959,7 +959,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 30.0
+  "seconds": 22.1
  },
  {
   "unit": "hazard",
@@ -972,7 +972,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 28.8
+  "seconds": 21.7
  },
  {
   "unit": "hazard",
@@ -985,7 +985,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 23.1
+  "seconds": 24.4
  },
  {
   "unit": "hazard",
@@ -998,7 +998,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 23.2
+  "seconds": 22.4
  },
  {
   "unit": "hazard",
@@ -1011,7 +1011,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 25.5
+  "seconds": 21.3
  },
  {
   "unit": "hazard",
@@ -1024,7 +1024,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 25.1
+  "seconds": 26.3
  },
  {
   "unit": "hazard",
@@ -1037,7 +1037,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 30.4
+  "seconds": 22.1
  },
  {
   "unit": "hazard",
@@ -1050,7 +1050,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 19.5
+  "seconds": 21.4
  },
  {
   "unit": "hazard",
@@ -1063,7 +1063,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 28.2
+  "seconds": 24.2
  },
  {
   "unit": "decoder",
@@ -1076,7 +1076,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 11.1
+  "seconds": 13.3
  },
  {
   "unit": "decoder",
@@ -1089,7 +1089,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.9
+  "seconds": 13.1
  },
  {
   "unit": "decoder",
@@ -1102,7 +1102,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 11.4
+  "seconds": 13.1
  },
  {
   "unit": "decoder",
@@ -1115,7 +1115,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.1
+  "seconds": 15.7
  },
  {
   "unit": "decoder",
@@ -1128,7 +1128,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 12.2
+  "seconds": 12.5
  },
  {
   "unit": "decoder",
@@ -1141,7 +1141,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 12.3
+  "seconds": 12.1
  },
  {
   "unit": "decoder",
@@ -1154,7 +1154,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.5
+  "seconds": 14.4
  },
  {
   "unit": "decoder",
@@ -1167,7 +1167,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.5
+  "seconds": 13.8
  },
  {
   "unit": "decoder",
@@ -1180,7 +1180,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.7
+  "seconds": 11.6
  },
  {
   "unit": "decoder",
@@ -1193,7 +1193,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 13.0
+  "seconds": 11.6
  },
  {
   "unit": "decoder",
@@ -1206,7 +1206,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.6
+  "seconds": 18.8
  },
  {
   "unit": "decoder",
@@ -1219,7 +1219,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 12.8
+  "seconds": 11.5
  },
  {
   "unit": "decoder",
@@ -1232,7 +1232,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 22.0
+  "seconds": 15.4
  },
  {
   "unit": "decoder",
@@ -1245,7 +1245,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 21.3
+  "seconds": 17.1
  },
  {
   "unit": "decoder",
@@ -1258,7 +1258,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.4
+  "seconds": 25.9
  },
  {
   "unit": "decoder",
@@ -1271,7 +1271,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 34.6
+  "seconds": 33.2
  },
  {
   "unit": "decoder",
@@ -1297,7 +1297,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 15.4
+  "seconds": 17.0
  },
  {
   "unit": "decoder",
@@ -1310,7 +1310,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 12.2
+  "seconds": 17.6
  },
  {
   "unit": "decoder",
@@ -1323,7 +1323,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 20.2
+  "seconds": 20.1
  },
  {
   "unit": "decoder",
@@ -1336,7 +1336,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.1
+  "seconds": 16.7
  },
  {
   "unit": "decoder",
@@ -1349,7 +1349,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.2
+  "seconds": 14.5
  },
  {
   "unit": "decoder",
@@ -1362,7 +1362,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 16.5
+  "seconds": 12.1
  },
  {
   "unit": "decoder",
@@ -1375,7 +1375,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 14.7
+  "seconds": 15.2
  },
  {
   "unit": "decoder",
@@ -1388,7 +1388,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 16.5
+  "seconds": 15.4
  },
  {
   "unit": "decoder",
@@ -1401,7 +1401,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.2
+  "seconds": 12.0
  },
  {
   "unit": "decoder",
@@ -1414,7 +1414,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 19.0
+  "seconds": 12.9
  },
  {
   "unit": "decoder",
@@ -1427,7 +1427,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 12.4
+  "seconds": 19.0
  },
  {
   "unit": "decoder",
@@ -1440,7 +1440,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 19.1
+  "seconds": 12.0
  },
  {
   "unit": "decoder",
@@ -1453,7 +1453,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 13.7
+  "seconds": 13.0
  },
  {
   "unit": "decoder",
@@ -1466,7 +1466,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 11.4
+  "seconds": 16.1
  },
  {
   "unit": "decoder",
@@ -1479,7 +1479,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 16.3
+  "seconds": 12.4
  },
  {
   "unit": "decoder",
@@ -1492,7 +1492,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 11.3
+  "seconds": 13.4
  },
  {
   "unit": "decoder",
@@ -1505,7 +1505,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 17.1
+  "seconds": 13.7
  },
  {
   "unit": "rvc",
@@ -1518,7 +1518,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.2
+  "seconds": 2.7
  },
  {
   "unit": "rvc",
@@ -1531,7 +1531,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.9
+  "seconds": 3.2
  },
  {
   "unit": "rvc",
@@ -1544,7 +1544,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 2.4
+  "seconds": 4.0
  },
  {
   "unit": "rvc",
@@ -1557,7 +1557,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.1
+  "seconds": 4.4
  },
  {
   "unit": "rvc",
@@ -1570,7 +1570,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.1
+  "seconds": 4.2
  },
  {
   "unit": "rvc",
@@ -1583,7 +1583,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 8.7
  },
  {
   "unit": "rvc",
@@ -1596,7 +1596,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.9
+  "seconds": 6.7
  },
  {
   "unit": "rvc",
@@ -1609,7 +1609,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.2
+  "seconds": 6.1
  },
  {
   "unit": "rvc",
@@ -1622,7 +1622,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.0
+  "seconds": 6.2
  },
  {
   "unit": "rvc",
@@ -1635,7 +1635,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.5
+  "seconds": 5.9
  },
  {
   "unit": "rvc",
@@ -1648,7 +1648,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.1
+  "seconds": 3.5
  },
  {
   "unit": "rvc",
@@ -1661,7 +1661,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 1.9
+  "seconds": 3.2
  },
  {
   "unit": "rvc",
@@ -1674,7 +1674,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 6.5
  },
  {
   "unit": "rvc",
@@ -1687,7 +1687,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.2
+  "seconds": 5.7
  },
  {
   "unit": "rvc",
@@ -1700,7 +1700,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.8
+  "seconds": 4.9
  },
  {
   "unit": "rvc",
@@ -1713,7 +1713,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.9
+  "seconds": 5.6
  },
  {
   "unit": "rvc",
@@ -1726,7 +1726,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.5
+  "seconds": 6.4
  },
  {
   "unit": "rvc",
@@ -1739,7 +1739,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.5
+  "seconds": 5.3
  },
  {
   "unit": "rvc",
@@ -1752,7 +1752,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 5.2
+  "seconds": 6.3
  },
  {
   "unit": "rvc",
@@ -1765,7 +1765,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 5.7
  },
  {
   "unit": "rvc",
@@ -1778,7 +1778,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.4
+  "seconds": 7.3
  },
  {
   "unit": "rvc",
@@ -1791,7 +1791,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 7.3
  },
  {
   "unit": "rvc",
@@ -1804,7 +1804,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 7.2
  },
  {
   "unit": "rvc",
@@ -1817,7 +1817,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 7.1
  },
  {
   "unit": "rvc",
@@ -1830,7 +1830,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 4.3
+  "seconds": 5.2
  },
  {
   "unit": "rvc",
@@ -1843,7 +1843,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 3.8
+  "seconds": 4.8
  },
  {
   "unit": "csr",
@@ -1856,7 +1856,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1869,7 +1869,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1882,7 +1882,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1895,7 +1895,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "unit": "csr",
@@ -1908,7 +1908,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1921,7 +1921,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1934,7 +1934,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 1.4
  },
  {
   "unit": "csr",
@@ -1947,7 +1947,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 2.5
  },
  {
   "unit": "csr",
@@ -1960,33 +1960,33 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.0
  },
  {
   "unit": "csr",
   "id": "instret_ignores_inhibit",
   "file": "core/csr.v",
-  "old": "if (instr_retired && !mcountinhibit[2])",
-  "new": "if (instr_retired)",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & ~17'h4);",
   "nth": 1,
   "note": "mcountinhibit[2] does not stop minstret",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "unit": "csr",
   "id": "cycle_ignores_inhibit",
   "file": "core/csr.v",
-  "old": "if (!mcountinhibit[0]) mcycle <= mcycle + 1'b1;",
-  "new": "mcycle <= mcycle + 1'b1;",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & ~17'h1);",
   "nth": 1,
   "note": "mcountinhibit[0] does not stop mcycle",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.3
  },
  {
   "unit": "csr",
@@ -2012,7 +2012,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -2025,20 +2025,20 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
   "id": "mcycleh_alias",
   "file": "core/csr.v",
-  "old": "CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];",
-  "new": "CSR_MCYCLEH:   csr_rdata = mcycle[63:32];",
+  "old": "CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = hi_now[0];",
+  "new": "CSR_MCYCLEH:   csr_rdata = hi_now[0];",
   "nth": 1,
   "note": "cycleh alias missing",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 2.4
  },
  {
   "unit": "csr",
@@ -2051,20 +2051,20 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.1
  },
  {
   "unit": "csr",
   "id": "inhibit_hpm",
   "file": "core/csr.v",
-  "old": "if (!mcountinhibit[hi] && hpme[hi] != 5'd0",
-  "new": "if (hpme[hi] != 5'd0",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & 17'h5);",
   "nth": 1,
   "note": "mcountinhibit does not stop the hpm counters",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 1.0
  },
  {
   "unit": "csr",
@@ -2077,7 +2077,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.7
+  "seconds": 1.0
  },
  {
   "unit": "csr",
@@ -2090,20 +2090,254 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 0.6
+  "seconds": 0.7
  },
  {
   "unit": "csr",
   "id": "write_user_alias",
   "file": "core/csr.v",
-  "old": "CSR_MCYCLE:    mcycle[31:0]    <= nv;",
-  "new": "CSR_MCYCLE, CSR_CYCLE:    mcycle[31:0]    <= nv;",
+  "old": "cnt_wlo[hi] = cnt_wr && csr_addr == 12'hB00 + {7'b0, hi[4:0]};",
+  "new": "cnt_wlo[hi] = cnt_wr && (csr_addr == 12'hB00 + {7'b0, hi[4:0]} || (hi == 0 && csr_addr == 12'hC00));",
   "nth": 1,
   "note": "the read-only cycle alias becomes writable",
   "status": "killed",
   "failed": 1,
   "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_write_keeps_event",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= cnt_ev;",
+  "nth": 1,
+  "note": "a write to the low half no longer replaces the cycle's event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 0.8
+ },
+ {
+  "unit": "csr",
+  "id": "late_high_write_drops_event",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= cnt_ev & ~(cnt_wlo | cnt_whi);",
+  "nth": 1,
+  "note": "a write to the high half also drops the cycle's event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_write_adds_pending",
+  "file": "core/csr.v",
+  "old": "cnt_lo[hi] <= cnt_wlo[hi] ? nv : lo_now[hi];",
+  "new": "cnt_lo[hi] <= cnt_wlo[hi] ? nv + {31'b0, cnt_pend[hi]} : lo_now[hi];",
+  "nth": 1,
+  "note": "the pending event is added to a written low half",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 0.9
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_never_applied",
+  "file": "core/csr.v",
+  "old": "cnt_hi[hi] <= cnt_whi[hi] ? nv : hi_now[hi];",
+  "new": "cnt_hi[hi] <= cnt_whi[hi] ? nv : cnt_hi[hi];",
+  "nth": 1,
+  "note": "the carry out of the low half never reaches the high half",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_without_event",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= lo_ones & ~cnt_whi;",
+  "nth": 1,
+  "note": "the high half takes a carry whenever the low half is all ones, event or not",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.3
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_early",
+  "file": "core/csr.v",
+  "old": "(&cnt_lo[gi][31:1])",
+  "new": "(&cnt_lo[gi][30:1])",
+  "nth": 1,
+  "note": "the carry is taken at 0x7FFFFFFF as well",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.4
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_ignores_pending",
+  "file": "core/csr.v",
+  "old": "(cnt_lo[gi][0] ^ cnt_pend[gi])",
+  "new": "cnt_lo[gi][0]",
+  "nth": 1,
+  "note": "the carry is decided from the stored low half, not the one with the pending event added",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.8
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_kept_on_high_write",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= cnt_ev & lo_ones;",
+  "nth": 1,
+  "note": "a write to the high half in the cycle the low half wraps keeps the carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 20.3
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_lost_on_low_write",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= cnt_ev & lo_ones & ~(cnt_whi | cnt_wlo);",
+  "nth": 1,
+  "note": "a write to the low half in the cycle it wraps loses the carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 15.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_low",
+  "file": "core/csr.v",
+  "old": "CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = lo_now[0];",
+  "new": "CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = cnt_lo[0];",
+  "nth": 1,
+  "note": "a read of mcycle misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_high",
+  "file": "core/csr.v",
+  "old": "CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = hi_now[2];",
+  "new": "CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = cnt_hi[2];",
+  "nth": 1,
+  "note": "a read of minstreth misses the pending carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 21.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_hpm",
+  "file": "core/csr.v",
+  "old": "7'h58, 7'h60: csr_rdata = lo_now[csr_addr[4:0]];",
+  "new": "7'h58, 7'h60: csr_rdata = cnt_lo[csr_addr[4:0]];",
+  "nth": 1,
+  "note": "a read of an hpm counter misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
   "seconds": 0.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_dashboard_stale",
+  "file": "core/csr.v",
+  "old": "perf_cnt[31:0] = lo_now[2];",
+  "new": "perf_cnt[31:0] = cnt_lo[2];",
+  "nth": 1,
+  "note": "the dashboard's minstret misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 0.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_trap_blocks_nothing",
+  "file": "core/csr.v",
+  "old": "wire        cnt_wr = csr_en && !trap_enter;",
+  "new": "wire        cnt_wr = csr_en;",
+  "nth": 1,
+  "note": "a CSR write to a counter in a trap cycle is taken",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 0.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_instret_every_cycle",
+  "file": "core/csr.v",
+  "old": "cnt_ev[2] = instr_retired;",
+  "new": "cnt_ev[2] = 1'b1;",
+  "nth": 1,
+  "note": "minstret counts every cycle",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 0.8
+ },
+ {
+  "unit": "csr",
+  "id": "late_no_inhibit",
+  "file": "core/csr.v",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev;",
+  "nth": 1,
+  "note": "mcountinhibit stops nothing",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_inhibit_late",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= (cnt_ev | (cnt_pend & mcountinhibit[16:0])) & ~cnt_wlo;",
+  "nth": 1,
+  "note": "an event pending when mcountinhibit is set is counted again",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_high_decode",
+  "file": "core/csr.v",
+  "old": "cnt_whi[hi] = cnt_wr && csr_addr == 12'hB80 + {7'b0, hi[4:0]};",
+  "new": "cnt_whi[hi] = cnt_wr && csr_addr == 12'hB00 + {7'b0, hi[4:0]};",
+  "nth": 1,
+  "note": "a write to the low half's address writes the high half too",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.0
  },
  {
   "unit": "bp",
@@ -2116,7 +2350,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "bp",
@@ -2129,7 +2363,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "bp",
@@ -2142,7 +2376,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 0.9
  },
  {
   "unit": "bp",
@@ -2155,7 +2389,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "unit": "bp",
@@ -2168,7 +2402,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "bp",
@@ -2181,7 +2415,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.8
+  "seconds": 1.2
  },
  {
   "unit": "bp",
@@ -2194,7 +2428,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 0.9
  },
  {
   "unit": "bp",
@@ -2207,7 +2441,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "unit": "bp",
@@ -2220,7 +2454,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.8
+  "seconds": 1.3
  },
  {
   "unit": "bp",
@@ -2233,7 +2467,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.8
+  "seconds": 1.3
  },
  {
   "unit": "bp",
@@ -2259,7 +2493,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "bp",
@@ -2272,7 +2506,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "bp",
@@ -2285,7 +2519,7 @@
   "status": "killed",
   "failed": 2,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.1
  },
  {
   "unit": "bp",
@@ -2298,7 +2532,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 1.2
  },
  {
   "unit": "bp",
@@ -2311,7 +2545,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.8
+  "seconds": 0.9
  },
  {
   "unit": "bp",
@@ -2324,7 +2558,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 2,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "unit": "dcache",
@@ -2337,7 +2571,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 29.0
+  "seconds": 38.9
  },
  {
   "unit": "dcache",
@@ -2350,7 +2584,7 @@
   "status": "killed",
   "failed": 9,
   "tests": 11,
-  "seconds": 28.5
+  "seconds": 37.8
  },
  {
   "unit": "dcache",
@@ -2363,7 +2597,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 35.4
+  "seconds": 46.4
  },
  {
   "unit": "dcache",
@@ -2376,7 +2610,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 29.0
+  "seconds": 30.1
  },
  {
   "unit": "dcache",
@@ -2389,7 +2623,7 @@
   "status": "killed",
   "failed": 7,
   "tests": 11,
-  "seconds": 28.2
+  "seconds": 37.5
  },
  {
   "unit": "dcache",
@@ -2402,7 +2636,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.5
+  "seconds": 34.8
  },
  {
   "unit": "dcache",
@@ -2415,7 +2649,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.4
+  "seconds": 39.2
  },
  {
   "unit": "dcache",
@@ -2428,7 +2662,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.4
+  "seconds": 35.8
  },
  {
   "unit": "dcache",
@@ -2441,7 +2675,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.7
+  "seconds": 29.8
  },
  {
   "unit": "dcache",
@@ -2454,7 +2688,7 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 28.4
+  "seconds": 40.2
  },
  {
   "unit": "dcache",
@@ -2467,7 +2701,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 29.4
+  "seconds": 31.9
  },
  {
   "unit": "dcache",
@@ -2480,7 +2714,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 29.2
+  "seconds": 40.3
  },
  {
   "unit": "dcache",
@@ -2493,7 +2727,7 @@
   "status": "killed",
   "failed": 4,
   "tests": 11,
-  "seconds": 28.6
+  "seconds": 35.5
  },
  {
   "unit": "dcache",
@@ -2506,7 +2740,7 @@
   "status": "killed",
   "failed": 10,
   "tests": 11,
-  "seconds": 28.4
+  "seconds": 37.4
  },
  {
   "unit": "dcache",
@@ -2519,6 +2753,6 @@
   "status": "survived",
   "failed": 0,
   "tests": 11,
-  "seconds": 28.2
+  "seconds": 36.0
  }
 ]

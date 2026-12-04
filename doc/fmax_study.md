@@ -3,7 +3,8 @@
 **Status.** The FPGA measurement below was made on 1 Dec 2026 and its build is **not committed** (a one-off
 constraint change on the soak build; only the numbers were kept, in a working note). The plan below it is a
 **proposal**, except step 1b, the multiplier paths, which is **built and measured** (2 Dec 2026,
-[below](#step-1b-built-the-multiplier-paths)). On the FPGA it leaves Fmax where it was, because the FPGA's worst
+[below](#step-1b-built-the-multiplier-paths)), and the counter part of step 1a, **built and measured** (3 Dec 2026,
+[below](#step-1a-counters-built-the-counter-end-of-the-redirect-loop)). On the FPGA it leaves Fmax where it was, because the FPGA's worst
 paths are the redirect and counters (step 1a); as a chip, where the multipliers were the worst paths, it raises the
 clock by about 29% on both process kits. Since 3 Dec 2026 the board clock is fixed at 50 MHz (REQ-FPGA-2, met) and performance is specified by
 benchmarks ([specification](specification.md)); this study now serves the timing margin at 50 MHz (REQ-FPGA-5) and
@@ -39,7 +40,8 @@ flip-flops (not distributed RAM), the D-cache in LUT RAM (the I-cache is in bloc
 
 1. **1a, redirect and counters.** Forwarding selects computed one stage early (a registered one-hot); branch target and
    target match in decode; performance events counted one cycle late; the hardware counters as 32 + 32 bits with a
-   registered carry; CSR read data registered.
+   registered carry; CSR read data registered. **The counter part is built** ([below](#step-1a-counters-built-the-counter-end-of-the-redirect-loop));
+   the rest of 1a is still a proposal.
 2. **1b, the mod-q pipeline.** DSP48E1 with input, multiplier and output registers; the reduction in its own stage (a Barrett
    constant multiply on a second DSP); the result registered in the unit, with a valid and stall handshake to write-back. Real
    stages with a stall, not `set_multicycle_path`. **Built differently, with the multiply-accumulate as well** (below): no
@@ -131,3 +133,57 @@ the one that gains least, `fft_stages_packed`, about 1.13×.
 - Seeded faults: no `acc.rd*` hold, and a hold only while the update is in EX, each fail `dsp_mac.S`; no `gsmul2`
   hold fails `mq.S` at case 5. The hazard unit's bench and model carry the new cause, with a mutant for it.
 - The random streams (40 of 40 in lockstep), the benchmarks and ML-KEM-512 in lockstep with Spike.
+
+## Step 1a, counters built: the counter end of the redirect loop
+
+The worst FPGA path ended at the clock enable of a 64-bit counter. Built (3 Dec 2026, `rtl/core/csr.v`): each of the
+sixteen 64-bit counters (`mcycle`, `minstret`, `mhpmcounter3` to `16`) is two 32-bit halves with two registered bits. An
+event (after `mcountinhibit`, and unless a write to the low half replaces it) is registered at the end of its cycle as
+*pending*, with the carry it makes (the low half was all ones); the next cycle adds the pending event to the low half and the
+carry to the high half. The events, and the redirect that makes some of them, therefore reach two flip-flop inputs per
+counter and no 64-bit increment or clock enable. A read takes the value the next cycle would store (low half plus the
+pending event, high half plus the registered carry), so software, the dashboard port and the testbenches see the counter as
+if it counted at once, with the same behaviour for writes and for a read in the cycle a half wraps
+([performance_counters.md](performance_counters.md#step-3-counted-one-cycle-late-read-exactly-timing)).
+Nothing in the pipeline changed, so no cycle count changes.
+
+**Measured** (Vivado 2025.2, default directives, one run each, tool estimates; before is the build with the B extension on
+main, `a169590` plus [b_extension.md](b_extension.md)'s figures of 3 Dec 2026):
+
+| | Before | After |
+|---|--:|--:|
+| Out of context, WNS at 10 ns | -7.196 ns | **-5.163 ns** |
+| Out of context, Fmax | 58.2 MHz | **66.0 MHz** (+7.8 MHz; the run-to-run spread is about 1.5 MHz) |
+| Worst path | 24 logic levels, 16.9 ns, 74% routing, ends at the clock enable of a 64-bit counter | 21 logic levels, 15.1 ns, 72% routing: `rd_addr_wb` (forwarding compare) to the pending-event flip-flop of a counter |
+| LUTs / flip-flops (out of context) | 15,534 / 10,944 | 15,753 (+219) / 10,989 (+45) |
+| Board top: LUTs / FFs | 17,269 / 13,681 | 17,542 / 13,712 |
+| Board top: setup slack at 50 MHz (`g_mmcm.clk0`) | +1.540 ns | **+1.960 ns** |
+| Soak: setup slack at 50 MHz (`g_mmcm.clk0`) | +0.672 ns | **+1.079 ns** |
+
+The path is shorter by three logic levels and 1.8 ns, not removed: the forwarding compare, the branch resolve and the
+event logic are still ahead of the pending flip-flop. What is left of step 1a (the forwarding selects one stage early,
+the branch target match in decode) works on that part. The 219 extra LUTs (one run each, so within what a placement
+change moves) are not broken down: the new logic is the carry detect, the registered-bit gating and an incrementer on each
+half in place of one on 64 bits.
+
+**Verification.**
+- The CSR bench (random operations plus a biased stretch around the 32-bit boundary) passes against the unchanged
+  cycle-accurate model of the earlier counters, with 51 of 51 coverage bins, including seven late-count cases (a wrap
+  then a high-half read, a write in the cycle a half wraps, an event then `mcountinhibit` set, a trap cycle), and 38 of 38
+  CSR mutants are killed (18 new, for the pending bit, the carry and the read path).
+- `tests/directed/csr_counters_exact.S` (core only): 40 results around events, writes, the boundary and `mcountinhibit`;
+  its values come from the build before and it passes on both.
+- The ISA suite and directed tests in lockstep with Spike with the pipeline check (182 of 182), and 181 of them leave the
+  same retire trace, register results included (counter reads too), as the build before, byte for byte; six batches of
+  40 random streams in lockstep (plain, AMO, calls, bitmanip, and bitmanip with AMO and with calls: 240 of 240);
+  `tests/bench/run_hpm_mix.sh` (51,762 cycles, 24,101 instructions, 0 differences in 9 snapshots, as before).
+- The riscv-formal fast subset (`tests/formal/run_subset.sh fast`, the CI gate, with the registered instruction memory):
+  115 of 115 checks pass. Lint is clean with Verilator 5.020 (the CI version, `--unroll-count 1024`) and 5.055.
+- Cycle-identical: CoreMark at `-O2` (10 iterations, RTL simulation, built the same way for both) takes 3,765,317 cycles
+  by `mcycle` and 3,804,457 in the whole program, 3,132,261 instructions in the timed region, on the build before and on
+  this one, and 2.66 CoreMark/MHz in both; the 181 retire traces above carry the same results, so no program's timing
+  or counter reads moved. (The 100-iteration run of the earlier documents was not repeated: at about 45 minutes for
+  ten iterations in Icarus it would take hours; the 376,532 cycles per iteration here against the documents'
+  376,253 is consistent with the first, cold-cache iteration being spread over ten iterations instead of a hundred (not separately measured); the comparison of the
+  two builds does not depend on it.)
+

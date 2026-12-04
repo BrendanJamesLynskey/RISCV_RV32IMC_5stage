@@ -290,7 +290,7 @@ Functional coverage is collected at three levels, each with its empty cells list
 | Source | Model | Size | Result |
 |---|---|---|---|
 | covtrace (all Icarus runs) | six bin sets crossed from the pipeline trace | 167 cells across branch, cache, fwd, stall, trap, value | see Figure 4; every set at or above 80% |
-| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 349 bins (293 unit, 56 cache) | 349 of 349 |
+| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 363 bins (307 unit, 56 cache) | 363 of 363 |
 | UVM `brv32p_cov` | `cg_instr` (class x hazard), `cg_irq`/`cg_irq_res` (cause x instruction before and after, five situations), `cg_mem` | 126 bins | 104 of 126: a stated gap |
 
 ![Functional coverage from the pipeline traces (covtrace): share of cells hit per bin set by the directed tests, the ISA tests, 40 random seeds and all together; labels give the cells hit by all sources. Simulation (Icarus). Source: doc/verification/02-random-and-coverage.md, section 3 (tests/random/logs/coverage_tables.txt).](fig/vp_coverage.svg)
@@ -364,9 +364,9 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | K3 | AXI fabric properties | pass, unbounded (`abc pdr`, 15 s) | proof | `01-formal.md` |
 | K4 | D-cache against flat memory | pass, BMC depth 11 | proof, bounded | `01-formal.md` |
 | K5 | Random programs in lockstep | 40 of 40 seeds per pull request, 300 nightly; with the A extension 300 of 300 seeds | simulation | `02-random-and-coverage.md`, `doc/a_extension.md` |
-| K6 | Unit benches and D-cache environment | 37 of 37 tests; 349 of 349 bins | simulation | `03-cocotb-pyuvm.md` |
+| K6 | Unit benches and D-cache environment | 37 of 37 tests; 363 of 363 bins | simulation | `03-cocotb-pyuvm.md` |
 | K7 | Eviction under load (REQ-MEM-3) | 483 evictions in 622 accesses, 581 held, all checked | simulation | `03-cocotb-pyuvm.md` |
-| K8 | Mutation check | 188 of 194 killed (97%); the 6 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
+| K8 | Mutation check | 206 of 212 killed (97%); the 6 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
 | K9 | UVM regression | 56 of 56 runs; 72,086 instructions compared with Spike; 1,164 interrupts checked (677 timer, 487 external, 59 nested) | simulation, local | `04-uvm.md` |
 | K10 | UVM mutants | 8 of 9 killed; M4 probably equivalent (an argument, not a proof) | simulation, local | `04-uvm.md` |
 | K11 | Board soak | 431,759 programs, 21.7 billion instructions, 19.54 million interrupts; 0 mismatches in the seven configurations without the A extension, 0 hangs | measured on the board | `doc/board_soak.md` |

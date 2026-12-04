@@ -897,8 +897,8 @@ Target: Artix-7 xc7a100tcsg324-1 (Nexys A7-100T), Vivado 2025.2.
 |---|---|---|---|
 | Board clock (REQ-FPGA-2, Met) | **50 MHz**, fixed; every board build meets timing, setup slack +0.220 ns (soak build with the dashboard) to +1.685 ns (bring-up), one run per build | Tool estimate (slack); board (the runs) | [RS], [FM] |
 | Timing margin (REQ-FPGA-5, at least +0.5 ns; Partly met) | With the 8 KB I-cache and call and return prediction (3 Dec 2026): board top +0.910 ns, soak +0.695 ns (+0.613 and +0.654 ns before call and return prediction). Built with the 2 KB I-cache: bring-up +1.685 ns, STFT +1.160 and +0.928 ns, harness builds +0.503 to +0.572 ns; an earlier board top +0.349 ns and soak with the dashboard +0.220 ns. The other builds are not yet rebuilt at 8 KB | Tool estimate | [RS], [TH] |
-| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **60.0 MHz** (WNS −6.66 ns, 8 KB I-cache and call and return prediction, 3 Dec 2026; 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool estimate | [RM], FPGA results; [FM], step 1b |
-| LUTs / registers / DSP48 slices, same run | 15,124 (23.9%) / 10,885 (8.6%) / 17 | Tool estimate | [RM], FPGA results |
+| Fmax, whole SoC out of context (a characteristic, measured at a 10 ns constraint) | **66.1 MHz** (WNS −5.13 ns, with Zcb and Zicond and the counters counted one cycle late, 4 Dec 2026; 66.0 MHz (WNS −5.16 ns) without Zcb and Zicond, 3 Dec 2026; 58.2 MHz with the B extension and 60.0 MHz (WNS −6.66 ns) with the 8 KB I-cache and call and return prediction; 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the ±1.5 MHz run-to-run noise) | Tool estimate | [RM], FPGA results; [FM], step 1b |
+| LUTs / registers / DSP48 slices, same run | 15,753 (24.9%) / 10,989 (8.7%) / 17 | Tool estimate | [RM], FPGA results |
 | Block RAM (36 Kb tiles) | 11: 8 for the 32 KB SRAM, 3 (two RAMB36 and two 18 Kb halves) for the 8 KB I-cache | Tool estimate | [RM], FPGA results |
 | Power, vectorless, in the out-of-context run at its 10 ns constraint | 285 mW (200 mW dynamic, 85 mW static); default toggle rates, a comparison between designs, not a program's power | Tool estimate | [RM], FPGA results |
 | Critical path, same run | 25 logic levels, 16.4 ns, 74% routing: the redirect and counter loop | Tool estimate | [RM], FPGA results |
@@ -962,8 +962,8 @@ The changes made so far, each measured (FPGA figures are out-of-context tool est
 | Registered BTB/BHT lookup (tried, PR #38, not merged) | Prediction on the next-PC loop | 62.3 MHz: the lookup moved onto the loop instead of off it; rejected |
 | MAC pipelined over EX, MEM and the cycle after; `gsmul2` products in a second MEM cycle; parallel `mq_finish` | The ASIC's worst paths (multipliers behind forwarding, three carry chains in series) | sky130 69 → 88.7 MHz, ASAP7 595 → 781 MHz (routed, tool estimates); FPGA 58.5 → 58.7 MHz; 6 of 70 kernels slower (for example `biquad_mac` +13.1%), ML-KEM-512 Decaps +0.11% |
 
-What remains: on the FPGA, aimed at margin at 50 MHz, step 1a of [FM] (forwarding selects one stage early, branch target in decode, events
-counted a cycle late, 32 + 32-bit counters with a registered carry, registered CSR read data); on the ASIC, the
+What remains: on the FPGA, aimed at margin at 50 MHz, step 1a of [FM] (forwarding selects one stage early, branch target in decode, registered CSR read data; the
+counter part, events counted a cycle late in 32 + 32-bit counters with a registered carry and exact reads, is built: board top +1.960 ns, soak +1.079 ns, out-of-context Fmax 66.0 MHz, tool estimates, 3 Dec 2026); on the ASIC, the
 16 × 16 m · q multiply-add and its 33-bit carry ahead of the finish, within 3% (sky130) of the instruction-address
 path. Going further there would take another stage, at a cycle per butterfly.
 

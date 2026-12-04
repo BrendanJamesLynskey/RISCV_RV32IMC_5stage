@@ -411,12 +411,12 @@ Requirements on the verification itself:
 
 ### Status by area
 
-Counted from the status column of the requirement tables in `doc/specification.md` on 2 December 2026, by
+Counted from the status column of the requirement tables in `doc/specification.md` on 3 December 2026, by
 `doc/formal/fig/make_rs_figs.py` (which prints the same counts when it draws Figure 2).
 
 | Area | Met | Partly met | Not met | Pending | Total |
 |---|---|---|---|---|---|
-| ISA | 6 | 2 | 0 | 0 | 8 |
+| ISA | 7 | 1 | 0 | 0 | 8 |
 | UA | 4 | 1 | 0 | 0 | 5 |
 | PERF | 1 | 2 | 0 | 1 | 4 |
 | EXT | 5 | 0 | 0 | 0 | 5 |
@@ -429,7 +429,7 @@ Counted from the status column of the requirement tables in `doc/specification.m
 | VS | 0 | 0 | 0 | 6 | 6 |
 | TH | 19 | 0 | 0 | 0 | 19 |
 | VER | 6 | 2 | 0 | 0 | 8 |
-| **All** | **59** | **14** | **0** | **9** | **82** |
+| **All** | **60** | **13** | **0** | **9** | **82** |
 
 ![Requirement status by area, counted from the status column of doc/specification.md (3 December 2026). A count of statuses, not a measurement.](fig/rs_compliance.svg)
 

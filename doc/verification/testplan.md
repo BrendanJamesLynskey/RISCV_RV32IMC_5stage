@@ -50,8 +50,8 @@ A stage is signed off when every row's threshold is met; a row that is not is a 
 | V2 | fixed-seed random batch in lockstep | 100% of 40 seeds | 40 of 40 |
 | V2 | coverage per bin set, all sources together | at least 80% of cells, every empty cell listed | branch 91.7, fwd 86.5, stall 84.8, trap 85.7, value 92.6 |
 | V3 | unit benches | 100% of tests pass | 37 of 37 (with the cache environment at two sizes) |
-| V3 | unit and cache coverage | every declared bin hit | 348 of 348 bins |
-| V3 | mutation check | at least 90% killed per block, every survivor explained | 186 of 192 (97%); the 6 survivors are equivalent faults, explained |
+| V3 | unit and cache coverage | every declared bin hit | 361 of 361 bins |
+| V3 | mutation check | at least 90% killed per block, every survivor explained | 191 of 198 (96%); the 7 survivors are equivalent faults, explained |
 | V3 | REQ-MEM-3, eviction under load | at least 100 evictions in a run with slow memory and hold, all checked | 483 evictions in one run |
 | V3 | nightly | the nightly workflow's numbers are published | `site/data/nightly_history.json`, first scheduled run pending |
 | V4 | UVM regression (8 programs x 7 tests) | 100% of runs pass, no scoreboard mismatch | 56 of 56; 72,086 instructions compared with Spike (local only) |

@@ -222,6 +222,6 @@ add("dcache", "store_hit_wbuf_gate", DC, "wire dw_hit  = (state == DC_IDLE) && w
 add("csr", "ro_form_writes", R, "wire csr_wr = csr_en && csr_op[1:0] != 2'b00;", "wire csr_wr = csr_en;", "a read-only form (csrr) writes the CSR back again")
 add("csr", "ro_form_counter_write", R, "wire        cnt_wr = csr_wr && !trap_enter;", "wire        cnt_wr = csr_en && !trap_enter;", "a read-only form of a counter replaces that cycle's increment")
 add("csr", "ro_form_mepc_out", R, "assign mepc_out  = (csr_wr &&", "assign mepc_out  = (csr_en &&", "a read of mepc in MEM is forwarded to an mret as if it were a write")
-add("csr", "ro_form_mstatus_mret", R, "mstatus[3] <= (csr_wr && csr_addr == CSR_MSTATUS)", "mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS)", "a read of mstatus in MEM is taken by an mret as a write")
+add("csr", "ro_form_mstatus_mret", R, "mstatus[3] <= (csr_wr && csr_addr == CSR_MSTATUS)", "mstatus[3] <= (csr_en && csr_addr == CSR_MSTATUS)", "equivalent: a read of mstatus beside an mret takes nv[7] = the stored MPIE (nv is the read value), the same as mstatus[7]")
 add("csr", "ro_form_regs", R, "        if (csr_wr) begin\n          case (csr_addr)", "        if (csr_en) begin\n          case (csr_addr)", "a read-only form writes the machine registers")
 add("decoder", "csr_ro_form_op", V, "csr_writes ? funct3 : {funct3[2], 2'b00}", "funct3", "the read-only forms keep their op, so csr.v writes them")

@@ -1596,7 +1596,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.1
  },
  {
   "unit": "csr",
@@ -1609,7 +1609,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1661,7 +1661,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "unit": "csr",
@@ -1674,7 +1674,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.2
+  "seconds": 2.4
  },
  {
   "unit": "csr",
@@ -1687,7 +1687,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.3
+  "seconds": 2.9
  },
  {
   "unit": "csr",
@@ -1706,21 +1706,21 @@
   "unit": "csr",
   "id": "instret_ignores_inhibit",
   "file": "core/csr.v",
-  "old": "if (instr_retired && !mcountinhibit[2])",
-  "new": "if (instr_retired)",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & ~17'h4);",
   "nth": 1,
   "note": "mcountinhibit[2] does not stop minstret",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.4
+  "seconds": 1.5
  },
  {
   "unit": "csr",
   "id": "cycle_ignores_inhibit",
   "file": "core/csr.v",
-  "old": "if (!mcountinhibit[0]) mcycle <= mcycle + 1'b1;",
-  "new": "mcycle <= mcycle + 1'b1;",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & ~17'h1);",
   "nth": 1,
   "note": "mcountinhibit[0] does not stop mcycle",
   "status": "killed",
@@ -1739,7 +1739,7 @@
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "unit": "csr",
@@ -1771,14 +1771,14 @@
   "unit": "csr",
   "id": "mcycleh_alias",
   "file": "core/csr.v",
-  "old": "CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle[63:32];",
-  "new": "CSR_MCYCLEH:   csr_rdata = mcycle[63:32];",
+  "old": "CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = hi_now[0];",
+  "new": "CSR_MCYCLEH:   csr_rdata = hi_now[0];",
   "nth": 1,
   "note": "cycleh alias missing",
   "status": "killed",
   "failed": 1,
   "tests": 1,
-  "seconds": 2.3
+  "seconds": 2.5
  },
  {
   "unit": "csr",
@@ -1797,8 +1797,8 @@
   "unit": "csr",
   "id": "inhibit_hpm",
   "file": "core/csr.v",
-  "old": "if (!mcountinhibit[hi] && hpme[hi] != 5'd0",
-  "new": "if (hpme[hi] != 5'd0",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev & ~(mcountinhibit[16:0] & 17'h5);",
   "nth": 1,
   "note": "mcountinhibit does not stop the hpm counters",
   "status": "killed",
@@ -1836,14 +1836,248 @@
   "unit": "csr",
   "id": "write_user_alias",
   "file": "core/csr.v",
-  "old": "CSR_MCYCLE:    mcycle[31:0]    <= nv;",
-  "new": "CSR_MCYCLE, CSR_CYCLE:    mcycle[31:0]    <= nv;",
+  "old": "cnt_wlo[hi] = cnt_wr && csr_addr == 12'hB00 + {7'b0, hi[4:0]};",
+  "new": "cnt_wlo[hi] = cnt_wr && (csr_addr == 12'hB00 + {7'b0, hi[4:0]} || (hi == 0 && csr_addr == 12'hC00));",
   "nth": 1,
   "note": "the read-only cycle alias becomes writable",
   "status": "killed",
   "failed": 1,
   "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_write_keeps_event",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= cnt_ev;",
+  "nth": 1,
+  "note": "a write to the low half no longer replaces the cycle's event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.3
+ },
+ {
+  "unit": "csr",
+  "id": "late_high_write_drops_event",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= cnt_ev & ~(cnt_wlo | cnt_whi);",
+  "nth": 1,
+  "note": "a write to the high half also drops the cycle's event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_write_adds_pending",
+  "file": "core/csr.v",
+  "old": "cnt_lo[hi] <= cnt_wlo[hi] ? nv : lo_now[hi];",
+  "new": "cnt_lo[hi] <= cnt_wlo[hi] ? nv + {31'b0, cnt_pend[hi]} : lo_now[hi];",
+  "nth": 1,
+  "note": "the pending event is added to a written low half",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_never_applied",
+  "file": "core/csr.v",
+  "old": "cnt_hi[hi] <= cnt_whi[hi] ? nv : hi_now[hi];",
+  "new": "cnt_hi[hi] <= cnt_whi[hi] ? nv : cnt_hi[hi];",
+  "nth": 1,
+  "note": "the carry out of the low half never reaches the high half",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.3
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_without_event",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= lo_ones & ~cnt_whi;",
+  "nth": 1,
+  "note": "the high half takes a carry whenever the low half is all ones, event or not",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.4
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_early",
+  "file": "core/csr.v",
+  "old": "(&cnt_lo[gi][31:1])",
+  "new": "(&cnt_lo[gi][30:1])",
+  "nth": 1,
+  "note": "the carry is taken at 0x7FFFFFFF as well",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.8
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_ignores_pending",
+  "file": "core/csr.v",
+  "old": "(cnt_lo[gi][0] ^ cnt_pend[gi])",
+  "new": "cnt_lo[gi][0]",
+  "nth": 1,
+  "note": "the carry is decided from the stored low half, not the one with the pending event added",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.8
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_kept_on_high_write",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= cnt_ev & lo_ones;",
+  "nth": 1,
+  "note": "a write to the high half in the cycle the low half wraps keeps the carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 26.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_carry_lost_on_low_write",
+  "file": "core/csr.v",
+  "old": "cnt_cy   <= cnt_ev & lo_ones & ~cnt_whi;",
+  "new": "cnt_cy   <= cnt_ev & lo_ones & ~(cnt_whi | cnt_wlo);",
+  "nth": 1,
+  "note": "a write to the low half in the cycle it wraps loses the carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 19.5
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_low",
+  "file": "core/csr.v",
+  "old": "CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = lo_now[0];",
+  "new": "CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = cnt_lo[0];",
+  "nth": 1,
+  "note": "a read of mcycle misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
   "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_high",
+  "file": "core/csr.v",
+  "old": "CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = hi_now[2];",
+  "new": "CSR_MINSTRETH, CSR_INSTRETH: csr_rdata = cnt_hi[2];",
+  "nth": 1,
+  "note": "a read of minstreth misses the pending carry",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 24.7
+ },
+ {
+  "unit": "csr",
+  "id": "late_read_stale_hpm",
+  "file": "core/csr.v",
+  "old": "7'h58, 7'h60: csr_rdata = lo_now[csr_addr[4:0]];",
+  "new": "7'h58, 7'h60: csr_rdata = cnt_lo[csr_addr[4:0]];",
+  "nth": 1,
+  "note": "a read of an hpm counter misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_dashboard_stale",
+  "file": "core/csr.v",
+  "old": "perf_cnt[31:0] = lo_now[2];",
+  "new": "perf_cnt[31:0] = cnt_lo[2];",
+  "nth": 1,
+  "note": "the dashboard's minstret misses the pending event",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.1
+ },
+ {
+  "unit": "csr",
+  "id": "late_trap_blocks_nothing",
+  "file": "core/csr.v",
+  "old": "wire        cnt_wr = csr_en && !trap_enter;",
+  "new": "wire        cnt_wr = csr_en;",
+  "nth": 1,
+  "note": "a CSR write to a counter in a trap cycle is taken",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_instret_every_cycle",
+  "file": "core/csr.v",
+  "old": "cnt_ev[2] = instr_retired;",
+  "new": "cnt_ev[2] = 1'b1;",
+  "nth": 1,
+  "note": "minstret counts every cycle",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_no_inhibit",
+  "file": "core/csr.v",
+  "old": "cnt_ev = cnt_ev & ~mcountinhibit[16:0];",
+  "new": "cnt_ev = cnt_ev;",
+  "nth": 1,
+  "note": "mcountinhibit stops nothing",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_inhibit_late",
+  "file": "core/csr.v",
+  "old": "cnt_pend <= cnt_ev & ~cnt_wlo;",
+  "new": "cnt_pend <= (cnt_ev | (cnt_pend & mcountinhibit[16:0])) & ~cnt_wlo;",
+  "nth": 1,
+  "note": "an event pending when mcountinhibit is set is counted again",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.2
+ },
+ {
+  "unit": "csr",
+  "id": "late_high_decode",
+  "file": "core/csr.v",
+  "old": "cnt_whi[hi] = cnt_wr && csr_addr == 12'hB80 + {7'b0, hi[4:0]};",
+  "new": "cnt_whi[hi] = cnt_wr && csr_addr == 12'hB00 + {7'b0, hi[4:0]};",
+  "nth": 1,
+  "note": "a write to the low half's address writes the high half too",
+  "status": "killed",
+  "failed": 1,
+  "tests": 1,
+  "seconds": 1.3
  },
  {
   "unit": "bp",

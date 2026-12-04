@@ -116,6 +116,31 @@ def rand_inputs(rnd, hot):
                 hpm_ev=rnd.getrandbits(16))
 
 
+COUNTER_RW = [MCYCLE, MINSTRET, MCYCLEH, MINSTRETH] + HPMC + HPMCH
+
+
+def near_boundary(rnd, focus):
+    """Inputs that live around the 32-bit boundary of the counters (the counters count one cycle late and carry
+    into the high half one cycle later: doc/performance_counters.md): writes of 0xFFFFFFFF and its neighbours,
+    reads straight behind, mcountinhibit and event-number writes mixed in, events on most cycles."""
+    def w():
+        return rnd.choice([0xFFFF_FFFF, 0xFFFF_FFFE, 0xFFFF_FFFD, 0xFFFF_FFFF, 0, 1, 0x7FFF_FFFF]) if rnd.random() < .8 else rnd.getrandbits(32)
+    r = rnd.random()
+    if r < .5:      # the counter this stretch of the test is about: its machine and user addresses, both halves
+        addr, op = rnd.choice([0xB00 + focus, 0xB80 + focus, 0xB80 + focus, 0xC00 + focus, 0xC80 + focus]), rnd.choice([1, 1, 2, 3])
+    elif r < .6: addr, op = rnd.choice(COUNTER_RW), rnd.choice([1, 1, 2, 3])
+    elif r < .8: addr, op = rnd.choice([CYCLE, INSTRET, CYCLEH, INSTRETH] + UHPMC + [0xC83 + rnd.randrange(14)]), 1
+    elif r < .9: addr, op = MCOUNTINHIBIT, 1
+    else: addr, op = rnd.choice(HPME), 1
+    wd = w()
+    if addr == MCOUNTINHIBIT: wd = rnd.choice([0, 0, 0xFFFF_FFFF, rnd.getrandbits(32), 1, 4, 5])
+    if addr in HPME: wd = rnd.randrange(0, 18)
+    return dict(en=int(rnd.random() < (.45 if addr in COUNTER_RW else .5)), addr=addr, op=op, wdata=wd,
+                trap=int(rnd.random() < .03), trap_cause=w(), trap_val=w(), trap_pc=w(), mret=0,
+                ext=int(rnd.random() < .3), tim=int(rnd.random() < .3), retired=int(rnd.random() < .8), seed=w(),
+                hpm_ev=rnd.getrandbits(16) | rnd.getrandbits(16))
+
+
 @cocotb.test()
 async def csr_random_against_model(dut):
     cocotb.start_soon(Clock(dut.clk, 10, "ns").start())
@@ -125,6 +150,12 @@ async def csr_random_against_model(dut):
     cov.declare("op", ["csrrw", "csrrs", "csrrc"])
     cov.declare("event", ["trap", "mret", "irq_pending_ext", "irq_pending_timer", "irq_both_ext_wins", "csrw_mstatus_with_mret", "csrw_mepc_with_mret",
                           "trap_and_csr_same_cycle", "inhibit_cycle", "inhibit_instret", "hpm_count", "hpm_inhibited", "hpm_event_reassign"])
+    # The counters' late count (registered event, 32 + 32 bits, carry one cycle later): each of these is a case a
+    # read, a write or mcountinhibit must still see exactly
+    cov.declare("late_count", ["low_wraps", "low_wraps_then_high_read", "low_wraps_then_low_read", "read_after_event",
+                               "write_low_at_wrap", "write_high_at_wrap", "write_high_after_wrap", "write_low_after_event", "write_high_after_event",
+                               "csrrs_counter_after_event", "inhibit_set_after_event", "inhibit_clear_before_event",
+                               "trap_cycle_event_kept", "write_low_with_event_dropped"])
     names = {MSTATUS: "mstatus", MIE: "mie", MTVEC: "mtvec", MSCRATCH: "mscratch", MEPC: "mepc", MCAUSE: "mcause", MTVAL: "mtval", MIP: "mip",
              MCYCLE: "mcycle", MINSTRET: "minstret", MCYCLEH: "mcycleh", MINSTRETH: "minstreth", MCOUNTINHIBIT: "mcountinhibit", MHARTID: "mhartid", SEED: "seed", MISA: "misa"}
     m = Model()
@@ -137,8 +168,10 @@ async def csr_random_against_model(dut):
     dut.rst_n.value = 1
     rnd = random.Random(61)
     hot = [MSTATUS, MIE, MTVEC, MSCRATCH, MEPC, MCAUSE, MTVAL, MIP, MCOUNTINHIBIT, MCYCLE, MINSTRETH, HPME[0], HPME[5], HPMC[0], HPMC[5], HPMCH[3], MCYCLEH, CYCLE, SEED, MISA]
-    for cyc in range(30000):
-        i = rand_inputs(rnd, hot)
+    prev_ev = {}          # per counter: did it count at the previous clock edge
+    prev_wrap = set()     # counters whose low half wrapped at the previous clock edge
+    for cyc in range(60000):
+        i = rand_inputs(rnd, hot) if cyc < 30000 else near_boundary(rnd, ([0, 2] + list(range(3, 17)))[(cyc // 120) % 16])
         if cyc % 997 == 0: i["en"], i["addr"], i["op"], i["wdata"] = 1, MCOUNTINHIBIT, 1, 0      # let the counters run now and then
         # drive on the falling edge; the rising edge in between samples them
         dut.csr_en.value, dut.csr_addr.value, dut.csr_op.value, dut.csr_wdata.value = i["en"], i["addr"], i["op"], i["wdata"]
@@ -184,6 +217,36 @@ async def csr_random_against_model(dut):
             if 0 < e <= 16 and i["hpm_ev"] >> (e - 1) & 1:
                 cov.hit("event", "hpm_inhibited" if m.r["inhibit"] >> n & 1 else "hpm_count")
         if i["en"] and i["addr"] in HPME: cov.hit("event", "hpm_event_reassign")
+        # the late count's cases (before the step: the state the read and the write see)
+        cur_ev, cur_wrap = {}, set()
+        for n in [0, 2] + list(range(3, 17)):
+            if n == 0: cur_ev[n] = not m.r["inhibit"] & 1
+            elif n == 2: cur_ev[n] = bool(i["retired"]) and not m.r["inhibit"] & 4
+            else:
+                e = m.hpme[n]
+                cur_ev[n] = (not m.r["inhibit"] >> n & 1) and 0 < e <= 16 and bool(i["hpm_ev"] >> (e - 1) & 1)
+            val = m.r["mcycle"] if n == 0 else m.r["minstret"] if n == 2 else m.hpmc[n]
+            if cur_ev[n] and val & M32 == M32: cur_wrap.add(n); cov.hit("late_count", "low_wraps")
+        a, cn = i["addr"], i["addr"] & 31
+        rd_n = {MCYCLE: 0, CYCLE: 0, MCYCLEH: 0, CYCLEH: 0, MINSTRET: 2, INSTRET: 2, MINSTRETH: 2, INSTRETH: 2}.get(a, cn if 3 <= cn <= 16 and a >> 5 in (0x58, 0x5C, 0x60, 0x64) else None)
+        if rd_n is not None:
+            high = a in (MCYCLEH, CYCLEH, MINSTRETH, INSTRETH) or (a >> 5) in (0x5C, 0x64)
+            if rd_n in prev_wrap: cov.hit("late_count", "low_wraps_then_high_read" if high else "low_wraps_then_low_read")
+            if prev_ev.get(rd_n): cov.hit("late_count", "read_after_event")
+            if i["en"] and not i["trap"] and a in COUNTER_RW:
+                if (a >> 5) == 0x58 or a in (MCYCLE, MINSTRET):
+                    if cur_ev[rd_n] and rd_n in cur_wrap: cov.hit("late_count", "write_low_at_wrap")
+                    if prev_ev.get(rd_n): cov.hit("late_count", "write_low_after_event")
+                    if cur_ev[rd_n]: cov.hit("late_count", "write_low_with_event_dropped")
+                else:
+                    if cur_ev[rd_n] and rd_n in cur_wrap: cov.hit("late_count", "write_high_at_wrap")
+                    if rd_n in prev_wrap: cov.hit("late_count", "write_high_after_wrap")
+                    if prev_ev.get(rd_n): cov.hit("late_count", "write_high_after_event")
+                if op in (2, 3): cov.hit("late_count", "csrrs_counter_after_event") if prev_ev.get(rd_n) else None
+        if i["en"] and not i["trap"] and a == MCOUNTINHIBIT and any(prev_ev.values()): cov.hit("late_count", "inhibit_set_after_event")
+        if i["en"] and not i["trap"] and a == MCOUNTINHIBIT and m.r["inhibit"] & 5 and any(cur_ev.values()): cov.hit("late_count", "inhibit_clear_before_event")
+        if i["trap"] and any(cur_ev.values()): cov.hit("late_count", "trap_cycle_event_kept")
+        prev_ev, prev_wrap = cur_ev, cur_wrap
         m.step(i)
         await FallingEdge(dut.clk)
         # a state check through the dashboard port: minstret and the hpm counters' low words

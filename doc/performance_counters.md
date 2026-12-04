@@ -32,8 +32,46 @@ nothing relies on it.
 **Not implemented.** `time` (0xC01) and `mcounteren`. With no user mode there is nothing to enable, and the
 timer peripheral is memory-mapped. An access to either, or to `mhpmcounter17` and up, raises illegal instruction.
 
+## Step 3: counted one cycle late, read exactly (timing)
+
+On the FPGA the worst setup path was the redirect and counter loop (`doc/fmax_study.md`, step 1a): the forwarding
+compare, the mispredict, the performance events, and the clock enable of a 64-bit counter. The counters are therefore
+built so that an event reaches two flip-flops and nothing wider.
+
+| Part | Before | Now |
+|---|---|---|
+| Counter | one 64-bit register, a 64-bit increment, enabled by the event (and by `mcountinhibit`) | two 32-bit halves, `cnt_lo` and `cnt_hi`, in `rtl/core/csr.v` |
+| Event | the enable of the 64-bit register in the same cycle | registered as `cnt_pend` (one bit per counter) and added to the low half in the next cycle |
+| Carry | out of the 64-bit increment, same cycle | registered as `cnt_cy` with the event (the low half, with any pending event added, was all ones) and added to the high half in the next cycle |
+| Read | the register | the value the next cycle stores: the low half plus `cnt_pend`, the high half plus `cnt_cy` |
+
+The counter is late by one cycle in the flip-flops and **not** late to software: every read, the dashboard's
+`perf_cnt` and the testbenches' hierarchical references (`u_csr.mcycle`, `u_csr.minstret`, `u_csr.hpmc[n]`) see the
+value a counter that counted at once would hold. The cost is a one-bit incrementer in front of the read multiplexer
+instead of behind the event, not a cycle of latency. The registered event takes `mcountinhibit` as it was in the cycle
+of the event, and a write to the low half stops the event being registered, so a write still replaces that
+cycle's increment. The carry follows the same rules as before: a write to the low half in the cycle it wraps still carries
+into the high half (the increment ran first, only the written half is replaced), and a write to the high half in that
+cycle replaces the carry. Nothing about the counters' values changes; the timing of the pipeline does not change at all.
+
+**Found on the way (not changed here).** Every CSR instruction writes its result back to the CSR, including a plain
+`csrr` (the read-modify-write that serves `csrrw`, `csrrs` and `csrrc`; `csr_en` in `brv32p_core.v` does not tell a read
+from a write). For a counter that write replaces the increment of the cycle it happens in, so a read of `mcycle`
+loses one cycle and a read of `minstret` loses the instruction retiring in that cycle, and a `csrr` of a low half in the
+cycle it wraps carries into the high half without wrapping, so the high half reads one too high afterwards. The
+counters are therefore short by about one count per CSR read (small against any benchmark, and masked from Spike, which
+counts differently), and the cycle and instruction figures in the benchmark documents include that. The late count keeps
+the behaviour exactly (a change would move every quoted cycle count by one per read); `tests/directed/csr_counters_exact.S`
+pins it. Fixing it is a separate change.
+
 ## How it is verified
 
+- `tests/directed/csr_counters_exact.S` (core only, not in lockstep) pins what a read returns around events, writes,
+  the 32-bit boundary and `mcountinhibit`: back-to-back reads of `minstret`, `cycle` and `mcycle`, a write and a read
+  straight behind it, the low half just below the wrap read in turn with the high half, `mcycle` across the boundary,
+  an `mhpmcounter` counting retired branches read straight behind them and across the boundary, and `mcountinhibit`
+  set and cleared next to events. Its expected values were taken from the build before the late count, and it passes
+  on both.
 - `tests/directed/csr_counters.S` runs on the RTL and on Spike. Spike counts one cycle per instruction, so the
   values differ and the test checks only what is true of both: the carry, the alias and a monotone read.
 - `tests/isa/lockstep.py` masks the register write of any `csr` read of a counter (it compares the instruction,

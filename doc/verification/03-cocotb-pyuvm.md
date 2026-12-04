@@ -43,7 +43,7 @@ Each bench has the same four parts, and the pattern is the useful thing to take 
 | `test_decoder.py` | `decoder.v` | 4,400 words over every base format against the model (control fields, immediate, register fields); the scalar-crypto routing; each documented extension encoding must be legal and a one-field near miss of it illegal; every other word in the two custom opcodes illegal; "an illegal word has no side effect" as a property | 67 |
 | `test_rvc.py` | `compressed_decoder.v` | all 49,152 compressed encodings (the whole 16-bit space with bits [1:0] not 3) against the RV32C tables, with the next instruction's half-word varying; 2,000 32-bit words pass through | 28 |
 | `test_hazard.py` | `hazard_unit.v` | 7,500 input vectors (register numbers from a set of five so equalities are common): forwarding priority and the `x0` rule, load-use, mul-use, csr-use, their priority against a busy divider, mispredict and trap flushes; plus invariants checked without the model | 21 |
-| `test_csr.py` | `csr.v` | 30,000 cycles of random CSR reads and writes, traps, `mret`, interrupt inputs, counter events and `mcountinhibit` against a cycle-accurate model; every output compared every cycle, including the `mret` forwarding cases that V2 found a bug in | 36 |
+| `test_csr.py` | `csr.v` | 60,000 cycles of random CSR reads and writes, traps, `mret`, interrupt inputs, counter events and `mcountinhibit` against a cycle-accurate model (the second 30,000 live around the 32-bit boundary of the counters, one counter at a time); every output compared every cycle, including the `mret` forwarding cases that V2 found a bug in and the counters' late count (a wrap then a read, a write in the cycle a half wraps, `mcountinhibit` next to an event) | 51 |
 | `test_bp.py` | `branch_predictor.v` (default build: 2-bit BHT, 64-entry BTB, 4-entry return-address stack) | 40,000 cycles of random fetch addresses (with BTB and BHT aliases), branch and jump updates (every row of the hint table), redirects and predicted calls and returns against a model written from `doc/branch_prediction.md`; all four prediction outputs compared every cycle; a directed call and return sequence six deep, and a redirect in the cycle a call commits (added 2 Dec 2026) | 21 |
 
 **The multiplier has no unit bench.** The multiplies are not in `muldiv.v`: they are computed inline in the core's
@@ -199,12 +199,12 @@ survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass fi
 | hazard | 16 | 16 | 0 | 0 | 100% |
 | decoder | 31 | 31 | 0 | 0 | 100% |
 | rvc | 14 | 14 | 0 | 0 | 100% |
-| csr | 20 | 20 | 0 | 0 | 100% |
+| csr | 38 | 38 | 0 | 0 | 100% |
 | bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 174 | 168 | 6 | 0 | 97% |
+| all | 192 | 186 | 6 | 0 | 97% |
 
-168 of 174 killed (97%), 0 invalid (3 Dec 2026, with the B extension). Log: `tests/units/logs/mutation.md`, `mutation.json`.
+186 of 192 killed (97%), 0 invalid (3 Dec 2026, with the B extension and the counters counted one cycle late: 18 new CSR mutants for the pending bit, the carry and the read path). Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
 **The B extension (unit `zb`, the Zba, Zbb and Zbs instructions of `zk_unit.v`; 35 mutants, 9 more in the decoder and 1 in the CSR file).** The bench
 (`test_zb.py`) drives all 29 instructions against `refmodels.zb`, a Python model written from the bit-manipulation specification,

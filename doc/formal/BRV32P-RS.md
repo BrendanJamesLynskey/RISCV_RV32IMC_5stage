@@ -4,7 +4,7 @@ docnum: BRV32P-RS
 revision: 1.0
 date: 2026-12-03
 status: Released
-abstract: The requirements of the BRV32P RISC-V core and its SoC, in the layout of ISO/IEC/IEEE 29148. Each of the 81 requirements has an identifier, an acceptance criterion, a verification method and a status, and the traceability table links each one to its evidence in the repository, including what ran on the FPGA board. The requirement, traceability and rationale tables are copied at build time from doc/specification.md, the maintained specification, so this document cannot disagree with it. Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock. 57 requirements are met, 12 partly met and 11 pending, and none is not met; each open one is listed with what comes next.
+abstract: The requirements of the BRV32P RISC-V core and its SoC, in the layout of ISO/IEC/IEEE 29148. Each of the 82 requirements has an identifier, an acceptance criterion, a verification method and a status, and the traceability table links each one to its evidence in the repository, including what ran on the FPGA board. The requirement, traceability and rationale tables are copied at build time from doc/specification.md, the maintained specification, so this document cannot disagree with it. Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock. 57 requirements are met, 12 partly met and 11 pending, and none is not met; each open one is listed with what comes next.
 ---
 
 ## Document control
@@ -66,7 +66,7 @@ BRV32P is a 32-bit RISC-V core built from an original design, in Verilog-2001, w
 
 | Feature | Value |
 |---|---|
-| Instruction set | RV32IMAC (Machine mode only), the ratified B extension (Zba, Zbb, Zbs), and the ratified scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne, Zknh, the data-independent-timing set Zkt and the entropy source Zkr |
+| Instruction set | RV32IMAC (Machine mode only), the ratified B extension (Zba, Zbb, Zbs), Zcb, Zicond, and the ratified scalar-crypto extensions Zbkb, Zbkc, Zbkx, Zknd, Zkne, Zknh, the data-independent-timing set Zkt and the entropy source Zkr |
 | Custom extensions | Xbrvdsp (40-bit multiply-accumulate, address generators, hardware loops, saturating and packed operations); finite-field operations for GF(2^8) and GF(2); packed arithmetic mod q for ML-KEM |
 | Pipeline | Five stages, in order, full forwarding, stalls for load-use, mul-use and csr-use; selectable branch predictor (five kinds) |
 | Caches | 8 KB two-way instruction cache; 2 KB two-way write-through data cache; peripheral window uncached |
@@ -295,7 +295,7 @@ The tables in this section are copied, unedited, from `doc/specification.md` whe
 
 ### ISA and compliance
 
-The core implements RV32IMAC in Machine mode, with the ratified B extension (REQ-ISA-7), checked instruction by instruction against Spike and, for the retire
+The core implements RV32IMAC in Machine mode, with the ratified B extension, Zcb and Zicond (REQ-ISA-7, REQ-ISA-8), checked instruction by instruction against Spike and, for the retire
 stream, by bounded proof. The A extension is specified for one hart. Virtual memory is a stated limit.
 
 @@table doc/specification.md "ISA and compliance" 1@@
@@ -348,7 +348,7 @@ cycle by cycle against a software replay of the trace.
 The SoC on the Nexys A7-100T, at the fixed 50 MHz board clock. Every board build meets timing there (REQ-FPGA-2), with
 setup slack from +0.220 ns to +1.685 ns (Vivado, one run per build; with the 8 KB I-cache and call and return prediction of 3 Dec 2026 the board-top build has +0.910 ns and the soak build +0.695 ns, and the other builds are still to be rebuilt at 8 KB). REQ-FPGA-5 asks for at least +0.5 ns and is Partly
 met: the two builds that were below it (board top and soak) have +0.910 ns and +0.695 ns with the 8 KB I-cache and call and return prediction, and the other builds are still to be rebuilt at that size. Every build has run on the project's own board (REQ-FPGA-6). The out-of-context Fmax of the
-SoC without the board's top level, 60.0 MHz ([R5], 3 Dec 2026, 8 KB I-cache and call and return prediction; 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the run-to-run noise; tool estimate), is reported as a characteristic. REQ-FPGA-3 rests on
+SoC without the board's top level, 66.1 MHz ([R5], 4 Dec 2026, with the counters counted one cycle late, Zcb and Zicond; 60.0 MHz before the late count, with the 8 KB I-cache and call and return prediction; 57.2 MHz before call and return prediction and 58.7 MHz with the 2 KB I-cache, the same path, inside the run-to-run noise; tool estimate), is reported as a characteristic. REQ-FPGA-3 rests on
 a tool estimate and is therefore Partly met.
 
 @@table doc/specification.md "FPGA implementation" 1@@
@@ -411,12 +411,12 @@ Requirements on the verification itself:
 
 ### Status by area
 
-Counted from the status column of the requirement tables in `doc/specification.md` on 2 December 2026, by
+Counted from the status column of the requirement tables in `doc/specification.md` on 3 December 2026, by
 `doc/formal/fig/make_rs_figs.py` (which prints the same counts when it draws Figure 2).
 
 | Area | Met | Partly met | Not met | Pending | Total |
 |---|---|---|---|---|---|
-| ISA | 6 | 1 | 0 | 0 | 7 |
+| ISA | 7 | 1 | 0 | 0 | 8 |
 | UA | 4 | 1 | 0 | 0 | 5 |
 | PERF | 1 | 2 | 0 | 1 | 4 |
 | EXT | 5 | 0 | 0 | 0 | 5 |
@@ -429,7 +429,7 @@ Counted from the status column of the requirement tables in `doc/specification.m
 | VS | 0 | 0 | 0 | 6 | 6 |
 | TH | 19 | 0 | 0 | 0 | 19 |
 | VER | 6 | 2 | 0 | 0 | 8 |
-| **All** | **59** | **13** | **0** | **9** | **81** |
+| **All** | **60** | **13** | **0** | **9** | **82** |
 
 ![Requirement status by area, counted from the status column of doc/specification.md (3 December 2026). A count of statuses, not a measurement.](fig/rs_compliance.svg)
 
@@ -512,6 +512,10 @@ when the document is built.
 #### REQ-ISA-7: the B extension, at the 50 MHz clock
 
 @@include doc/specification.md "REQ-ISA-7: the B extension, at the 50 MHz clock"@@
+
+#### REQ-ISA-8: Zcb and Zicond
+
+@@include doc/specification.md "REQ-ISA-8: Zcb and Zicond"@@
 
 #### REQ-UA-1: five stages with forwarding, three stall kinds
 

@@ -14,6 +14,8 @@
 # swaps, calls on a skipped path, ECALL in a subroutine); the seeds without it are unchanged too (TAG "rndc").
 # ZB=1 adds the bitmanip block (Zba, Zbb, Zbs: chains, branch operands, addresses, behind M and loads) and the B extension
 # to the assembler and Spike; it combines with AMO=1 and CALLS=1 (the CI uses TAG "rndb", "rndba" and "rndbc").
+# ZC=1 adds the zcb block (Zcb: c.lbu, c.lhu, c.lh, c.sb, c.sh, c.zext.b, c.sext.b, c.zext.h, c.sext.h, c.not, c.mul; Zicond: czero.eqz,
+# czero.nez) and _zcb_zicond to the assembler and Spike; use it with ZB=1 (CI: ZB=1 ZC=1 plain, with AMO and with calls; TAG "rndz", "rndza", "rndzc").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -30,6 +32,8 @@ GENARG=""
 if [ "${AMO:-0}" = 1 ]; then MARCH=rv32imac_zicsr_zifencei; GENARG=amo; fi
 if [ "${CALLS:-0}" = 1 ]; then GENARG="$GENARG calls"; fi
 if [ "${ZB:-0}" = 1 ]; then MARCH="${MARCH}_zba_zbb_zbs"; GENARG="$GENARG zb"; fi
+# ZC=1: Zcb and Zicond (the zcb block); Zcb's extensions are Zbb's, so ZB=1 goes with it
+if [ "${ZC:-0}" = 1 ]; then MARCH="${MARCH}_zcb_zicond"; GENARG="$GENARG zc"; fi
 [ -x "$SPIKE" ] || { echo "spike not found (set SPIKE)"; exit 2; }
 
 iverilog -g2005 ${IVFLAGS:-} -o "$B/tb_isa.vvp" -I "$ROOT/rtl/pkg" -I "$ROOT/rtl/core" \

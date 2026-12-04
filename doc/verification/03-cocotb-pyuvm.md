@@ -187,24 +187,24 @@ the shipped 64 sets passes with the same coverage.
 ## 4. Mutation testing
 
 A bench that passes proves less than it seems. `tests/units/mutate.py` copies an RTL file, applies one seeded fault
-from `tests/units/mutants.py` (174 of them: a sign dropped, two bits swapped, a guard removed, a priority
+from `tests/units/mutants.py` (212 of them: a sign dropped, two bits swapped, a guard removed, a priority
 reversed, a constant changed), runs the unit's bench on the copy and records whether it failed: killed, or
 survived. The RTL in `rtl/` is never touched, and the unmutated RTL must pass first.
 
 | Unit | Mutants | Killed | Survived | Invalid | Kill rate |
 |---|---|---|---|---|---|
 | alu | 12 | 12 | 0 | 0 | 100% |
-| zb | 35 | 33 | 2 | 0 | 94% |
+| zb | 40 | 38 | 2 | 0 | 95% |
 | muldiv | 14 | 13 | 1 | 0 | 93% |
 | hazard | 16 | 16 | 0 | 0 | 100% |
-| decoder | 31 | 31 | 0 | 0 | 100% |
-| rvc | 14 | 14 | 0 | 0 | 100% |
+| decoder | 34 | 34 | 0 | 0 | 100% |
+| rvc | 26 | 26 | 0 | 0 | 100% |
 | csr | 38 | 38 | 0 | 0 | 100% |
 | bp | 17 | 17 | 0 | 0 | 100% |
 | dcache | 15 | 12 | 3 | 0 | 80% |
-| all | 192 | 186 | 6 | 0 | 97% |
+| all | 212 | 206 | 6 | 0 | 97% |
 
-186 of 192 killed (97%), 0 invalid (3 Dec 2026, with the B extension and the counters counted one cycle late: 18 new CSR mutants for the pending bit, the carry and the read path). Log: `tests/units/logs/mutation.md`, `mutation.json`.
+206 of 212 killed (97%), 0 invalid (4 Dec 2026, with the B extension, Zcb and Zicond, and the counters counted one cycle late: 20 Zcb and Zicond mutants and 18 CSR mutants for the pending bit, the carry and the read path). Log: `tests/units/logs/mutation.md`, `mutation.json`.
 
 **The B extension (unit `zb`, the Zba, Zbb and Zbs instructions of `zk_unit.v`; 35 mutants, 9 more in the decoder and 1 in the CSR file).** The bench
 (`test_zb.py`) drives all 29 instructions against `refmodels.zb`, a Python model written from the bit-manipulation specification,
@@ -217,7 +217,14 @@ the group selects, `rol` rotating right, `andn`, `orn`, `xnor`, `rev8` wrong) an
 group left out, the write-back select dropped for the OP or the OP-IMM forms) and `misa` without the B bit. All are killed except two survivors that are equivalent:
 `mm_le` (the unsigned compare written `<=`: for equal operands `min`, `max` pick the other operand, which holds the same
 value) and `clz_step16` (a stray one shifted into the low bit by the 16-bit step matters only when the operand is zero, which
-the zero test overrides). One decoder mutant, `zk_rori_missing` (`rori` not routed), survived the first run of the new bench because
+the zero test overrides).
+
+**Zcb and Zicond (20 more mutants: 12 in the RV32C expander, 5 in `zk_unit`, 3 in the decoder).** The RV32C bench (`test_rvc.py`) checks all 49,152 compressed encodings against `refmodels.expand_c`, now with Zcb's eleven instructions as legal and the rest of their space reserved (39 coverage bins); `test_zb.py`
+checks `czero.eqz` and `czero.nez` (51 bins). The expander mutants: the byte offset bits swapped, `c.lh` and `c.lhu` exchanged, `c.sb` expanding to `sh`, `c.sh` with bit 6 set accepted, the halfword offset bit placed at bit 0, `c.mul` as an add, `c.sext.b` as `sext.h`,
+`c.zext.b` masking 7 bits, `c.not` xoring 255, `c.zext.h` as `packh`, the RV64-only `c.zext.w` accepted, and the whole quadrant-0 group unrouted; the unit and decoder mutants: `czero.eqz` inverted, `czero.nez` as `czero.eqz`, the result `rs2` instead of `rs1`, the
+`funct7` wrong, `czero.nez` unrouted, and the write-back select not set. All 20 are killed.
+
+One decoder mutant, `zk_rori_missing` (`rori` not routed), survived the first run of the new bench because
 the extra decoder vectors had diluted the random draw that used to hit it; a direct vector for `rori` was added and it is killed.
 
 **The branch predictor (unit `bp`, added 3 Dec 2026), 17 mutants, all killed:** a return that does not pop the committed or the speculative stack, x5 not a link register,

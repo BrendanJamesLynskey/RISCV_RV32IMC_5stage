@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Constrained-random instruction stream generator for BRV32P (RV32IMC + Zicsr, and A on request).
 
-Usage: gen_random.py <seed> [blocks] [amo] [calls] [zb] [--irq] > test.S
+Usage: gen_random.py <seed> [blocks] [amo] [calls] [zb] [zc] [--irq] > test.S
 
 With --irq (stage V4) the same program carries an interrupt environment: a handler for the timer and the
 external interrupt, and an initialisation block that runs only when a flag word in memory is non-zero. Spike
@@ -13,6 +13,8 @@ With amo, A-extension blocks are added (LR/SC pairs and AMOs). amo and --irq are
 the reservation on the core and not in Spike, so an interrupt between an LR and its SC would differ from Spike.
 
 With zb, a bitmanip block is added (the B extension: Zba, Zbb and Zbs); needs _zba_zbb_zbs on both sides.
+With zc, a zcb block is added (Zcb's 16-bit loads, stores, extensions, c.not and c.mul, and Zicond's czero.eqz and czero.nez);
+needs _zcb_zicond on both sides, and _zba_zbb_zbs as well (c.sext.b and the other Zcb extensions are Zbb's).
 
 A small generator of our own (riscv-dv's pygen does not target a core with a
 bare trap environment like this one, and needs a Python 3 stack that is not
@@ -41,6 +43,12 @@ each of one category, chosen with weights:
            WB), as the operand of a branch, as the address of a load, behind a multiply, a divide and a
            load, with shift amounts 0 to 31 (and above 31 in a register: only the low five bits count)
 
+  zcb      (only with the argument "zc"; the seeds without it are unchanged) Zcb and Zicond: c.lbu, c.lhu, c.lh, c.sb and
+           c.sh on the data buffer (offsets 0 to 3, halves 0 and 2), c.zext.b, c.sext.b, c.zext.h, c.sext.h, c.not and c.mul
+           on corner-value registers, in chains, straight behind a load, as a branch operand, mixed with 32-bit
+           instructions so those straddle fetch words; czero.eqz and czero.nez with the condition zero and non-zero,
+           the result used at once
+
 Every program ends by writing 1 to tohost (RVTEST_PASS). Control flow is
 forward-only apart from loops with a dedicated counter, so every program stops.
 Register use: x8 is the data-buffer base, x28 the loop counter, x29/x30 the
@@ -66,7 +74,7 @@ BUF_WORDS = 64
 
 
 class Gen:
-    def __init__(self, seed, blocks, amo=False, irq=False, calls=False, zb=False):
+    def __init__(self, seed, blocks, amo=False, irq=False, calls=False, zb=False, zc=False):
         if amo and irq:
             raise SystemExit("gen_random.py: amo and --irq are not combined (a trap clears the reservation on the core, not in Spike)")
         self.amo = amo
@@ -79,6 +87,9 @@ class Gen:
         self.zb = zb
         if zb:
             self.CATS = self.CATS + [("bitmanip", 5)]
+        self.zc = zc
+        if zc:
+            self.CATS = self.CATS + [("zcb", 5)]
         self.subs = []                 # subroutine bodies, placed after the pass sequence
         self.nsub = 0
         self.r = random.Random(seed)
@@ -169,6 +180,40 @@ class Gen:
         self.e(f"lw {ld}, {self.r.randrange(0, BUF_WORDS * 4, 4)}(x8)")
         self.e(f"{self.r.choice(ZB_RR)} {a}, {ld}, {b}")
         self.e(f"sw {a}, {self.r.randrange(0, BUF_WORDS * 4, 4)}(x8)")
+
+    def b_zcb(self):
+        r = self.r
+        def c(): return f"x{r.choice(CPOOL)}"          # a register a compressed instruction can name, not the buffer base x8
+        a, b = c(), c()
+        for _ in range(r.randint(5, 12)):
+            k = r.random()
+            if k < 0.2:
+                self.e(f"c.lbu {c()}, {r.randint(0, 3)}(x8)")
+            elif k < 0.3:
+                self.e(f"{r.choice(['c.lhu', 'c.lh'])} {c()}, {r.choice([0, 2])}(x8)")
+            elif k < 0.4:
+                self.e(f"c.sb {c()}, {r.randint(0, 3)}(x8)")
+            elif k < 0.5:
+                self.e(f"c.sh {c()}, {r.choice([0, 2])}(x8)")
+            elif k < 0.7:
+                self.e(f"{r.choice(['c.zext.b', 'c.sext.b', 'c.zext.h', 'c.sext.h', 'c.not'])} {r.choice([a, b])}")
+            elif k < 0.78:
+                self.e(f"c.mul {r.choice([a, b])}, {r.choice([a, b, c()])}")
+            elif k < 0.9:
+                self.e(f"{r.choice(['czero.eqz', 'czero.nez'])} {self.reg()}, {self.reg()}, {r.choice([self.reg(), self.reg(), 'x0'])}")
+            else:
+                self.e(f"{r.choice(RR[:10])} {r.choice([a, b])}, {a}, {b}")      # a 32-bit instruction between, so some straddle
+            if r.random() < 0.2:
+                self.e("c.nop")
+        d = self.reg()
+        self.e(f"{r.choice(['czero.eqz', 'czero.nez'])} {d}, {a}, {b}")
+        lbl = self.label()
+        self.e(f"{r.choice(BR)} {d}, {self.reg()}, {lbl}")
+        self.e(f"c.not {a}")
+        self.out.append(lbl + ":")
+        self.e(f"c.lbu {a}, {r.randint(0, 3)}(x8)")                # a load straight into a use
+        self.e(f"c.zext.h {a}")
+        self.e(f"c.mul {a}, {b}")
 
     def b_chain(self):
         # each instruction reads the previous one's result: forwarding from EX, MEM and WB, mul/div use
@@ -624,4 +669,4 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
     blocks = int(args[0]) if args else 60
     sys.stdout.write(Gen(seed, blocks, amo="amo" in args[1:], irq="--irq" in sys.argv, calls="calls" in args[1:],
-                         zb="zb" in args[1:]).program())
+                         zb="zb" in args[1:], zc="zc" in args[1:]).program())

@@ -1,12 +1,13 @@
 // ============================================================================
-// zk_unit.v — ratified scalar cryptography for RV32 (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd) and the
-// ratified B extension (Zba, Zbb, Zbs)
+// zk_unit.v — ratified scalar cryptography for RV32 (Zbkb, Zbkc, Zbkx, Zknh, Zkne, Zknd), the
+// ratified B extension (Zba, Zbb, Zbs) and Zicond
 // ============================================================================
 // B extension (Zba + Zbb + Zbs), on the Zbkb datapath: Zbb's andn, orn, xnor, rol, ror, rori, rev8
 // and zext.h are Zbkb's, and run on the same logic below.
 //   Zba: sh1add, sh2add, sh3add
 //   Zbb: clz, ctz, cpop; max, maxu, min, minu; sext.b, sext.h; orc.b (the rest are Zbkb's)
 //   Zbs: bclr, bclri, bext, bexti, binv, binvi, bset, bseti
+// Zicond (conditional zero): czero.eqz rd = (rs2 == 0) ? 0 : rs1; czero.nez rd = (rs2 != 0) ? 0 : rs1
 // Zbkb (bit manipulation for cryptography):
 //   ror, rol, rori; andn, orn, xnor; pack, packh; brev8, rev8; zip, unzip
 // Zknh (SHA-2):
@@ -51,7 +52,8 @@ module zk_unit (
                           ((funct3 == 3'b001) || (funct3 == 3'b101 && funct7 == 7'b0100100));  // bset, bclr, binv, bext
   wire        sel_cnt   = is_imm && funct3 == 3'b001 && funct7 == 7'b0110000;                  // clz, ctz, cpop, sext.b, sext.h
   wire        sel_orcb  = is_imm && funct3 == 3'b101 && imm == 12'h287;
-  wire        sel_b     = sel_shadd || sel_mm || sel_bit || sel_cnt || sel_orcb;
+  wire        sel_czero = !is_imm && funct7 == 7'b0000111 && (funct3 == 3'b101 || funct3 == 3'b111);   // czero.eqz, czero.nez
+  wire        sel_b     = sel_shadd || sel_mm || sel_bit || sel_cnt || sel_orcb || sel_czero;
 
   // sh1add, sh2add, sh3add: (rs1 << n) + rs2, n = 1, 2, 3 for funct3 = 010, 100, 110
   wire [31:0] shadd_res = ((funct3[2:1] == 2'b01) ? {a[30:0], 1'b0} :
@@ -79,8 +81,11 @@ module zk_unit (
   // orc.b: each byte becomes 0xFF if any of its bits is set, else 0x00
   wire [31:0] orcb_res  = {{8{|a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}};
 
+  // czero.eqz (funct3 101) clears rd when rs2 is zero, czero.nez (funct3 111) when it is not
+  wire [31:0] czero_res    = ((b == 32'd0) ^ funct3[1]) ? 32'd0 : a;
+
   wire [31:0] b_result  = sel_shadd ? shadd_res : sel_mm ? mm_res : sel_bit ? bit_res :
-                          sel_cnt ? cnt_res : orcb_res;
+                          sel_czero ? czero_res : sel_cnt ? cnt_res : orcb_res;
 
   function [31:0] bitrev32(input [31:0] v);
     integer k;

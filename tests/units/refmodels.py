@@ -129,6 +129,8 @@ ZK_REG |= {((bs << 5) | lo, 0) for bs in range(4) for lo in (0b10001, 0b10011, 0
 # The B extension (Zba, Zbb, Zbs), the encodings Zbkb does not already have: sh1add/sh2add/sh3add, min/minu/max/maxu,
 # bclr, bext, binv, bset
 ZB_REG = {(0x10, 2), (0x10, 4), (0x10, 6), (0x05, 4), (0x05, 5), (0x05, 6), (0x05, 7), (0x24, 1), (0x24, 5), (0x34, 1), (0x14, 1)}
+# Zicond: czero.eqz, czero.nez (also sent to the extension unit)
+ZB_REG |= {(0x07, 5), (0x07, 7)}
 ZK_REG |= ZB_REG
 # OP_IMM: rori (funct7 0x30, funct3 5); the 12-bit-immediate forms
 ZK_IMM_12 = {(0x687, 5), (0x698, 5), (0x08F, 5), (0x08F, 1), (0x100, 1), (0x101, 1), (0x102, 1), (0x103, 1)}
@@ -224,6 +226,12 @@ def expand_c(c):
         if f3 in (2, 6):
             off = (bits(c, 5, 5) << 6) | (bits(c, 12, 10) << 3) | (bits(c, 6, 6) << 2)
             return (_i(off, rs1p, 2, rdp, OP_LOAD), False) if f3 == 2 else (_s(off, rdp, rs1p, 2, OP_STORE), False)
+        if f3 == 4:                                  # Zcb: c.lbu, c.lhu, c.lh, c.sb, c.sh (uimm[1:0] = bit 5, bit 6; halves: uimm[1] = bit 5)
+            sel, b6, b5 = bits(c, 12, 10), bits(c, 6, 6), bits(c, 5, 5)
+            if sel == 0: return _i((b5 << 1) | b6, rs1p, 4, rdp, OP_LOAD), False                  # c.lbu
+            if sel == 1: return _i(b5 << 1, rs1p, 1 if b6 else 5, rdp, OP_LOAD), False             # c.lh (bit 6 set), c.lhu
+            if sel == 2: return _s((b5 << 1) | b6, rdp, rs1p, 0, OP_STORE), False                  # c.sb
+            if sel == 3 and not b6: return _s(b5 << 1, rdp, rs1p, 1, OP_STORE), False              # c.sh
         return None, True
     if q == 1:
         imm6 = sx((bits(c, 12, 12) << 5) | bits(c, 6, 2), 6)
@@ -245,6 +253,15 @@ def expand_c(c):
             if sub == 1: return _r(0x20, bits(c, 6, 2), rs1p, 5, rs1p, OP_IMM), False
             if sub == 2: return _i(imm6, rs1p, 7, rs1p, OP_IMM), False
             sel = (bits(c, 12, 12) << 2) | bits(c, 6, 5)
+            if sel == 6: return _r(0x01, rdp, rs1p, 0, rs1p, OP_REG), False                       # Zcb c.mul
+            if sel == 7:                                                                           # Zcb one-operand forms
+                k = bits(c, 4, 2)
+                if k == 0: return _i(0xFF, rs1p, 7, rs1p, OP_IMM), False                          # c.zext.b: andi 255
+                if k == 1: return _i(0x604, rs1p, 1, rs1p, OP_IMM), False                         # c.sext.b
+                if k == 2: return _r(0x04, 0, rs1p, 4, rs1p, OP_REG), False                       # c.zext.h: pack with x0
+                if k == 3: return _i(0x605, rs1p, 1, rs1p, OP_IMM), False                         # c.sext.h
+                if k == 5: return _i(-1, rs1p, 4, rs1p, OP_IMM), False                            # c.not: xori -1
+                return None, True                                                                  # 100 is c.zext.w (RV64), 110 and 111 reserved
             if sel >= 4: return None, True
             f7, ff3 = [(0x20, 0), (0, 4), (0, 6), (0, 7)][sel]
             return _r(f7, rdp, rs1p, ff3, rs1p, OP_REG), False
@@ -310,6 +327,8 @@ def zb(x, a, b):
         if (f7, f3) == (0x30, 5): return _rotr(a, sh)                                               # ror
         if (f7, f3) == (0x30, 1): return _rotr(a, -sh)                                              # rol
         if (f7, f3) == (0x04, 4) and rs2 == 0: return a & 0xFFFF                                    # zext.h
+        if (f7, f3) == (0x07, 5): return 0 if b == 0 else a                                         # Zicond: czero.eqz
+        if (f7, f3) == (0x07, 7): return a if b == 0 else 0                                         # Zicond: czero.nez
         return None
     if op == OP_IMM:
         sh = rs2

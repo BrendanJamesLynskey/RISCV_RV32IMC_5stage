@@ -9,7 +9,8 @@
 # Usage: tests/embench/run_embench.sh [speed] [size] [cpi]     (default: speed size)
 #   cpi: also the CPI breakdown of every benchmark's timed window (CPI=1 run_one.sh,
 #        three at a time); the cycle counts must equal the speed run's
-#   CHIP=brv32p-b  the speed build for the B extension (-march rv32imac_zicsr_zba_zbb_zbs; chips/brv32p-b); EMB_BUILD=<dir>
+#   CHIP=brv32p-b  the speed build for the B extension (-march rv32imac_zicsr_zba_zbb_zbs; chips/brv32p-b); CHIP=brv32p-bz adds Zcb and
+#        Zicond (chips/brv32p-bz); EMB_BUILD=<dir>
 #        keeps its results apart from the default build's (default: tests/embench/build)
 # Needs: riscv64-unknown-elf-gcc, Verilator (tests/bench/sim.sh; a heavy job:
 #        take a slot first); the size score's pyelftools (0.31) is installed
@@ -51,7 +52,7 @@ if [ ! -f "$XL/lib/rv32imc/ilp32/libm.a" ]; then
   tar -C "$X" -xzf "$X/xpack.tar.gz" "$P/include" "$P/lib/rv32imc/ilp32/libc_nano.a" "$P/lib/rv32imc/ilp32/libm.a"
 fi
 # 3. this directory's configurations and target module, linked into the tree
-for d in chips/brv32p chips/brv32p-b chips/brv32p-size boards/brv32p; do
+for d in chips/brv32p chips/brv32p-b chips/brv32p-bz chips/brv32p-size boards/brv32p; do
   ln -sfn "$HERE/config/riscv32/$d" "$E/config/riscv32/$d"
 done
 ln -sf "$HERE/run_brv32p.py" "$E/pylib/run_brv32p.py"

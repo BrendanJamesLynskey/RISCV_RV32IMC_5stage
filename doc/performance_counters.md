@@ -42,7 +42,7 @@ built so that an event reaches two flip-flops and nothing wider.
 |---|---|---|
 | Counter | one 64-bit register, a 64-bit increment, enabled by the event (and by `mcountinhibit`) | two 32-bit halves, `cnt_lo` and `cnt_hi`, in `rtl/core/csr.v` |
 | Event | the enable of the 64-bit register in the same cycle | registered as `cnt_pend` (one bit per counter) and added to the low half in the next cycle |
-| Carry | out of the 64-bit increment, same cycle | registered as `cnt_cy` with the event (the low half, with any pending event added, was all ones) and added to the high half in the next cycle |
+| Carry | out of the 64-bit increment, same cycle | registered as two bits, the event (`cy_ev`) and "the low half, with any pending event added, was all ones and the high half was not written" (`cy_ok`), and their AND (`cnt_cy`) added to the high half in the next cycle; the AND sits after the flip-flops so that the late event reaches a flip-flop through no carry logic |
 | Read | the register | the value the next cycle stores: the low half plus `cnt_pend`, the high half plus `cnt_cy` |
 
 The counter is late by one cycle in the flip-flops and **not** late to software: every read, the dashboard's
@@ -54,15 +54,44 @@ cycle's increment. The carry follows the same rules as before: a write to the lo
 into the high half (the increment ran first, only the written half is replaced), and a write to the high half in that
 cycle replaces the carry. Nothing about the counters' values changes; the timing of the pipeline does not change at all.
 
-**Found on the way (not changed here).** Every CSR instruction writes its result back to the CSR, including a plain
-`csrr` (the read-modify-write that serves `csrrw`, `csrrs` and `csrrc`; `csr_en` in `brv32p_core.v` does not tell a read
-from a write). For a counter that write replaces the increment of the cycle it happens in, so a read of `mcycle`
-loses one cycle and a read of `minstret` loses the instruction retiring in that cycle, and a `csrr` of a low half in the
-cycle it wraps carries into the high half without wrapping, so the high half reads one too high afterwards. The
-counters are therefore short by about one count per CSR read (small against any benchmark, and masked from Spike, which
-counts differently), and the cycle and instruction figures in the benchmark documents include that. The late count keeps
-the behaviour exactly (a change would move every quoted cycle count by one per read); `tests/directed/csr_counters_exact.S`
-pins it. Fixing it is a separate change.
+## Step 4: a read does not write the counter back (a bug fix)
+
+**The bug.** Every CSR instruction wrote its result back to the CSR, including a plain `csrr` (which is CSRRS with
+rs1 = x0), CSRRC with rs1 = x0, and CSRRSI or CSRRCI with a zero immediate: `csr_en` in `brv32p_core.v` did not tell
+a read from a write. The privileged specification says these forms must not write the CSR and must not cause any
+write side effect. For a counter the write replaced the increment of the cycle it happened in, so:
+
+- a read of `mcycle` lost one cycle (two back-to-back reads of `mcycle` differed by 0, not 1, when nothing else
+  moved it);
+- a read of `minstret` lost the instruction retiring in that cycle (back-to-back reads gave the same value);
+- a `csrr` of a low half in the cycle it wraps carried into the high half without wrapping the low half, so the high
+  half read one too high afterwards.
+
+Every counter was therefore short by about one count per CSR read. Spike lockstep masks counter reads (`lockstep.py`),
+so no comparison could see it. It was found during the Fmax counter rework (step 3), while checking that reads were
+exact, and was left in place then so that step 3 changed no figure; it is fixed here.
+
+**The fix.** The decoder (`rtl/core/decoder.v`) gives the read-only forms `CTRL_CSR_OP[1:0] = 2'b00` (it already
+worked out which forms write, for the illegal-instruction rule below). `csr.v` writes only when `csr_en` and
+`csr_op[1:0] != 0` (`csr_wr`): no register write, no counter write, no replacement of the cycle's increment, no
+`mepc` forwarding to an `mret`, and no `mstatus` forwarding. Two rules are unchanged and still checked: a write to a
+read-only or unimplemented CSR is illegal-instruction (PR #89), so the read-only form of a read-only CSR (`csrr
+mhartid`, `csrr cycle`) does not trap; and Zkr's `seed` still traps on a read without a write. The result still goes
+to the destination register: only the write-back to the CSR is gone. The pipeline's timing does not change.
+
+**What a counter read means.** A read is taken in MEM and sees every instruction that retired before the previous
+cycle, plus the pending event (step 3). The instruction in WB in the same cycle retires in that cycle and is not
+yet in the value, so a read of `minstret` is 0 or 1 behind a count of instructions before it (1 when WB holds a
+valid instruction, 0 behind a bubble). Back-to-back reads therefore differ by exactly 1 per instruction in a
+steady stream, which is what `csr_counters_exact.S` checks, but the absolute value is not Spike's and a read after a
+bubble can be one higher than the same read in a steady stream. Spike lockstep therefore still masks counter reads:
+`minstret` could be compared as a difference from the first read, but the 0-or-1 offset makes that comparison fail
+on a pipeline that is correct. Adding the instruction in WB to the read would remove the offset at the price of a
+second incrementer in front of the read multiplexer; that is a separate decision.
+
+**Figures that moved.** Only values read from a counter: CoreMark's tick count and Embench's `mcycle` difference
+each gain 1 (the start read no longer takes a cycle away). Cycle counts taken from the testbench's markers, and every
+figure derived from the pipeline trace, do not change, because the pipeline did not change.
 
 ## How it is verified
 
@@ -70,8 +99,17 @@ pins it. Fixing it is a separate change.
   the 32-bit boundary and `mcountinhibit`: back-to-back reads of `minstret`, `cycle` and `mcycle`, a write and a read
   straight behind it, the low half just below the wrap read in turn with the high half, `mcycle` across the boundary,
   an `mhpmcounter` counting retired branches read straight behind them and across the boundary, and `mcountinhibit`
-  set and cleared next to events. Its expected values were taken from the build before the late count, and it passes
-  on both.
+  set and cleared next to events. The values are those of a read that writes nothing back (step 4): back-to-back reads
+  of `minstret` differ by 1, 2, 8 where they used to differ by 0, 0, 5. Cases 12 to 16 are new: back-to-back reads of
+  `mcycle`, `instret`, `minstret` and an hpm counter; a read of the low half in the cycle it wraps; `csrrs` and
+  `csrrc` with x0 and `csrrsi` and `csrrci` with 0 on `mscratch`, `mstatus`, `mie`, `mepc`, `mcountinhibit` and
+  `mhpmevent4` (value unchanged, nothing else moves); `csrr` of `mhartid`, `misa`, `cycle` and `cycleh` (no trap); and
+  `mcountinhibit` read in its three read-only forms while `minstret` is stopped.
+- The CSR unit bench (`tests/units/test_csr.py`) drives the read-only forms (op 0 and 4) at every address and at the
+  32-bit boundary against its cycle-accurate model, with 13 new bins; five new mutants (a read-only form that
+  writes the register file, writes a counter, or forwards to `mepc_out` or `mret`; the decoder keeping the op of a
+  read-only form) are killed except one equivalent one (a read of `mstatus` beside an `mret` takes the same MPIE bit
+  as the stored one).
 - `tests/directed/csr_counters.S` runs on the RTL and on Spike. Spike counts one cycle per instruction, so the
   values differ and the test checks only what is true of both: the carry, the alias and a monotone read.
 - `tests/isa/lockstep.py` masks the register write of any `csr` read of a counter (it compares the instruction,

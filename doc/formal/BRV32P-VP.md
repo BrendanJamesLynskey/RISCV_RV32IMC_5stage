@@ -290,7 +290,7 @@ Functional coverage is collected at three levels, each with its empty cells list
 | Source | Model | Size | Result |
 |---|---|---|---|
 | covtrace (all Icarus runs) | six bin sets crossed from the pipeline trace | 167 cells across branch, cache, fwd, stall, trap, value | see Figure 4; every set at or above 80% |
-| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 363 bins (307 unit, 56 cache) | 363 of 363 |
+| Unit benches | declared bins per bench (`Cover`), D-cache `DcacheCoverage` | 376 bins (320 unit, 56 cache) | 376 of 376 |
 | UVM `brv32p_cov` | `cg_instr` (class x hazard), `cg_irq`/`cg_irq_res` (cause x instruction before and after, five situations), `cg_mem` | 126 bins | 104 of 126: a stated gap |
 
 ![Functional coverage from the pipeline traces (covtrace): share of cells hit per bin set by the directed tests, the ISA tests, 40 random seeds and all together; labels give the cells hit by all sources. Simulation (Icarus). Source: doc/verification/02-random-and-coverage.md, section 3 (tests/random/logs/coverage_tables.txt).](fig/vp_coverage.svg)
@@ -364,9 +364,9 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | K3 | AXI fabric properties | pass, unbounded (`abc pdr`, 15 s) | proof | `01-formal.md` |
 | K4 | D-cache against flat memory | pass, BMC depth 11 | proof, bounded | `01-formal.md` |
 | K5 | Random programs in lockstep | 40 of 40 seeds per pull request, 300 nightly; with the A extension 300 of 300 seeds | simulation | `02-random-and-coverage.md`, `doc/a_extension.md` |
-| K6 | Unit benches and D-cache environment | 37 of 37 tests; 363 of 363 bins | simulation | `03-cocotb-pyuvm.md` |
+| K6 | Unit benches and D-cache environment | 37 of 37 tests; 376 of 376 bins | simulation | `03-cocotb-pyuvm.md` |
 | K7 | Eviction under load (REQ-MEM-3) | 483 evictions in 622 accesses, 581 held, all checked | simulation | `03-cocotb-pyuvm.md` |
-| K8 | Mutation check | 206 of 212 killed (97%); the 6 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
+| K8 | Mutation check | 211 of 218 killed (97%); the 7 survivors are equivalent | simulation | `03-cocotb-pyuvm.md` |
 | K9 | UVM regression | 56 of 56 runs; 72,086 instructions compared with Spike; 1,164 interrupts checked (677 timer, 487 external, 59 nested) | simulation, local | `04-uvm.md` |
 | K10 | UVM mutants | 8 of 9 killed; M4 probably equivalent (an argument, not a proof) | simulation, local | `04-uvm.md` |
 | K11 | Board soak | 431,759 programs, 21.7 billion instructions, 19.54 million interrupts; 0 mismatches in the seven configurations without the A extension, 0 hangs | measured on the board | `doc/board_soak.md` |
@@ -375,7 +375,7 @@ repository; the benches' own mutation check (REQ-VER-7) is reproducible and is m
 | K14 | Constant-time Decaps | spread 0 cycles (reference C and Xbrvdsp, simulation); equal valid and tampered for 6 keys on the board (Xbrvdsp); leaky variant spreads 7,359 | simulation and board | `doc/constant_time.md` |
 | K15 | TVLA, masked Decaps after share separation | largest abs(t) 3.9 (decode) and 3.5 (compare of shares), threshold 4.5; before the fix 18.8 and 199.3; second order fails (31.5) as expected | simulation (model) | `doc/leakage_assessment.md` |
 
-The four mutation survivors (R4, `03-cocotb-pyuvm.md`, section 4) each change nothing visible at the block's pins:
+Five of the seven mutation survivors (R4, `03-cocotb-pyuvm.md`, section 4) each change nothing visible at the block's pins:
 
 | Unit | Mutant | Why it is equivalent |
 |---|---|---|
@@ -383,10 +383,11 @@ The four mutation survivors (R4, `03-cocotb-pyuvm.md`, section 4) each change no
 | dcache | `fill_ignores_wbuf` | a fill starts only when the write buffer is empty, and the stalled core cannot add a store during it |
 | dcache | `tag_early` | the way stays invalid until the last word of the fill, and the core is stalled meanwhile |
 | dcache | `store_hit_wbuf_gate` | the core repeats the refused store with the same data before any load can look |
+| csr | `ro_form_mstatus_mret` | a read of `mstatus` beside an `mret` gives `nv[7]` = the stored MPIE bit, the value `mret` would use anyway |
 
 ### Bugs found and fixed
 
-![Bugs found and fixed, by the method that found them (27 in all). Not counted: two test-harness bugs (README), the Spike reservation artefact the soak found (not a core bug), and two defects in the in-FPGA harness's tests and client (doc/test_harness.md). Sources: README.md, Bugs found and fixed; doc/board_soak.md; doc/verification/04-uvm.md, section 8.](fig/vp_bugs.svg)
+![Bugs found and fixed, by the method that found them (28 in all). Not counted: two test-harness bugs (README), the Spike reservation artefact the soak found (not a core bug), and two defects in the in-FPGA harness's tests and client (doc/test_harness.md). Sources: README.md, Bugs found and fixed; doc/board_soak.md; doc/verification/04-uvm.md, section 8.](fig/vp_bugs.svg)
 
 Each bug was fixed in its own commit, with the failing test first where possible (R9). The later ones, by method:
 
@@ -397,6 +398,7 @@ Each bug was fixed in its own commit, with the failing test first where possible
 | B3 | Random streams (V2), seed 1 | a CSR write just before `mret` was lost; the handler looped | the CSR priority chain dropped the write when `mret` was in EX | `tests/directed/csrw_mret.S` |
 | B4 | Unit bench (V3), `test_rvc.py` | 1,633 reserved compressed encodings did not trap | reserved forms expanded rather than flagged | `tests/rvc_reserved/`, `rvc_reserved.S` |
 | B5 | Unit bench (V3), `test_csr.py` | `mstatus.MPP` read 0 on a machine-mode-only hart | `mstatus` masked to MIE and MPIE | `tests/directed/mstatus_mpp.S` |
+| B7 | Fmax counter rework (checking that counter reads were exact), `test_csr.py`, `csr_counters_exact.S` | every CSR instruction wrote back to the CSR, including a plain `csrr`: a read of `mcycle` lost a cycle, a read of `minstret` the instruction retiring that cycle, and a `csrr` of a low half in the cycle it wrapped left the high half one too high | `csr_en` did not tell a read from a write; Spike lockstep masks counter reads | `tests/directed/csr_counters_exact.S`, the CSR bench and its read-only mutants |
 | B6 | Board soak | a stale branch prediction on a divide lost the divide | a non-branch mispredict flushed EX while the divider held it | `tests/directed/btb_alias_div.S` |
 | B7 | Pipeline-trace review | FENCE.I lost during an I-cache fill | the I-cache ignored `invalidate` in that state | `directed/fence_i_fill` |
 | B8 | Writing the QEMU model | peripheral registers were cached | the D-cache treated the peripheral window as SRAM | `directed/periph_uncached` |

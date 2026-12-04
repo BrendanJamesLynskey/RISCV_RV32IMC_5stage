@@ -241,7 +241,9 @@ module decoder (
           endcase
         end else begin
           ctrl[`CTRL_CSR_EN]   = 1'b1;
-          ctrl[`CTRL_CSR_OP]   = funct3;
+          // A read-only form (CSRRS/CSRRC with rs1 = x0, CSRRSI/CSRRCI with a zero zimm) carries op 2'b00 in
+          // bits [1:0]: csr.v then reads the CSR and writes nothing (no write, no write side effect on a counter)
+          ctrl[`CTRL_CSR_OP]   = csr_writes ? funct3 : {funct3[2], 2'b00};
           ctrl[`CTRL_ALU_SRC]  = 1'b1;   // CSR write data = rs1 + 0, or zimm for CSRR*I
           ctrl[`CTRL_ALU_OP]   = funct3[2] ? ALU_PASS_B : ALU_ADD;
           ctrl[`CTRL_CSR_ADDR] = instr[31:20];

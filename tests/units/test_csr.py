@@ -69,7 +69,7 @@ class Model:
             r["mepc"], r["mcause"], r["mtval"] = i["trap_pc"], i["trap_cause"], i["trap_val"]
             r["mstatus"] = (r["mstatus"] & ~0x88) | (((old["mstatus"] >> 3) & 1) << 7)       # MPIE <- MIE, MIE <- 0
         else:
-            if i["en"]:
+            if i["en"] and op:      # a read-only form (op 0 or 4: csrr, csrrs/csrrc with x0 or a zero zimm) writes nothing
                 a = i["addr"]
                 if a == MSTATUS: r["mstatus"] = nv & 0x88
                 elif a == MIE: r["mie"] = nv
@@ -92,7 +92,7 @@ class Model:
                         elif hi == 0x19: self.hpme[n] = nv & 31
             if i["mret"]:
                 mst = r["mstatus"]
-                mie_new = ((nv >> 7) & 1) if (i["en"] and i["addr"] == MSTATUS) else ((old["mstatus"] >> 7) & 1)
+                mie_new = ((nv >> 7) & 1) if (i["en"] and op and i["addr"] == MSTATUS) else ((old["mstatus"] >> 7) & 1)
                 r["mstatus"] = (mst & ~0x88) | (mie_new << 3) | 0x80
 
     def outs(self, ext, tim):
@@ -110,13 +110,17 @@ def rand_inputs(rnd, hot):
     def w():
         return rnd.choice(EDGE32) if rnd.random() < .3 else rnd.getrandbits(32)
     addr = rnd.choice(hot) if rnd.random() < .85 else rnd.choice(ADDRS + [rnd.getrandbits(12)])
-    return dict(en=int(rnd.random() < .6), addr=addr, op=rnd.choice([1, 1, 2, 3, 5, 6, 7]), wdata=w(),
+    return dict(en=int(rnd.random() < .6), addr=addr, op=rnd.choice([1, 1, 2, 3, 5, 6, 7, 0, 0, 4]), wdata=w(),
                 trap=int(rnd.random() < .06), trap_cause=w(), trap_val=w(), trap_pc=w(), mret=int(rnd.random() < .06),
                 ext=int(rnd.random() < .3), tim=int(rnd.random() < .3), retired=int(rnd.random() < .7), seed=w(),
                 hpm_ev=rnd.getrandbits(16))
 
 
 COUNTER_RW = [MCYCLE, MINSTRET, MCYCLEH, MINSTRETH] + HPMC + HPMCH
+
+
+def high_a(a):
+    return a in (MCYCLEH, CYCLEH, MINSTRETH, INSTRETH) or (a >> 5) in (0x5C, 0x64)
 
 
 def near_boundary(rnd, focus):
@@ -127,11 +131,11 @@ def near_boundary(rnd, focus):
         return rnd.choice([0xFFFF_FFFF, 0xFFFF_FFFE, 0xFFFF_FFFD, 0xFFFF_FFFF, 0, 1, 0x7FFF_FFFF]) if rnd.random() < .8 else rnd.getrandbits(32)
     r = rnd.random()
     if r < .5:      # the counter this stretch of the test is about: its machine and user addresses, both halves
-        addr, op = rnd.choice([0xB00 + focus, 0xB80 + focus, 0xB80 + focus, 0xC00 + focus, 0xC80 + focus]), rnd.choice([1, 1, 2, 3])
-    elif r < .6: addr, op = rnd.choice(COUNTER_RW), rnd.choice([1, 1, 2, 3])
-    elif r < .8: addr, op = rnd.choice([CYCLE, INSTRET, CYCLEH, INSTRETH] + UHPMC + [0xC83 + rnd.randrange(14)]), 1
-    elif r < .9: addr, op = MCOUNTINHIBIT, 1
-    else: addr, op = rnd.choice(HPME), 1
+        addr, op = rnd.choice([0xB00 + focus, 0xB80 + focus, 0xB80 + focus, 0xC00 + focus, 0xC80 + focus]), rnd.choice([1, 1, 2, 3, 0, 0, 4])
+    elif r < .6: addr, op = rnd.choice(COUNTER_RW), rnd.choice([1, 1, 2, 3, 0, 0, 4])
+    elif r < .8: addr, op = rnd.choice([CYCLE, INSTRET, CYCLEH, INSTRETH] + UHPMC + [0xC83 + rnd.randrange(14)]), rnd.choice([0, 0, 4, 1])
+    elif r < .9: addr, op = MCOUNTINHIBIT, rnd.choice([1, 1, 1, 0, 2, 3])
+    else: addr, op = rnd.choice(HPME), rnd.choice([1, 1, 0])
     wd = w()
     if addr == MCOUNTINHIBIT: wd = rnd.choice([0, 0, 0xFFFF_FFFF, rnd.getrandbits(32), 1, 4, 5])
     if addr in HPME: wd = rnd.randrange(0, 18)
@@ -147,7 +151,7 @@ async def csr_random_against_model(dut):
     cov = Cover("csr")
     cov.declare("csr", ["mstatus", "mie", "mtvec", "mscratch", "mepc", "mcause", "mtval", "mip", "mcycle", "minstret", "mcycleh",
                         "minstreth", "mcountinhibit", "user_alias_write", "hpmcounter", "hpmcounterh", "hpmevent", "seed", "mhartid", "misa", "unknown"])
-    cov.declare("op", ["csrrw", "csrrs", "csrrc"])
+    cov.declare("op", ["csrrw", "csrrs", "csrrc", "read_only"])
     cov.declare("event", ["trap", "mret", "irq_pending_ext", "irq_pending_timer", "irq_both_ext_wins", "csrw_mstatus_with_mret", "csrw_mepc_with_mret",
                           "trap_and_csr_same_cycle", "inhibit_cycle", "inhibit_instret", "hpm_count", "hpm_inhibited", "hpm_event_reassign"])
     # The counters' late count (registered event, 32 + 32 bits, carry one cycle later): each of these is a case a
@@ -155,7 +159,9 @@ async def csr_random_against_model(dut):
     cov.declare("late_count", ["low_wraps", "low_wraps_then_high_read", "low_wraps_then_low_read", "read_after_event",
                                "write_low_at_wrap", "write_high_at_wrap", "write_high_after_wrap", "write_low_after_event", "write_high_after_event",
                                "csrrs_counter_after_event", "inhibit_set_after_event", "inhibit_clear_before_event",
-                               "trap_cycle_event_kept", "write_low_with_event_dropped"])
+                               "trap_cycle_event_kept", "write_low_with_event_dropped",
+                               "read_only_counter_keeps_event", "read_only_low_at_wrap", "read_only_high_after_wrap", "read_only_inhibit_keeps_value"])
+    cov.declare("read_only", ["mstatus_kept", "mie_kept", "mscratch_kept", "mepc_kept", "mepc_out_unforwarded", "mret_ignores_read_of_mstatus", "mcountinhibit_kept", "hpmevent_kept"])
     names = {MSTATUS: "mstatus", MIE: "mie", MTVEC: "mtvec", MSCRATCH: "mscratch", MEPC: "mepc", MCAUSE: "mcause", MTVAL: "mtval", MIP: "mip",
              MCYCLE: "mcycle", MINSTRET: "minstret", MCYCLEH: "mcycleh", MINSTRETH: "minstreth", MCOUNTINHIBIT: "mcountinhibit", MHARTID: "mhartid", SEED: "seed", MISA: "misa"}
     m = Model()
@@ -189,12 +195,12 @@ async def csr_random_against_model(dut):
         # mepc_out: the value an mret in the same cycle returns to (forwarded from a CSR write to mepc)
         op = i["op"] & 3
         nv = {1: i["wdata"], 2: want_rd | i["wdata"], 3: want_rd & ~i["wdata"] & M32}.get(op, want_rd)
-        want_mepc = (nv & ~1 & M32) if (i["en"] and i["addr"] == MEPC) else m.r["mepc"]
+        want_mepc = (nv & ~1 & M32) if (i["en"] and op and i["addr"] == MEPC) else m.r["mepc"]
         assert int(dut.mepc_out.value) == want_mepc, f"cycle {cyc}: mepc_out {int(dut.mepc_out.value):#x}, want {want_mepc:#x}"
         assert int(dut.seed_rd.value) == int(i["en"] and i["addr"] == SEED)
         # coverage
         if i["en"]:
-            a = i["addr"]; cov.hit("op", ["csrrw", "csrrs", "csrrc"][op - 1] if op else "csrrw")
+            a = i["addr"]; cov.hit("op", ["read_only", "csrrw", "csrrs", "csrrc"][op])
             n = names.get(a)
             if n: cov.hit("csr", n)
             elif a in (CYCLE, INSTRET, CYCLEH, INSTRETH): cov.hit("csr", "user_alias_write")
@@ -204,9 +210,16 @@ async def csr_random_against_model(dut):
             else: cov.hit("csr", "unknown")
         if i["trap"]: cov.hit("event", "trap")
         if i["trap"] and i["en"]: cov.hit("event", "trap_and_csr_same_cycle")
+        wr = i["en"] and op != 0
+        if i["en"] and not wr and not i["trap"]:
+            for k, nm in ((MSTATUS, "mstatus_kept"), (MIE, "mie_kept"), (MSCRATCH, "mscratch_kept"), (MEPC, "mepc_kept"), (MCOUNTINHIBIT, "mcountinhibit_kept")):
+                if i["addr"] == k: cov.hit("read_only", nm)
+            if i["addr"] in HPME: cov.hit("read_only", "hpmevent_kept")
+            if i["addr"] == MEPC and i["mret"]: cov.hit("read_only", "mepc_out_unforwarded")
+            if i["addr"] == MSTATUS and i["mret"]: cov.hit("read_only", "mret_ignores_read_of_mstatus")
         if i["mret"]: cov.hit("event", "mret")
-        if i["mret"] and i["en"] and i["addr"] == MSTATUS: cov.hit("event", "csrw_mstatus_with_mret")
-        if i["mret"] and i["en"] and i["addr"] == MEPC: cov.hit("event", "csrw_mepc_with_mret")
+        if i["mret"] and wr and i["addr"] == MSTATUS: cov.hit("event", "csrw_mstatus_with_mret")
+        if i["mret"] and wr and i["addr"] == MEPC: cov.hit("event", "csrw_mepc_with_mret")
         if o["pend"] and i["ext"] and m.r["mie"] >> 11 & 1: cov.hit("event", "irq_pending_ext")
         if o["pend"] and i["tim"] and m.r["mie"] >> 7 & 1 and not (i["ext"] and m.r["mie"] >> 11 & 1): cov.hit("event", "irq_pending_timer")
         if o["pend"] and i["ext"] and i["tim"] and m.r["mie"] >> 11 & 1 and m.r["mie"] >> 7 & 1: cov.hit("event", "irq_both_ext_wins")
@@ -233,7 +246,7 @@ async def csr_random_against_model(dut):
             high = a in (MCYCLEH, CYCLEH, MINSTRETH, INSTRETH) or (a >> 5) in (0x5C, 0x64)
             if rd_n in prev_wrap: cov.hit("late_count", "low_wraps_then_high_read" if high else "low_wraps_then_low_read")
             if prev_ev.get(rd_n): cov.hit("late_count", "read_after_event")
-            if i["en"] and not i["trap"] and a in COUNTER_RW:
+            if wr and not i["trap"] and a in COUNTER_RW:
                 if (a >> 5) == 0x58 or a in (MCYCLE, MINSTRET):
                     if cur_ev[rd_n] and rd_n in cur_wrap: cov.hit("late_count", "write_low_at_wrap")
                     if prev_ev.get(rd_n): cov.hit("late_count", "write_low_after_event")
@@ -243,6 +256,11 @@ async def csr_random_against_model(dut):
                     if rd_n in prev_wrap: cov.hit("late_count", "write_high_after_wrap")
                     if prev_ev.get(rd_n): cov.hit("late_count", "write_high_after_event")
                 if op in (2, 3): cov.hit("late_count", "csrrs_counter_after_event") if prev_ev.get(rd_n) else None
+        if i["en"] and not wr and not i["trap"] and rd_n is not None:
+            if cur_ev[rd_n]: cov.hit("late_count", "read_only_counter_keeps_event")
+            if cur_ev[rd_n] and rd_n in cur_wrap and not high_a(a): cov.hit("late_count", "read_only_low_at_wrap")
+            if rd_n in prev_wrap and high_a(a): cov.hit("late_count", "read_only_high_after_wrap")
+        if i["en"] and not wr and not i["trap"] and a == MCOUNTINHIBIT and m.r["inhibit"]: cov.hit("late_count", "read_only_inhibit_keeps_value")
         if i["en"] and not i["trap"] and a == MCOUNTINHIBIT and any(prev_ev.values()): cov.hit("late_count", "inhibit_set_after_event")
         if i["en"] and not i["trap"] and a == MCOUNTINHIBIT and m.r["inhibit"] & 5 and any(cur_ev.values()): cov.hit("late_count", "inhibit_clear_before_event")
         if i["trap"] and any(cur_ev.values()): cov.hit("late_count", "trap_cycle_event_kept")

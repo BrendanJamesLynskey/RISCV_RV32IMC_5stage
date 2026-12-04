@@ -259,7 +259,8 @@ def bugs():
             ("Random streams (V2)", 1, "", GREEN),
             ("Unit benches (V3)", 2, "", SKY),
             ("UVM environment (V4)", 0, "no RTL bug found", ORANGE),
-            ("Board soak", 1, "", VERM)]
+            ("Board soak", 1, "", VERM),
+            ("Counter rework, exact reads (Fmax)", 1, "", ORANGE)]
     W, top, rh = 760, 6, 34
     s = Svg(W, top + rh * len(rows) + 4)
     x0, unit = 290, 24

@@ -365,6 +365,7 @@ module brv32p_core #(
   reg                pred_ret_ex;
   reg                valid_ex;
   reg [31:0]         raw_ex;
+  reg [31:0]         insn_ex;    // the expanded 32-bit instruction (raw_ex is the original encoding, 16-bit for a compressed one)
 
   // An illegal compressed instruction traps; clear its other control bits so
   // the expansion it produced cannot write anything
@@ -384,6 +385,7 @@ module brv32p_core #(
     if (!rst_n) begin
       valid_ex      <= 1'b0;
       raw_ex        <= 32'b0;
+      insn_ex       <= 32'b0;
       ctrl_ex       <= {`CTRL_W{1'b0}};
       pc_ex         <= 32'b0;
       rs1_data_ex   <= 32'b0;
@@ -399,6 +401,7 @@ module brv32p_core #(
     end else if ((flush_ex && !mem_stall)) begin   // synchronous flush: same values as reset
       valid_ex      <= 1'b0;
       raw_ex        <= 32'b0;
+      insn_ex       <= 32'b0;
       ctrl_ex       <= {`CTRL_W{1'b0}};
       pc_ex         <= 32'b0;
       rs1_data_ex   <= 32'b0;
@@ -426,6 +429,7 @@ module brv32p_core #(
       pred_ret_ex   <= pred_ret_id;
       valid_ex      <= valid_id;
       raw_ex        <= raw_id;
+      insn_ex       <= instr_id;
     end
   end
 
@@ -542,7 +546,7 @@ module brv32p_core #(
   wire [31:0] zk_result;
 
   zk_unit u_zk (
-    .insn   (raw_ex),
+    .insn   (insn_ex),         // the expanded word: Zcb's c.zext.h, c.sext.b and c.sext.h run here
     .a      (rs1_fwd),
     .b      (rs2_fwd),
     .result (zk_result)

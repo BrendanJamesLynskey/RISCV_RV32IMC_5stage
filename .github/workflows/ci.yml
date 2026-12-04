@@ -55,7 +55,7 @@ jobs:
       - name: Build the Spike model of the DSP extension
         run: tools/spike_xbrvdsp/build.sh "$HOME/spike/src" "$HOME/spike/src/build"
 
-      - name: Run ISA tests (rv32ui, um, uc and ua, plain and with C; rv32uzba, uzbb and uzbs, the B extension; the directed tests, including the A extension's amo_* and zb)
+      - name: Run ISA tests (rv32ui, um, uc and ua, plain and with C; rv32uzba, uzbb and uzbs, the B extension, and rv32uzicond; the directed tests, including the A extension's amo_*, zb, zcb and zicond)
         run: SPIKE="$HOME/spike/bin/spike" tests/isa/run_isa.sh
 
       - name: Reserved compressed encodings (all 49,152 against the RV32C tables)
@@ -285,6 +285,12 @@ jobs:
           ZB=1 AMO=1 TAG=rndba BUILD="$PWD/tests/random/build-ba" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
           ZB=1 CALLS=1 TAG=rndbc BUILD="$PWD/tests/random/build-bc" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
 
+      - name: Random streams with Zcb and Zicond (the zcb block, with the B extension), plain, with AMO and with calls, seeds 1 to 40
+        run: |
+          ZB=1 ZC=1 TAG=rndz BUILD="$PWD/tests/random/build-z" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
+          ZB=1 ZC=1 AMO=1 TAG=rndza BUILD="$PWD/tests/random/build-za" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
+          ZB=1 ZC=1 CALLS=1 TAG=rndzc BUILD="$PWD/tests/random/build-zc" SPIKE="$HOME/spike/bin/spike" tests/random/run_random.sh 40 1 60
+
       - name: covtrace unit tests and cross-check against Python
         run: |
           cd tools/covtrace && cargo test --locked 2>&1 | tail -5 && cargo build --release
@@ -299,6 +305,7 @@ jobs:
             tests/random/build/results.txt
             tests/random/build-amo/results.txt
             tests/random/build-b/results.txt
+            tests/random/build-z/results.txt
             tests/random/build/*.S
             tests/random/build/*.trace
             tests/random/build/*.spike

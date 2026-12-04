@@ -1,0 +1,56 @@
+{
+ "date": "2026-12-04",
+ "commit": "ef024ee",
+ "units": {
+  "alu": {
+   "tests": 2,
+   "failed": 0
+  },
+  "bp": {
+   "tests": 2,
+   "failed": 0
+  },
+  "csr": {
+   "tests": 1,
+   "failed": 0
+  },
+  "decoder": {
+   "tests": 2,
+   "failed": 0
+  },
+  "hazard": {
+   "tests": 2,
+   "failed": 0
+  },
+  "muldiv": {
+   "tests": 3,
+   "failed": 0
+  },
+  "rvc": {
+   "tests": 2,
+   "failed": 0
+  },
+  "zb": {
+   "tests": 1,
+   "failed": 0
+  }
+ },
+ "dcache": {
+  "dcache_sets4": {
+   "tests": 11,
+   "failed": 0
+  },
+  "dcache_sets64": {
+   "tests": 11,
+   "failed": 0
+  }
+ },
+ "coverage_bins": {
+  "hit": 334,
+  "total": 334
+ },
+ "tests": {
+  "total": 37,
+  "failed": 0
+ }
+}

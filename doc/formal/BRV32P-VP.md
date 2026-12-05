@@ -260,7 +260,7 @@ differences (R6, "Permitted differences"); any other difference is a defect.
 
 Performance is specified by industry-standard benchmarks at the fixed 50 MHz board clock (REQ-PERF-1 to 4), so it is
 verified by running the benchmarks and counting cycles, not by timing analysis. The board clock itself is a timing
-requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, partly met: the board-top and soak builds with the 8 KB I-cache and call and return prediction have +0.910 ns and +0.695 ns (+0.613 and +0.654 ns before call and return prediction), and the other builds are still to be rebuilt at 8 KB), checked from each
+requirement (REQ-FPGA-2, met in every board build; REQ-FPGA-5, the +0.5 ns margin, met: every board build has at least +0.5 ns (5 Dec 2026, main f6206cd, Vivado tool estimates, one run each): board top +1.238 ns, soak +1.397 ns, STFT +1.885 ns, STFT with the test harness +1.620 ns, dashboard with the test harness +1.937 ns, ML-KEM +1.238 ns (the board top's netlist with another program) and secure boot +0.907 ns), checked from each
 build's Vivado report.
 
 | Requirement | Method | Status |

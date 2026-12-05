@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-05",
+ "commit": "1ac82ee",
+ "units": {},
+ "dcache": {},
+ "coverage_bins": {
+  "hit": 0,
+  "total": 0
+ },
+ "tests": {
+  "total": 0,
+  "failed": 0
+ },
+ "random": {
+  "passed": 300,
+  "total": 300
+ }
+}

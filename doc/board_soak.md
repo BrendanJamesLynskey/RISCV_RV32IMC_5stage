@@ -2,8 +2,8 @@
 
 A soak runs thousands of constrained-random programs on the real core, on the board, for hours or days, and
 compares each program's result with Spike's. It needs no new bitstream per program: a loader in the boot ROM takes
-each program over the UART. (The `updatemem` route does not work, `doc/board_bringup.md`, so before this every
-program cost an 11-minute build.)
+each program over the UART. (Before it every program cost an 11-minute build; a program can now also be swapped
+into a routed build in about a minute, `doc/board_bringup.md`.)
 
 ## The pieces
 

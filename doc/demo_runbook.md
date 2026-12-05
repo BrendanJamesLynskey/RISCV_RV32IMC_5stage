@@ -68,8 +68,8 @@ fail, the failure found on silicon, the fix, the directed test and the replay.
 
 ### Bitstreams and how to rebuild each
 
-Every one is a full Vivado run (11 to 15 minutes): bitstreams made by `updatemem` do not run (silence on the UART), so each new
-program is a full build. Build in a worktree at the commit named, one build at a time, under
+Every one is a full Vivado run (11 to 15 minutes). A new program for an existing build (same generics) can instead be swapped
+into its routed checkpoint with `board/swap_program.tcl` in about a minute; `updatemem` bitstreams do not run. Build in a worktree at the commit named, one build at a time, under
 `systemd-run --user --scope -p MemoryMax=8G`. The finished files used for the interview are kept in
 `_handoff/arm_prep/demo_bitstreams/` on the build machine; point `BRV32P_DEMO_BITS` at that directory.
 
@@ -112,7 +112,7 @@ the physical-switch prompts.
 | Symptom | Cause | Recovery |
 |---|---|---|
 | Loader says `cable 210292AE3B73A not found` | The board's cable is not the first target, or unplugged; the script never falls back to another cable | Replug; `ls /dev/serial/by-id/`; make sure no other Vivado session holds the hardware server |
-| Bitstream loads, UART silent | A bitstream made by `updatemem`, not a full build | Use only full Vivado builds (table above) |
+| Bitstream loads, UART silent | A bitstream made by `updatemem` | Use a full Vivado build or `board/swap_program.tcl` |
 | UART garbage or no reply after a soak or STFT run | The soak switches the UART to 921,600 baud, the STFT stream is 1 Mbaud | Load the bitstream again (it resets the baud rate to 115,200), or press CPU_RESET; the soak resets with a serial BREAK |
 | D7 counts differ between runs by tens or hundreds of cycles | Warm core (caches, predictor) from an earlier run | Cold load (the entry loads before each run) and `--seed 1`; compare valid and tampered from equal starts |
 | D3 shows `NAK(bad CRC)` once | Deliberate retry path of the framed protocol | Nothing; it resends |

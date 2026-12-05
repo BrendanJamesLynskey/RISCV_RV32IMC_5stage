@@ -167,8 +167,8 @@ marks every semitone, long ticks at the A's, labelled A2 to A7.
 
 ## 7. On the board (for the session that loads it)
 
-1. Bitstream: `build/stft/nexys_a7.bit` (built with `STFT=1`, the firmware inside; `updatemem` does not work, so the
-   firmware is part of the build). Program the FPGA over JTAG as for the other board images (`doc/board_bringup.md`).
+1. Bitstream: `build/stft/nexys_a7.bit` (built with `STFT=1`, the firmware inside; a new firmware can be swapped into
+   the routed build with `board/swap_program.tcl`). Program the FPGA over JTAG as for the other board images (`doc/board_bringup.md`).
 2. Connect a VGA monitor, or the VGA-to-HDMI converter. Switches: SW15 down, SW14 down (not ours), SW0..SW11 as above.
    Start with all down: plain build, microphone, STFT, gain x1. The banner (SW15 up) still works.
 3. Whistle, speak, or put SW1 up for a tone (SW2 up for the chirp, SW5:3 picks the frequency). Raise SW0 for Xbrvdsp: CPU

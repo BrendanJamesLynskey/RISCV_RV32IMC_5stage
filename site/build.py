@@ -66,7 +66,7 @@ FACTS = {
     "energy": ("7.8×", "doc/lattice_crypto.md", "7.8× less"),
     "iso": ("3 mW", "doc/lattice_crypto.md", "That is 3 mW"),
     "keccak": ("2.4×", "doc/lattice_crypto.md", "2.4× faster than the software Keccak"),
-    "fmax": ("66.1 MHz", "README.md", "**66.1 MHz**"),
+    "fmax": ("65.6 MHz", "README.md", "**65.6 MHz**"),
     "luts": ("15,684", "README.md", "15,684"),
     "ffs": ("10,954", "README.md", "10,954"),
     "bram": ("11", "README.md", "| Block RAM (36 Kb tiles) | 11 |"),

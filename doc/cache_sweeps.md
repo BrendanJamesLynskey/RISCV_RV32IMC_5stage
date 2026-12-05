@@ -366,7 +366,8 @@ The aim was the best balanced result: Embench and CoreMark both up, nothing slow
 more even), the best CoreMark at `-O2` (2.564, the same as 16 KB), ML-KEM Decaps 4.7% faster, and no workload
 slower, and both board builds made at 8 KB keep more than +0.5 ns at 50 MHz (+0.613 and +0.654 ns). That is
 only about 0.1 ns to spare, less than the run-to-run spread, so the STFT, ML-KEM and secure-boot board builds
-should be rebuilt at 8 KB before the next board session. 16 KB would add 4% to Embench (0.783),
+should be rebuilt at 8 KB before the next board session. They were (5 Dec 2026, with everything added since: tool estimates, one run each): STFT +1.885 ns, STFT
+with the test harness +1.620 ns, dashboard with the test harness +1.937 ns, ML-KEM +1.238 ns and secure boot +0.907 ns. 16 KB would add 4% to Embench (0.783),
 all of it from one program (`nsichneu`), but its soak build is at +0.121 ns, so taking it would trade the margin
 for that 4%; it is not the default. Two things could change that: the step 1a fix of the redirect and counter
 loop in [fmax_study.md](fmax_study.md) (the path that loses the slack), or a cheaper valid-bit store (above).

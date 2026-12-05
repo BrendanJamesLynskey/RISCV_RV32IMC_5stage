@@ -5,8 +5,9 @@ compared with another core. CoreMark and Embench IoT can: both are run by other 
 both report a figure per MHz, and Embench also reports code size. This page gives the method, the results, and
 where the lost cycles go.
 
-**Every figure on this page is from RTL simulation** (Verilator, cycle-exact for the RTL). None has been
-measured on the board yet; see [Simulation and the board](#simulation-and-the-board).
+**CoreMark has been run on the board** (5 Dec 2026): 2.73 CoreMark/MHz at `-O2` and 3.12 at
+`-O3 -funroll-loops`, both validated, in runs of over 10 seconds; see [CoreMark on the board](#coremark-on-the-board).
+Every other figure on this page is from RTL simulation (Verilator, cycle-exact for the RTL).
 
 ## Results
 
@@ -14,6 +15,7 @@ measured on the board yet; see [Simulation and the board](#simulation-and-the-bo
 |---|---|---|
 | CoreMark 1.0 | **2.66 CoreMark/MHz** (`-O2`) | 2K performance run, 100 iterations, 376,253 cycles per iteration; validation run passes (2.649). 2.56 before call and return prediction |
 | CoreMark 1.0 | 3.01 CoreMark/MHz (`-O3 -funroll-loops`) | 332,283 cycles per iteration; validation run passes (3.002). 2.91 before call and return prediction |
+| CoreMark 1.0, on the board | **2.73 CoreMark/MHz** (`-O2`), 3.12 (`-O3 -funroll-loops`) | With the B extension; Nexys A7 at 50 MHz, 2,000 iterations (14.7 s and 12.8 s), validated; board measurement, 5 Dec 2026 ([below](#coremark-on-the-board)) |
 | Embench IoT 1.0, speed | **0.78 per MHz** (geometric SD 1.51; one-SD range 0.52 to 1.17) | 19 of 19 benchmarks, `-O2`, relative to Embench's Cortex-M4 reference; 39.0 at the 50 MHz board clock (0.75 before call and return prediction, 0.59 with the earlier 2 KB I-cache) |
 | CoreMark 1.0, with the B extension | 2.74 CoreMark/MHz (`-O2`), 3.13 (`-O3 -funroll-loops`) | the B build (`-march=rv32imac_zicsr_zba_zbb_zbs`), 365,268 and 319,265 cycles per iteration; validation passes (2.724, 3.126) and matches Spike; [below](#before-and-after-the-b-extension) |
 | Embench IoT 1.0, speed, with the B extension | 0.81 per MHz (geometric SD 1.53) | 19 of 19 benchmarks, `-O2` with B (0.78 without) |
@@ -421,19 +423,50 @@ on the core's own published page are listed.
 No published Embench IoT 1.0 scores were found for these cores, so Embench is compared only with its own
 reference, the Cortex-M4 (1.0 per MHz by construction).
 
-## Simulation and the board
+## CoreMark on the board
 
-The core is deterministic and has no source of timing variation the simulation leaves out: the SRAM, the
-fabric and the caches are on the core clock and modelled cycle for cycle. The board bring-up program took the
-same cycle counts on the board at 50 MHz as in the simulation of the same build (REQ-FPGA-4 in
-[specification.md](specification.md)), so these cycle counts are expected to hold on the board for the same
-binaries loaded at the same addresses. That is an expectation, not a measurement: the CoreMark run that meets
-the 10-second rule (about 1,350 iterations at 50 MHz and 2.66 CoreMark/MHz; 2,000 gives margin) and the Embench
-runs have not been made on the board.
+EEMBC's run rules ask for a run of at least 10 seconds, so the board runs 2,000 iterations (about 14.7 s at
+50 MHz), where the simulations run 100. `fpga/coremark/build.sh` builds the same sources and port as the
+simulation (`tests/coremark/core_portme.c`, with `-DBRV32P_BOARD` so the characters go to the UART instead of the
+testbench's sink) for the board's 128 KB SRAM, and `fpga/coremark/run_board.sh` loads the bitstream into the
+FPGA's configuration SRAM over JTAG (never the flash) and keeps the UART output. Each program was built into its
+own bitstream by `scripts/vivado_board.tcl` from main at f4979bd (setup slack +1.238 ns at 50 MHz in each, a
+tool estimate). The logs are in `fpga/coremark/logs/`.
+
+| Run (B extension, `-march=rv32imac_zicsr_zba_zbb_zbs`) | Ticks (`mcycle`, 50 MHz) | Time | CoreMark/MHz | Result |
+|---|---|---|---|---|
+| Performance, `-O2` | 733,268,848 | 14.7 s | **2.73** | Correct operation validated |
+| Validation, `-O2` | 737,043,378 | 14.7 s | 2.71 | Correct operation validated (`crcfinal` 0x0cac, EEMBC's 2K validation value) |
+| Performance, `-O3 -funroll-loops` | 641,608,655 | 12.8 s | **3.12** | Correct operation validated |
+
+CoreMark/MHz is iterations × 10^6 / ticks. Both targets of REQ-PERF-1 hold on the board: at least 2.5 for the
+default build and 3.0 for the fastest. The board figures are a little below the simulation's 2.74 and 3.13 because
+the program differs: the board link script (128 KB, the stack at 0x8002_0000) moves code and data, and 2,000
+iterations is not 100; the simulation of the board's own program gives the board's number (below).
+
+### Simulation and the board
+
+The core is deterministic: the SRAM, the fabric and the caches are on the core clock and modelled cycle for
+cycle, so the same program from the same reset state should take the same cycles on the board as in the
+simulation. That was checked on the `-O2` performance program:
+
+- The simulation of the board's image (Verilator, 128 KB SRAM, 78 minutes) retires the start and stop markers
+  733,220,643 cycles apart. For this program the markers sit 30 cycles outside the two `mcycle` reads (read
+  from the trace of a 10-iteration run of the same code: `ITERATIONS` only changes a data word), so the simulation
+  predicts **733,220,613** ticks.
+- The board, built with the testbench's reset address (`RESET_PC` = 0x8000_0000), printed **733,220,613**. Equal.
+- The default board build starts at 0x0000_0000, the SRAM's alias, and printed 733,268,848: 48,235 cycles more
+  (0.0066%, about 24 a iteration). The program and the RTL are the same, so the difference comes from the
+  addresses the code runs at; the testbench always starts at 0x8000_0000 and does not model it. Finding which
+  address-dependent path costs the 24 cycles is open.
+
+Embench has not been run on the board.
 
 ## What was not done
 
-- No board run (above); every figure is simulation.
+- Embench is not run on the board; only CoreMark is (above).
+- Swapping a program into an existing bitstream (`board/make_bit.sh`, updatemem) gave a board with no UART output for
+  these programs, so each was built into its own bitstream instead; the cause is not yet found.
 - Embench is not compared with Spike instruction by instruction (each program retires 4 to 15 million
   instructions in the timed call alone); correctness rests on Embench's own result checks, all 19 of which pass.
   The CoreMark lockstep exercises the same flow, compiler and core.

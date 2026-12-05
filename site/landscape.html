@@ -211,7 +211,7 @@
     <li><b>Its own extensions.</b> Xbrvdsp in custom-0 and custom-1: DSP (multiply-accumulate, address generators, a hardware loop), finite-field arithmetic and ML-KEM butterflies. <a href="index.html#extensions">Extensions</a>.</li>
     <li><b>Verification depth.</b> Spike lockstep, riscv-formal and random programs on the board, as listed <a href="#verification">above</a>; five real bugs found that way are on the <a href="index.html#bugs">main page</a>.</li>
     <li><b>Not a profile target.</b> RVA23 and RVB23 are 64-bit application profiles; no microcontroller profile is ratified yet <span class="cite">[<a href="#src-rva23">7</a>, <a href="#src-annual25">11</a>]</span>, so BRV32P claims none.</li>
-    <li><b>Not on the CoreMark chart.</b> Its CoreMark has not been measured yet; it will be placed there when it has.</li>
+    <li><b>CoreMark, measured on the board.</b> 2.73 CoreMark/MHz at <code>-O2</code> and 3.12 at <code>-O3 -funroll-loops</code> (B extension, GCC 13.2.0, Nexys A7 at 50 MHz, 2,000 iterations, validated; 5 Dec 2026). It is kept off the chart above, which shows only figures the projects themselves publish, from compilers and memory systems that differ. <a href="https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core/blob/main/doc/industry_benchmarks.md#coremark-on-the-board">Benchmarks</a></li>
   </ul>
   <p>What it lacks for use in a real product (debug and trace, user mode and memory protection, the standard timer and interrupt controllers, a published compatibility-test pass, sign-off-grade verification and physical design, security certification and maintenance) is set out in <a href="index.html#next-real-product">What it would take to use this core in a real product</a> on the main page.</p>
 </div></section>

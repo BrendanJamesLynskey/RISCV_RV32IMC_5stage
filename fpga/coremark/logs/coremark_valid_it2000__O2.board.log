@@ -1,0 +1,15 @@
+2K validation run parameters for coremark.
+CoreMark Size    : 666
+Total ticks      : 737043378
+Total time (secs): 14
+Iterations/Sec   : 142
+Iterations       : 2000
+Compiler version : GCC13.2.0
+Compiler flags   : -O2 -march=rv32imac_zicsr_zba_zbb_zbs -mabi=ilp32
+Memory location  : STACK (on-chip SRAM, 8 KB 2-way I-cache, 2 KB 2-way D-cache)
+seedcrc          : 0x18f2
+[0]crclist       : 0xe3c1
+[0]crcmatrix     : 0x0747
+[0]crcstate      : 0x8d84
+[0]crcfinal      : 0x0cac
+Correct operation validated. See README.md for run and reporting rules.

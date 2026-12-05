@@ -41,11 +41,28 @@ volatile ee_s32 seed5_volatile = 0;
    (+console=<address of brv32p_console>). It sits next to tohost. */
 volatile ee_u32 brv32p_console __attribute__((section(".tohost")));
 
+#ifdef BRV32P_BOARD
+/* On the board (fpga/coremark/build.sh) the characters go to the UART
+   (board/sw/bringup.c has the same registers); all of them are sent before
+   start_time() or after stop_time(), so the UART is idle in the timed region. */
+#define BRV32P_UART_TX     (*(volatile ee_u32 *)0x20000100u)
+#define BRV32P_UART_STATUS (*(volatile ee_u32 *)0x20000108u) /* bit 0: tx busy */
+void
+brv32p_putchar(char c)
+{
+    if (c == '\n')
+        brv32p_putchar('\r');
+    while (BRV32P_UART_STATUS & 1)
+        ;
+    BRV32P_UART_TX = (ee_u8)c;
+}
+#else
 void
 brv32p_putchar(char c)
 {
     brv32p_console = (ee_u8)c;
 }
+#endif
 
 static inline CORETIMETYPE
 barebones_clock(void)

@@ -10,7 +10,7 @@
 # example the cache sizes of rtl/pkg/brv32p_cache.vh, to build another size without editing the RTL.
 # <program.hex> is the SRAM's initial image (board/sw/build.sh <name>); the bitstream carries it.
 # To run another program without re-implementing, swap the image into the bitstream with
-# board/make_bit.sh (updatemem, using the .mmi that board/make_mmi.py writes from sram_cells.txt).
+# board/swap_program.tcl (sets the SRAM's INIT strings on routed.dcp and writes a new bitstream, about a minute).
 # Reports: timing, utilisation, power (40 C ambient, still air, no heat sink: the settings the board's
 # power limits are computed for) and the clocks, in <out_dir>.
 set hex [file normalize [lindex $argv 0]]
@@ -57,7 +57,7 @@ report_clock_utilization -file clock_utilization.rpt
 report_drc -file drc.rpt
 set_operating_conditions -ambient_temp 40 -airflow 0 -heatsink none
 report_power -file power.rpt
-# Where the SRAM's block RAMs are placed, for board/make_mmi.py (write_mem_info needs a processor in the design)
+# Where the SRAM's block RAMs are placed (a record; board/sram_init.py names the cells)
 set fh [open sram_cells.txt w]
 foreach c [get_cells -hier -filter {REF_NAME =~ RAMB36* && NAME =~ u_soc/u_sram/*}] { puts $fh "[get_property NAME $c] [get_property LOC $c]" }
 close $fh

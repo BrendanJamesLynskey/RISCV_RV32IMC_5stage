@@ -465,8 +465,8 @@ Embench has not been run on the board.
 ## What was not done
 
 - Embench is not run on the board; only CoreMark is (above).
-- Swapping a program into an existing bitstream (`board/make_bit.sh`, updatemem) gave a board with no UART output for
-  these programs, so each was built into its own bitstream instead; the cause is not yet found.
+- Each CoreMark program here was built into its own bitstream, because the `updatemem` swap did not work; it is now
+  replaced by `board/swap_program.tcl` ([board_bringup.md](board_bringup.md)), which gives the same ticks.
 - Embench is not compared with Spike instruction by instruction (each program retires 4 to 15 million
   instructions in the timed call alone); correctness rests on Embench's own result checks, all 19 of which pass.
   The CoreMark lockstep exercises the same flow, compiler and core.

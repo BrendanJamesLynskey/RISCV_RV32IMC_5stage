@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build.sh — CoreMark for the board: fpga/coremark/build.sh [perf|valid]   (default perf)
-#   -> fpga/coremark/build/coremark_<run>_<flags>.elf, .hex, and board/sw/build/<same>.hex for board/make_bit.sh
+#   -> fpga/coremark/build/coremark_<run>_<flags>.elf, .hex, and board/sw/build/<same>.hex
 # The same sources and port as tests/coremark/run_coremark.sh (the pinned EEMBC sources, core_portme.c),
 # built with -DBRV32P_BOARD so the output goes to the UART, and linked for the board's 128 KB SRAM
 # (board/sw/link_board.ld). The score is CoreMark's own: ticks are mcycle at the board's 50 MHz.

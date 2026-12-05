@@ -19,22 +19,32 @@ eye. The UART output is committed: [board_evidence/2026-11-30/d0_board_uart_2026
 | `board/sw/` | `build.sh`, `link_board.ld`, `bringup.c`: the first program. | One ELF for the board and the simulation. |
 | `board/sim.sh`, `tb/tb_nexys_a7_top.v` | The top level in simulation, UART decoded as the host would. | The reference the board's cycle counts must equal. |
 
-## How a program gets into the SRAM: `updatemem`, not a bootloader
+## How a program gets into the SRAM: in the bitstream, not a bootloader
 
 A UART bootloader needs the application to be sent after every power-up, so the board could not start
-alone from flash (the owner's standing wish for the demo). `updatemem` rewrites the block-RAM initial
-contents inside the bitstream in seconds, with no synthesis or placement, so each program becomes its own
-complete bitstream; that bitstream can be loaded over JTAG now and written to flash later. The cost is a
-memory map file: Vivado's `write_mem_info` refuses a design with no processor, so `board/make_mmi.py`
-writes it from the block RAM placements that `scripts/vivado_board.tcl` lists (`sram_cells.txt`). The SRAM
-is 32 block RAMs, each 32K x 1, one per bit of the word.
+alone from flash (the owner's standing wish for the demo). Instead each program is part of its own complete
+bitstream, which can be loaded over JTAG now and written to flash later. `scripts/vivado_board.tcl` builds one
+with the program inside it (11 to 17 minutes). To put another program into a build that already exists,
+`board/swap_program.tcl` sets the SRAM's block-RAM initial contents on the routed checkpoint and writes a new
+bitstream in about a minute, with the placement and routing unchanged:
 
-**Known gap:** `updatemem` accepts the file and writes a bitstream, but the bit-to-RAM assignment
-(`mem_reg_<a>_0_<b>` holds bit 8a+b) is a guess that was not confirmed. Re-writing the same program through
-`updatemem` does not give a bitstream identical to the implemented one (about 25 thousand bytes differ in the
-block-RAM frames, whichever assignment is tried), so either the assignment, the address interpretation, or the
-`.mem` format is wrong. **Measured on the board (30 Nov 2026): an `updatemem` bitstream of the bring-up program
-prints nothing at all**, so the gap is real; until it is fixed, use the bitstream that `vivado_board.tcl` builds with the program inside it (about 11 minutes).
+```
+vivado -mode batch -source board/swap_program.tcl -tclargs build/board/routed.dcp <program.hex> <out.bit>
+```
+
+The SRAM is 32 block RAMs, each 32K x 1, one per bit of the word: `u_soc/u_sram/mem_reg_<a>_0_<b>` holds bit
+8a+b (read from the routed design: each cell's write-data pin is that bit). `board/sram_init.py` turns a program
+into the 4,096 INIT strings (128 per block RAM; in 1-bit mode address 256k is the least significant bit of
+`INIT_<k>`), with the SRAM's NOP fill in the unused words. Checked two ways (5 Dec 2026): for the bring-up
+program the 4,096 strings equal the ones synthesis wrote, and CoreMark swapped into the bring-up build ran on the
+board with the same 733,268,848 ticks as CoreMark's own full build.
+
+**Fixed gap.** The first route was `updatemem` with a memory map file written by a script (Vivado's
+`write_mem_info` refuses a design with no processor). It never worked: re-writing the same program changed about
+25 thousand bytes of the bitstream whichever lane assignment or byte order was tried, and the bitstreams
+it wrote printed nothing on the board (30 Nov and 4 Dec 2026). The bit assignment it assumed was right (confirmed
+above), so the fault was in how `updatemem` read the map for 1-bit block RAMs; setting the INIT strings in Vivado
+avoids the map altogether. `board/make_bit.sh` and `board/make_mmi.py` were removed.
 
 **The loader (30 Nov 2026).** A UART loader in the boot ROM now takes programs without a new bitstream: the soak
 build (`board/soak/vivado_soak.sh`, SW14 up) runs thousands of random programs against Spike. See `doc/board_soak.md`.
@@ -155,9 +165,8 @@ as before) and six new outputs, `LED16_R/G/B` and `LED17_R/G/B` (pins in `nexys_
 `boot_status`: red = refused, green = booted. `scripts/vivado_board.tcl` takes extra `GENERIC=value` arguments after
 the output directory and passes each to `synth_design -generic`; without them the build is unchanged.
 `fpga/secboot/vivado_secboot.sh good|tampered` builds the two bitstreams (`build/secboot_good/nexys_a7.bit`,
-`build/secboot_tampered/nexys_a7.bit`). Each needs a full Vivado run, because the `updatemem` route above is not
-confirmed to work (the known gap): the program is the ROM plus the application, and the fuse digest is a generic, so
-both change the netlist. What was simulated, what the LEDs, display and UART should show, and what is protected are
+`build/secboot_tampered/nexys_a7.bit`). Each needs a full Vivado run, not a program swap (`board/swap_program.tcl`): the fuse digest is a generic, so a
+new application changes the netlist. What was simulated, what the LEDs, display and UART should show, and what is protected are
 in `doc/secure_boot.md` ("On the Nexys A7 board"). Load with `vivado -mode batch -source board/program_sram.tcl
 -tclargs build/secboot_good/nexys_a7.bit` (no flash writes), press CPU_RESET to run the ROM again. Board result (30 Nov 2026): good image `... BOOT`, `secboot app: running`, `DONE`; tampered image `... REFUSED`; both equal to the simulation.
 

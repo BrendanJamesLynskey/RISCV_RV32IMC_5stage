@@ -196,6 +196,7 @@ BRV32P_RISCV_Core/
 ├── fpga/audio/fw/run_stft.sh, fpga/audio/test/run_stft_e2e.sh, run_stft_cocotb.sh   # STFT demo checks: core vs integer model, board-top end to end, block benches
 ├── board/soak/                       # Board soak: UART loader ROM, random-program generator, soak.py (Spike comparison, JSONL log), replay.sh, KEM stress program (see doc/board_soak.md)
 ├── asic/                            # Open-PDK ASIC flow: run_orfs.sh (OpenROAD-flow-scripts in a pinned image, sky130hd/asap7), report_ppa.sh, saif_to_activity.py, report_endpoints.sh + path_families.py (worst slack per register family), results/ per kit (see doc/asic_estimate.md)
+├── board/swap_program.tcl, sram_init.py  # Swap a program into a routed board build in about a minute (the SRAM block RAMs' INIT strings; see doc/board_bringup.md)
 ├── board/harness/harness.py          # In-FPGA test harness client: override switches and buttons, soft reset, hold, snapshot, over the UART or the simulation (see doc/test_harness.md)
 ├── board/demo/demo.py                # Demo menu: load a bitstream into the board's SRAM, run the host command, PASS/FAIL (D0 D1 D3 D6 D7, seeded bug, soak, STFT; --list, --dry-run, --sim; see doc/demo_runbook.md)
 ├── board/soak/soak_view.py, demo_bug4.sh   # Live terminal view of a soak JSONL log (or of soak.py as a child); the seeded-bug demo (bug-4 core fails seed 78, fixed core passes)

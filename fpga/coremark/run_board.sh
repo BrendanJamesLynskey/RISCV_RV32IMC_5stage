@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # run_board.sh — run a CoreMark bitstream on the Nexys A7 and keep the UART log: fpga/coremark/run_board.sh <name> [seconds]
-# <name> from fpga/coremark/build.sh. Build its bitstream first, with the program as the SRAM's initial image:
-#   vivado -mode batch -source scripts/vivado_board.tcl -tclargs board/sw/build/<name>.hex build/board_<name>
-# (board/make_bit.sh, which swaps a program into an existing bitstream, gave no UART output for these programs:
-# doc/industry_benchmarks.md). The bitstream is loaded into the FPGA's configuration SRAM over JTAG
+# <name> from fpga/coremark/build.sh. Make its bitstream first: swap the program into a routed board build
+#   vivado -mode batch -source board/swap_program.tcl -tclargs build/board/routed.dcp \
+#     board/sw/build/<name>.hex build/board_<name>/nexys_a7.bit                    (about a minute)
+# or build it with the program inside (scripts/vivado_board.tcl ... build/board_<name>, 11 to 17 minutes). The bitstream is loaded into the FPGA's configuration SRAM over JTAG
 # (board/program_sram.tcl; never the flash), and the UART is read from before the load until <seconds> after
 # it -> fpga/coremark/build/<name>.board.log
 set -euo pipefail

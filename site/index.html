@@ -467,7 +467,7 @@
   <details class="dr" id="checked-validation"><summary>Verification and validation</summary>
     <p><b>Verification</b> asks whether the core meets its specification. <b>Validation</b> asks whether the specification, and the checks, serve the goals: a core that runs real programs correctly on the board at 50 MHz, with every performance figure measured.</p>
     <ul>
-      <li><b>The requirements are validated:</b> agents may draft a requirement, and the owner checks it against the goals and makes its acceptance criterion clear and measurable. Each requirement's <em>Why</em> drawer gives the reasoning.</li>
+      <li><b>The requirements are validated:</b> agents may draft a requirement, and the owner checks it against the goals and makes its acceptance criterion clear and measurable before each round of building; each round's results feed the next round's requirements. Each requirement's <em>Why</em> drawer gives the reasoning.</li>
       <li><b>The checks are validated:</b> passing tests count only if they are the right tests. Mutants of the RTL show the directed tests catch removed behaviour (per extension; the full list is open as REQ-VER-4); the board's cycle count equal to the simulation's shows the simulated figures describe the board; a bug the board soak found and the tests missed (a divide predicted as a branch) became a directed test; and when Spike and the core disagreed, the reference was examined as well as the core (below).</li>
     </ul>
   </details>
@@ -600,7 +600,7 @@ mmu		: sv32</pre></li>
 
 <section id="built"><div class="wrap">
   <h2>How this was built</h2>
-  <p>The thread through this project: <b>the human work is specification, verification and validation.</b></p>
+  <p>The thread through this project: <b>the human work is specification, verification and validation.</b> The work goes round in short loops, not one pass: specify, build, verify, validate, then again, with each round's evidence sharpening the requirements and the checks for the next. The benchmarks sized the instruction cache, a bug the board found became a test, and the specification's revision history records each change.</p>
   <p><b>Specification, by the owner:</b> deciding the requirements and their acceptance criteria (above), the architecture, the custom instructions, and how a result will be called a win or a tie before it is measured.</p>
   <p><b>Validation, by the owner:</b> checking that the requirements serve the goals (agents may draft them), and that the tests, proofs and measurements are the right ones for what the core is for (<a href="#checked-validation">how</a>).</p>
   <p><b>Implementation, by AI coding agents under that direction:</b> much of the RTL editing, the scripts, the documents and this site, using Claude Code.</p>

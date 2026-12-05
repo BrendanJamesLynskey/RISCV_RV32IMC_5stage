@@ -457,8 +457,12 @@ simulation. That was checked on the `-O2` performance program:
 - The board, built with the testbench's reset address (`RESET_PC` = 0x8000_0000), printed **733,220,613**. Equal.
 - The default board build starts at 0x0000_0000, the SRAM's alias, and printed 733,268,848: 48,235 cycles more
   (0.0066%, about 24 a iteration). The program and the RTL are the same, so the difference comes from the
-  addresses the code runs at; the testbench always starts at 0x8000_0000 and does not model it. Finding which
-  address-dependent path costs the 24 cycles is open.
+  addresses the code runs at; the testbench always starts at 0x8000_0000 and does not model it. Narrowed in simulation (a testbench
+  started at 0x0, the 10-iteration build of the same code): the timed region retires the same 3,037,493 instructions
+  and resolves the same 582,665 branches at either address, but from 0x0 it has 38 more conditional-branch
+  mispredictions and 38 more jumps redirected in EX, and 475 more cycles. So the program's path is the same and the
+  branch prediction differs; the predictor indexes on low PC bits and compares full-address tags, so which of its
+  inputs depends on the high address bits is still open.
 
 Embench has not been run on the board.
 

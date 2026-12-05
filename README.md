@@ -523,6 +523,8 @@ accumulator, post-increment loads and a zero-overhead loop would remove most of 
 
 ## Verification status
 
+Verification asks whether the core meets its specification ([doc/specification.md](doc/specification.md)); validation asks whether the specification, and the checks, serve the goals. Requirements may be drafted by agents; the owner validates each against the goals and gives it a measurable acceptance criterion. The checks are validated too: RTL mutants show the directed tests catch removed behaviour (per extension; the full list is open as REQ-VER-4), the board's cycle count equal to the simulation's shows the simulated figures describe the board, a bug found on the board and missed by the tests became a directed test, and when Spike and the core disagreed the reference was examined as well as the core.
+
 | Suite | What it covers | Result |
 |---|---|---|
 | riscv-tests `rv32ui`, `rv32um`, `rv32uc` | Every RV32I, M and C instruction, with bypass and hazard cases | all pass |
